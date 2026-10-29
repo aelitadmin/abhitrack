@@ -23,6 +23,7 @@ import {
   FormControl,
   IconButton,
 } from "@mui/material";
+import LockOutlined from "@mui/icons-material/LockOutlined";
 
 import customTheme from "../theme/customTheme";
 import NavigationButtons from "../components/NavigationButtons";
@@ -47,6 +48,13 @@ const IndustrialTrendViewTab = lazy(
   () => import("../components/visualize/IndustrialTrendViewTab"),
 );
 const BayesianTab = lazy(() => import("../components/visualize/BayesianTab"));
+
+const previewTabSx = {
+  color: "#9CA3AF",
+  "&.Mui-selected": {
+    color: "#9CA3AF",
+  },
+};
 
 const LazyTabFallback = () => (
   <Box
@@ -589,10 +597,52 @@ const VisualizeData = () => {
               >
                 <Tab label="Distribution Curve" />
                 <Tab label="Multi Variate Scatter" />
-                <Tab label="Bootstrapping" />
-                <Tab label="Correlation Analysis" />
+                <Tab
+                  label={
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 0.75,
+                      }}
+                    >
+                      <LockOutlined sx={{ fontSize: 16 }} />
+                      BootStrapping
+                    </Box>
+                  }
+                  sx={previewTabSx}
+                />
+                <Tab
+                  label={
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 0.75,
+                      }}
+                    >
+                      <LockOutlined sx={{ fontSize: 16 }} />
+                      Correlation Analysis
+                    </Box>
+                  }
+                  sx={previewTabSx}
+                />
                 {/* <Tab label="Industrial Trend" /> */}
-                <Tab label="Bayesian Analysis" />
+                <Tab
+                  label={
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 0.75,
+                      }}
+                    >
+                      <LockOutlined sx={{ fontSize: 16 }} />
+                      Bayesian Analysis
+                    </Box>
+                  }
+                  sx={previewTabSx}
+                />
               </Tabs>
 
               <Box sx={{ p: 3, minHeight: 400 }}>{renderTabContent()}</Box>

@@ -18,6 +18,7 @@ import { Card, CardContent, Grid, TextField, Typography, Button } from "@mui/mat
 import FormulaBuilder from "../components/FormulaBuilder";
 import { ContactPageSharp } from "@mui/icons-material";
 import apiClient from "../utils/apiClient";
+import { clearIndexedDB } from "../utils/indexedDBUtils";
 
 /* ─────────────────────────────────────────────
    GLOBAL STYLES injected once
@@ -1054,6 +1055,7 @@ const FullExcelFile = () => {
   const feedbackRef = useRef(null);
   const fileObjectsRef = useRef({});
   const processFileRequestIdRef = useRef(0);
+  const sessionClearedRef = useRef(false);
 
   // Pagination for large datasets
   const [mainTablePage, setMainTablePage] = useState(0);
@@ -1067,6 +1069,14 @@ const FullExcelFile = () => {
 
   const saveSessionState = useCallback(() => {
     try {
+      if (
+        sessionClearedRef.current ||
+        (!fileName && !sheetNames.length && !excelData.length)
+      ) {
+        localStorage.removeItem(SESSION_KEY);
+        return;
+      }
+
       const sessionData = {
         fileName,
         sheetNames,
@@ -1104,14 +1114,165 @@ const FullExcelFile = () => {
     generatedSheetConfigs, bifurcateSlices, newSheetName, copyFromSheet, headerRowIndex
   ]);
 
-  const clearSessionState = useCallback(() => {
+  const clearSessionState = useCallback(async () => {
+    sessionClearedRef.current = true;
+    processFileRequestIdRef.current += 1;
+    setIsLoading(true);
     try {
-      localStorage.removeItem(SESSION_KEY);
-      console.log("🗑 Session state cleared");
-    } catch (e) {
-      console.warn("Failed to clear session state:", e);
+      recognitionRef.current?.stop();
+    } catch (error) {
+      console.warn("Could not stop voice recognition while clearing session:", error);
     }
-  }, []);
+
+    setFileName("");
+    setNewColumnName("");
+    setSheetNames([]);
+    setSelectedSheet("");
+    setSelectedSheetData([]);
+    setExcelData([]);
+    setCols([]);
+    setClientName("");
+    setPlantName("");
+    setProductName("");
+    setPreProduct("");
+    setPostProduct("");
+    setSelectedColumns([""]);
+    setXAxis("");
+    setYAxis("");
+    setColumnNames([]);
+    setGeneratedSheetConfigs([
+      makeSheetRangeConfig("Pre", [makeEmptyRange(0)]),
+      makeSheetRangeConfig("Post", [makeEmptyRange(0)]),
+    ]);
+    setBifurcateSlices([]);
+    setNewSheetName("");
+    setCopyFromSheet("");
+    setHeaderRowIndex(null);
+    setActiveTarget(null);
+    setShowAddPanel(false);
+    setShowColumnBuilder(false);
+    setBuilderRows([]);
+    setAddLoading(false);
+    setIsListening(false);
+    setError(null);
+    setLastCommand("");
+    setVoiceFeedback("");
+    setLastVoiceFileCommand("");
+    setShowFileSearchModal(false);
+    setMatchedRecentFiles([]);
+    setPendingVoiceAction(null);
+    setAwaitingFileVoiceInput(false);
+    setFocusId("");
+    setRecentFiles([]);
+    setMainTablePage(0);
+    setPreviewTablePage(0);
+    fileObjectsRef.current = {};
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    delete window.recentFilesDebug;
+
+    const storageErrors = [];
+    const removeStorageKeys = (storageName, keys) => {
+      let storage;
+      try {
+        storage = window[storageName];
+      } catch (error) {
+        storageErrors.push(`${storageName}: ${error?.message || String(error)}`);
+        return;
+      }
+
+      keys.forEach((key) => {
+        try {
+          storage.removeItem(key);
+        } catch (error) {
+          storageErrors.push(`${key}: ${error?.message || String(error)}`);
+        }
+      });
+    };
+
+    removeStorageKeys("localStorage", [
+      SESSION_KEY,
+      "session_id",
+      "withoutProductData",
+      "withProductData",
+      "fileInfo",
+      "dependency-model-columns",
+      "selectedDistributionColumn",
+      "newSheetName",
+      "recentFiles",
+      "availableColumns",
+      "pendingColumnsToAdd",
+      "clientName",
+      "plantName",
+      "productName",
+      "newColumnName",
+      "selectedColumnName",
+      "selectedOperator",
+      "saved_excel_sheets",
+    ]);
+    removeStorageKeys("sessionStorage", [
+      "session_id",
+      "withoutProductData",
+      "withProductData",
+      "fileInfo",
+      "dependency-model-columns",
+      "availableColumns",
+      "clientName",
+      "plantName",
+      "productName",
+      "pendingColumnsToAdd",
+      "selectedDistributionColumn",
+      "newSheetName",
+      "recentFiles",
+      "newColumnName",
+      "selectedColumnName",
+      "selectedOperator",
+      "saved_excel_sheets",
+    ]);
+
+    try {
+      for (const key of Object.keys(window.localStorage)) {
+        if (key.startsWith("temp_bifurcate_")) {
+          window.localStorage.removeItem(key);
+        }
+      }
+    } catch (error) {
+      storageErrors.push(
+        `Temporary datasets: ${error?.message || String(error)}`,
+      );
+    }
+
+    try {
+      await clearIndexedDB();
+    } catch (error) {
+      storageErrors.push(
+        `IndexedDB datasets: ${error?.message || String(error)}`,
+      );
+    }
+
+    try {
+      for (const key of Object.keys(window.sessionStorage)) {
+        if (key.startsWith("_idxdb_")) {
+          window.sessionStorage.removeItem(key);
+        }
+      }
+    } catch (error) {
+      storageErrors.push(
+        `IndexedDB references: ${error?.message || String(error)}`,
+      );
+    }
+
+    setIsLoading(false);
+
+    if (storageErrors.length) {
+      const message =
+        `The workbook was cleared, but some saved session data could not be removed: ${storageErrors.join("; ")}`;
+      console.error(message);
+      setError(message);
+      return;
+    }
+
+    console.log("Session data cleared");
+  }, [makeEmptyRange, makeSheetRangeConfig]);
 
   // Restore selectedSheetData if we have the data
   useEffect(() => {
@@ -1384,6 +1545,7 @@ const FullExcelFile = () => {
   const processFile = useCallback(async (file, sheet) => {
     if (!file) return;
 
+    sessionClearedRef.current = false;
     setIsLoading(true);
     setError(null);
 
@@ -1462,6 +1624,14 @@ const FullExcelFile = () => {
   const parseRange=(a,b)=>{let start,end;if(typeof b!=="undefined"){start=parseInt(a,10);end=parseInt(b,10);}else if(typeof a==="string"){const parts=a.split("-").map(s=>s.trim());if(parts.length!==2)return null;start=parseInt(parts[0],10);end=parseInt(parts[1],10);}else return null;if(Number.isNaN(start)||Number.isNaN(end))return null;const s=Math.max(1,Math.min(start,end));const e=Math.max(1,Math.max(start,end));return[s-1,e-1];};
 
   const buildTempSlices=()=>{
+    if (!excelData.length) {
+      setBifurcateSlices([]);
+      setPreProduct("");
+      setPostProduct("");
+      setColumnNames([]);
+      return [];
+    }
+
     const baseName=newSheetName.trim()||"tmp";
     const baseSheet=excelData.find(s=>s.sheetName===(copyFromSheet||selectedSheet));
     const sheetRows=baseSheet&&Array.isArray(baseSheet.sheetData)?baseSheet.sheetData:[];

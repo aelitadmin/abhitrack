@@ -123,30 +123,23 @@ const clearIndexedDB = async () => {
         return;
     }
 
-    try {
-        const db = await initDB();
-        const transaction = db.transaction([STORE_NAME], 'readwrite');
-        const store = transaction.objectStore(STORE_NAME);
-        await new Promise((resolve, reject) => {
-            const request = store.clear();
-            request.onsuccess = () => resolve();
-            request.onerror = () => reject(request.error);
-        });
-        try {
-            const keys = Object.keys(sessionStorage);
-            keys.forEach(key => {
-                if (key.startsWith('_idxdb_')) {
-                    try {
-                        sessionStorage.removeItem(key);
-                    } catch (e) {
-                    }
-                }
-            });
-        } catch (e) {
+    const db = await initDB();
+    const transaction = db.transaction([STORE_NAME], 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    await new Promise((resolve, reject) => {
+        const request = store.clear();
+        transaction.oncomplete = () => resolve();
+        request.onerror = () => reject(request.error || new Error('Failed to clear IndexedDB data'));
+        transaction.onabort = () => reject(transaction.error || new Error('IndexedDB clear was aborted'));
+        transaction.onerror = () => reject(transaction.error || new Error('Failed to clear IndexedDB data'));
+    });
+
+    const keys = Object.keys(sessionStorage);
+    keys.forEach(key => {
+        if (key.startsWith('_idxdb_')) {
+            sessionStorage.removeItem(key);
         }
-        await new Promise(resolve => setTimeout(resolve, 50));
-    } catch (error) {
-    }
+    });
 };
 
 const getDataSize = (data) => {
