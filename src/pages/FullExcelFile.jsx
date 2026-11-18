@@ -997,6 +997,9 @@ const FullExcelFile = () => {
   const debounceRef = useRef(null);
   const addGridRef = useRef(null);
   const previewTableRef = useRef(null);
+  const previewHeaderRef = useRef(null);
+  const previewTopScrollbarRef = useRef(null);
+  const [previewTableScrollWidth, setPreviewTableScrollWidth] = useState(0);
   const [addGridHeight, setAddGridHeight] = useState(560);
   const makeEmptyRange = useCallback((index = 0) => ({
     name: `Range ${index + 1}`,
@@ -1056,11 +1059,6 @@ const FullExcelFile = () => {
   const fileObjectsRef = useRef({});
   const processFileRequestIdRef = useRef(0);
   const sessionClearedRef = useRef(false);
-
-  // Pagination for large datasets
-  const [mainTablePage, setMainTablePage] = useState(0);
-  const [previewTablePage, setPreviewTablePage] = useState(0);
-  const ROWS_PER_PAGE = 50;
 
   const navigation = useNavigate();
 
@@ -1164,8 +1162,6 @@ const FullExcelFile = () => {
     setAwaitingFileVoiceInput(false);
     setFocusId("");
     setRecentFiles([]);
-    setMainTablePage(0);
-    setPreviewTablePage(0);
     fileObjectsRef.current = {};
     if (fileInputRef.current) fileInputRef.current.value = "";
     delete window.recentFilesDebug;
@@ -1360,10 +1356,6 @@ const FullExcelFile = () => {
     const found = excelData.find((s) => s.sheetName === selectedSheet);
     setSelectedSheetData(found ? found.sheetData : []);
   }, [selectedSheet, excelData]);
-
-  useEffect(() => {
-    setMainTablePage(0);
-  }, [selectedSheet]); // only reset page on an actual sheet switch, not every streamed batch
 
   useEffect(() => {
     if (!copyFromSheet) {
@@ -1699,10 +1691,9 @@ const FullExcelFile = () => {
   };
 
   // AUTO SCROLL — focus selected row to center of preview
-useEffect(() => {
-    // collect ALL range values from ALL ranges dynamically
+  useEffect(() => {
     const allRanges = [];
-    
+
     rowRanges.forEach(range => {
       if (range?.startRange) allRanges.push(range.startRange);
       if (range?.endRange) allRanges.push(range.endRange);
@@ -1710,55 +1701,17 @@ useEffect(() => {
 
     if (!allRanges.length) return;
 
-    // get the most recently changed row number
     const lastRange = allRanges[allRanges.length - 1];
     const rowNumber = parseInt(lastRange, 10);
     if (isNaN(rowNumber)) return;
 
-    // Calculate which page the row is on
-    const targetPageIndex = Math.floor((rowNumber - 1) / ROWS_PER_PAGE);
-    
-    // Update to the correct page if needed
-    if (targetPageIndex !== previewTablePage) {
-      setPreviewTablePage(targetPageIndex);
-      
-      // Scroll after page change completes (with delay for re-render)
-      setTimeout(() => {
-        const container = previewTableRef.current;
-        if (!container) return;
-        
-        // Find the row element in the paginated structure
-        const rows = container.querySelectorAll('div[style*="display: flex"]');
-        const rowIndexInPage = (rowNumber - 1) % ROWS_PER_PAGE;
-        const targetRow = rows[rowIndexInPage];
-        
-        if (targetRow) {
-          targetRow.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-        }
-      }, 100);
-    } else {
-      // Already on correct page, scroll immediately
-      requestAnimationFrame(() => {
-        const container = previewTableRef.current;
-        if (!container) return;
-        
-        // Find the row element in the paginated structure
-        const rows = container.querySelectorAll('div[style*="display: flex"]');
-        const rowIndexInPage = (rowNumber - 1) % ROWS_PER_PAGE;
-        const targetRow = rows[rowIndexInPage];
-        
-        if (targetRow) {
-          targetRow.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-        }
-      });
-    }
-  }, [rowRanges, previewTablePage]);
+    requestAnimationFrame(() => {
+      const targetRow = previewTableRef.current?.querySelector(
+        `[data-preview-row-index="${rowNumber - 1}"]`,
+      );
+      targetRow?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [rowRanges]);
 
   useEffect(()=>{if(debounceRef.current)clearTimeout(debounceRef.current);debounceRef.current=setTimeout(()=>buildTempSlices(),300);return()=>clearTimeout(debounceRef.current);},[generatedSheetConfigs,newSheetName,copyFromSheet,selectedSheet,excelData,showAddPanel]);
 
@@ -1835,6 +1788,31 @@ useEffect(() => {
   const previewSheet=useMemo(()=>excelData.find(s=>s.sheetName===(copyFromSheet||selectedSheet))||{sheetData:[]}, [excelData, copyFromSheet, selectedSheet]);
   const previewSheetWithPending=useMemo(()=>({...previewSheet,sheetData:applyPendingColumnsToRows(previewSheet.sheetData||[])}), [previewSheet, applyPendingColumnsToRows]);
   const previewHeaders=useMemo(()=>previewSheetWithPending.sheetData&&previewSheetWithPending.sheetData.length?Object.keys(previewSheetWithPending.sheetData[0]):[], [previewSheetWithPending]);
+
+  useEffect(() => {
+    const header = previewHeaderRef.current;
+    const body = previewTableRef.current;
+    if (!header || !body) return undefined;
+
+    const updateScrollWidth = () => {
+      setPreviewTableScrollWidth(Math.max(header.scrollWidth, body.scrollWidth));
+    };
+
+    updateScrollWidth();
+    const resizeObserver = new ResizeObserver(updateScrollWidth);
+    resizeObserver.observe(header);
+    resizeObserver.observe(body);
+    return () => resizeObserver.disconnect();
+  }, [showAddPanel, previewHeaders, previewSheetWithPending.sheetData]);
+
+  const syncPreviewHorizontalScroll = (sourceRef) => {
+    const scrollLeft = sourceRef.current?.scrollLeft ?? 0;
+    [previewTopScrollbarRef, previewHeaderRef, previewTableRef].forEach((ref) => {
+      if (ref.current && ref !== sourceRef && ref.current.scrollLeft !== scrollLeft) {
+        ref.current.scrollLeft = scrollLeft;
+      }
+    });
+  };
 
   const normalize=useCallback((s)=>String(s||"").toLowerCase().replace(/[_\-]/g," ").replace(/[^\w\s]/g," ").replace(/\s+/g," ").trim(), []);
   const findHeaderMatch=useCallback((text,headers=previewHeaders)=>{if(!text)return null;const cleaned=normalize(text);const source=Array.isArray(headers)?headers:[];let found=source.find(h=>normalize(h)===cleaned||h.toLowerCase()===text.toLowerCase());if(found)return found;found=source.find(h=>cleaned.includes(normalize(h))||normalize(h).includes(cleaned));if(found)return found;const tokens=cleaned.split(/\s+/).filter(Boolean);for(const t of tokens){const f=source.find(h=>normalize(h).includes(t)||t.includes(normalize(h)));if(f)return f;}for(const col of columnNames){if(normalize(col)===cleaned)return col;}return null;}, [normalize, previewHeaders, columnNames]);
@@ -2337,8 +2315,45 @@ const handleContinueWithCurrentSheet = () => {
                 <div style={{flex:1,overflow:"hidden"}}>
                   {previewSheetWithPending.sheetData?.length>0?(
                     <>
+                      <div
+                        style={{
+                          padding: "6px 0",
+                          background: "var(--blue-pale)",
+                          borderBottom: "1px solid var(--ink-20)",
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: "block",
+                            padding: "0 12px 4px",
+                            color: "var(--blue)",
+                            fontSize: "0.72rem",
+                            fontWeight: 600,
+                          }}
+                        >
+                          Scroll to see all columns
+                        </span>
+                        <div
+                          ref={previewTopScrollbarRef}
+                          onScroll={() => syncPreviewHorizontalScroll(previewTopScrollbarRef)}
+                          aria-label="Scroll dataset columns horizontally"
+                          role="region"
+                          tabIndex={0}
+                          style={{
+                            width: "100%",
+                            height: "16px",
+                            overflowX: "auto",
+                            overflowY: "hidden",
+                          }}
+                        >
+                          <div style={{ width: `${Math.max(previewTableScrollWidth, 1)}px`, height: "1px" }} />
+                        </div>
+                      </div>
+
                       {/* Header */}
                       <div
+                        ref={previewHeaderRef}
+                        onScroll={() => syncPreviewHorizontalScroll(previewHeaderRef)}
                         style={{
                           display: 'flex',
                           background: "var(--ink)",
@@ -2369,20 +2384,24 @@ const handleContinueWithCurrentSheet = () => {
                           </div>
                         ))}
                       </div>
-                      
-                      {/* Paginated body */}
-                      <div ref={previewTableRef} style={{ overflowY: "auto", maxHeight: "300px", overflowX: "auto" }}>
+
+                      {/* Preview table body */}
+                      <div
+                        ref={previewTableRef}
+                        onScroll={() => syncPreviewHorizontalScroll(previewTableRef)}
+                        style={{ overflowY: "auto", maxHeight: "300px", overflowX: "auto" }}
+                      >
                         {previewSheetWithPending.sheetData
-                          .slice(previewTablePage * ROWS_PER_PAGE, (previewTablePage + 1) * ROWS_PER_PAGE)
                           .map((row, i) => (
                             <div
                               key={i}
-                              onClick={()=>activeTarget && handlePreviewRowClick(previewTablePage * ROWS_PER_PAGE + i)}
+                              data-preview-row-index={i}
+                              onClick={()=>activeTarget && handlePreviewRowClick(i)}
                               style={{
                                 display: 'flex',
                                 cursor: activeTarget ? "pointer" : "default",
-                                background: (previewTablePage * ROWS_PER_PAGE + i) % 2 === 0 ? "#fff" : "var(--paper)",
-                                ...getRowHighlightStyle(previewTablePage * ROWS_PER_PAGE + i),
+                                background: i % 2 === 0 ? "#fff" : "var(--paper)",
+                                ...getRowHighlightStyle(i),
                                 borderBottom: "1px solid var(--paper-2)",
                                 minWidth: "fit-content",
                               }}
@@ -2405,39 +2424,6 @@ const handleContinueWithCurrentSheet = () => {
                             </div>
                           ))}
                       </div>
-                      
-                      {/* Pagination controls */}
-                      {previewSheetWithPending.sheetData.length > ROWS_PER_PAGE && (
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "center",
-                            alignItems: "center",
-                            gap: "12px",
-                            padding: "12px",
-                            borderTop: "1.5px solid var(--ink-20)",
-                            background: "var(--paper)",
-                          }}
-                        >
-                          <button
-                            className="xf-btn xf-btn-ghost xf-btn-sm"
-                            onClick={() => setPreviewTablePage(p => Math.max(0, p - 1))}
-                            disabled={previewTablePage === 0}
-                          >
-                            ← Previous
-                          </button>
-                          <span style={{ fontSize: "0.8rem", color: "var(--ink-60)" }}>
-                            Page {previewTablePage + 1} of {Math.ceil(previewSheetWithPending.sheetData.length / ROWS_PER_PAGE)}
-                          </span>
-                          <button
-                            className="xf-btn xf-btn-ghost xf-btn-sm"
-                            onClick={() => setPreviewTablePage(p => Math.min(Math.ceil(previewSheetWithPending.sheetData.length / ROWS_PER_PAGE) - 1, p + 1))}
-                            disabled={previewTablePage >= Math.ceil(previewSheetWithPending.sheetData.length / ROWS_PER_PAGE) - 1}
-                          >
-                            Next →
-                          </button>
-                        </div>
-                      )}
                     </>
                   ):(
                     <div className="xf-empty" style={{margin:"16px"}}>No data to preview.<br/>Select a base sheet above.</div>
@@ -2615,11 +2601,10 @@ const handleContinueWithCurrentSheet = () => {
                         </thead>
                         <tbody>
                           {displayedSelectedSheetData
-                            .slice(mainTablePage * ROWS_PER_PAGE, (mainTablePage + 1) * ROWS_PER_PAGE)
                             .map((row, i) => (
                               <tr
                                 key={i}
-                                style={{ background: (mainTablePage * ROWS_PER_PAGE + i) % 2 === 0 ? "#fff" : "var(--paper)" }}
+                                style={{ background: i % 2 === 0 ? "#fff" : "var(--paper)" }}
                               >
                                 {Object.keys(displayedSelectedSheetData[0]).map((k, j) => (
                                   <td
@@ -2641,39 +2626,6 @@ const handleContinueWithCurrentSheet = () => {
                         </tbody>
                       </table>
                     </div>
-                    
-                    {/* Pagination controls */}
-                    {displayedSelectedSheetData.length > ROWS_PER_PAGE && (
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "center",
-                          alignItems: "center",
-                          gap: "12px",
-                          padding: "12px",
-                          borderTop: "1.5px solid var(--ink-20)",
-                          background: "var(--paper)",
-                        }}
-                      >
-                        <button
-                          className="xf-btn xf-btn-ghost xf-btn-sm"
-                          onClick={() => setMainTablePage(p => Math.max(0, p - 1))}
-                          disabled={mainTablePage === 0}
-                        >
-                          ← Previous
-                        </button>
-                        <span style={{ fontSize: "0.8rem", color: "var(--ink-60)" }}>
-                          Page {mainTablePage + 1} of {Math.ceil(displayedSelectedSheetData.length / ROWS_PER_PAGE)}
-                        </span>
-                        <button
-                          className="xf-btn xf-btn-ghost xf-btn-sm"
-                          onClick={() => setMainTablePage(p => Math.min(Math.ceil(displayedSelectedSheetData.length / ROWS_PER_PAGE) - 1, p + 1))}
-                          disabled={mainTablePage >= Math.ceil(displayedSelectedSheetData.length / ROWS_PER_PAGE) - 1}
-                        >
-                          Next →
-                        </button>
-                      </div>
-                    )}
                   </div>
                 ) : (
                   <div className="xf-empty">No data available for this sheet.</div>
