@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, forwardRef, useCallback, useMemo } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  forwardRef,
+  useCallback,
+  useMemo,
+} from "react";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import MicIcon from "@mui/icons-material/Mic";
 import Assistant from "../components/Assistant";
@@ -11,14 +18,25 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer
+  ResponsiveContainer,
 } from "recharts";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, Grid, TextField, Typography, Button } from "@mui/material";
+import {
+  Card,
+  CardContent,
+  Grid,
+  TextField,
+  Typography,
+  Button,
+} from "@mui/material";
 import FormulaBuilder from "../components/FormulaBuilder";
 import { ContactPageSharp } from "@mui/icons-material";
-import apiClient from "../utils/apiClient";
 import { clearIndexedDB } from "../utils/indexedDBUtils";
+
+const displayNumberFormatter = new Intl.NumberFormat("en-US", {
+  useGrouping: false,
+  maximumFractionDigits: 2,
+});
 
 /* ─────────────────────────────────────────────
    GLOBAL STYLES injected once
@@ -978,21 +996,33 @@ const FullExcelFile = () => {
   const [fileName, setFileName] = useState(initialState.fileName || "");
   const [newColumnName, setNewColumnName] = useState("");
   const [sheetNames, setSheetNames] = useState(initialState.sheetNames || []);
-  const [selectedSheet, setSelectedSheet] = useState(initialState.selectedSheet || "");
+  const [selectedSheet, setSelectedSheet] = useState(
+    initialState.selectedSheet || "",
+  );
   const [selectedSheetData, setSelectedSheetData] = useState([]);
   const [excelData, setExcelData] = useState(initialState.excelData || []);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [showAddPanel, setShowAddPanel] = useState(false);
-  const [newSheetName, setNewSheetName] = useState(initialState.newSheetName || "");
-  const [copyFromSheet, setCopyFromSheet] = useState(initialState.copyFromSheet || "");
+  const [newSheetName, setNewSheetName] = useState(
+    initialState.newSheetName || "",
+  );
+  const [copyFromSheet, setCopyFromSheet] = useState(
+    initialState.copyFromSheet || "",
+  );
   const [addLoading, setAddLoading] = useState(false);
   const [columnNames, setColumnNames] = useState([]);
-  const [selectedColumns, setSelectedColumns] = useState(initialState.selectedColumns || [""]);
+  const [selectedColumns, setSelectedColumns] = useState(
+    initialState.selectedColumns || [""],
+  );
   const [xAxis, setXAxis] = useState(initialState.xAxis || "");
   const [yAxis, setYAxis] = useState(initialState.yAxis || "");
-  const [bifurcateSlices, setBifurcateSlices] = useState(initialState.bifurcateSlices || []);
-  const [headerRowIndex, setHeaderRowIndex] = useState(initialState.headerRowIndex ?? null);
+  const [bifurcateSlices, setBifurcateSlices] = useState(
+    initialState.bifurcateSlices || [],
+  );
+  const [headerRowIndex, setHeaderRowIndex] = useState(
+    initialState.headerRowIndex ?? null,
+  );
   const fileInputRef = useRef(null);
   const debounceRef = useRef(null);
   const addGridRef = useRef(null);
@@ -1001,46 +1031,83 @@ const FullExcelFile = () => {
   const previewTopScrollbarRef = useRef(null);
   const [previewTableScrollWidth, setPreviewTableScrollWidth] = useState(0);
   const [addGridHeight, setAddGridHeight] = useState(560);
-  const makeEmptyRange = useCallback((index = 0) => ({
-    name: `Range ${index + 1}`,
-    startRange: "",
-    endRange: "",
-    startDisplay: "",
-    endDisplay: ""
-  }), []);
-  const makeSheetRangeConfig = useCallback((name, ranges) => ({
-    name,
-    ranges: Array.isArray(ranges) && ranges.length ? ranges : [makeEmptyRange(0)]
-  }), [makeEmptyRange]);
+  const makeEmptyRange = useCallback(
+    (index = 0) => ({
+      name: `Range ${index + 1}`,
+      startRange: "",
+      endRange: "",
+      startDisplay: "",
+      endDisplay: "",
+    }),
+    [],
+  );
+  const makeSheetRangeConfig = useCallback(
+    (name, ranges) => ({
+      name,
+      ranges:
+        Array.isArray(ranges) && ranges.length ? ranges : [makeEmptyRange(0)],
+    }),
+    [makeEmptyRange],
+  );
   const getInitialGeneratedSheetConfigs = useCallback(() => {
-    if (Array.isArray(initialState.generatedSheetConfigs) && initialState.generatedSheetConfigs.length) {
-      return initialState.generatedSheetConfigs.map((config, idx) => makeSheetRangeConfig(
-        config?.name || (idx === 0 ? "Pre" : idx === 1 ? "Post" : `Sheet ${idx + 1}`),
-        config?.ranges
-      ));
+    if (
+      Array.isArray(initialState.generatedSheetConfigs) &&
+      initialState.generatedSheetConfigs.length
+    ) {
+      return initialState.generatedSheetConfigs.map((config, idx) =>
+        makeSheetRangeConfig(
+          config?.name ||
+            (idx === 0 ? "Pre" : idx === 1 ? "Post" : `Sheet ${idx + 1}`),
+          config?.ranges,
+        ),
+      );
     }
-    if (Array.isArray(initialState.rowRanges) && initialState.rowRanges.length) {
-      return [makeSheetRangeConfig(initialState.newSheetName || "Pre", initialState.rowRanges)];
+    if (
+      Array.isArray(initialState.rowRanges) &&
+      initialState.rowRanges.length
+    ) {
+      return [
+        makeSheetRangeConfig(
+          initialState.newSheetName || "Pre",
+          initialState.rowRanges,
+        ),
+      ];
     }
     return [
       makeSheetRangeConfig("Pre", [makeEmptyRange(0)]),
-      makeSheetRangeConfig("Post", [makeEmptyRange(0)])
+      makeSheetRangeConfig("Post", [makeEmptyRange(0)]),
     ];
-  }, [initialState.generatedSheetConfigs, initialState.newSheetName, initialState.rowRanges, makeEmptyRange, makeSheetRangeConfig]);
-  const [generatedSheetConfigs, setGeneratedSheetConfigs] = useState(getInitialGeneratedSheetConfigs);
-  const rowRanges = useMemo(() => generatedSheetConfigs.flatMap(sheetConfig => (
-    (sheetConfig.ranges || []).map(range => ({
-      ...range,
-      sheetName: sheetConfig.name
-    }))
-  )), [generatedSheetConfigs]);
+  }, [
+    initialState.generatedSheetConfigs,
+    initialState.newSheetName,
+    initialState.rowRanges,
+    makeEmptyRange,
+    makeSheetRangeConfig,
+  ]);
+  const [generatedSheetConfigs, setGeneratedSheetConfigs] = useState(
+    getInitialGeneratedSheetConfigs,
+  );
+  const rowRanges = useMemo(
+    () =>
+      generatedSheetConfigs.flatMap((sheetConfig) =>
+        (sheetConfig.ranges || []).map((range) => ({
+          ...range,
+          sheetName: sheetConfig.name,
+        })),
+      ),
+    [generatedSheetConfigs],
+  );
   const [activeTarget, setActiveTarget] = useState(null);
   const [preProduct, setPreProduct] = useState(initialState.preProduct || "");
-  const [postProduct, setPostProduct] = useState(initialState.postProduct || "");
+  const [postProduct, setPostProduct] = useState(
+    initialState.postProduct || "",
+  );
   const [cols, setCols] = useState(initialState.cols || []);
   const [clientName, setClientName] = useState(initialState.clientName || "");
   const [plantName, setPlantName] = useState(initialState.plantName || "");
-  const [productName, setProductName] = useState(initialState.productName || "");
+  const [productName, setProductName] = useState(
+    initialState.productName || "",
+  );
   const [showColumnBuilder, setShowColumnBuilder] = useState(false);
   const [builderRows, setBuilderRows] = useState([]);
   const [isListening, setIsListening] = useState(false);
@@ -1079,9 +1146,9 @@ const FullExcelFile = () => {
         fileName,
         sheetNames,
         selectedSheet,
-        excelData: excelData.map(sheet => ({
+        excelData: excelData.map((sheet) => ({
           sheetName: sheet.sheetName,
-          sheetData: sheet.sheetData.slice(0, 1000) // Limit data size for storage
+          sheetData: sheet.sheetData.slice(0, 1000), // Limit data size for storage
         })),
         cols,
         clientName,
@@ -1098,7 +1165,7 @@ const FullExcelFile = () => {
         newSheetName,
         copyFromSheet,
         headerRowIndex,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
       console.log("✅ Session state saved");
@@ -1106,10 +1173,25 @@ const FullExcelFile = () => {
       console.warn("Failed to save session state:", e);
     }
   }, [
-    fileName, sheetNames, selectedSheet, excelData, cols,
-    clientName, plantName, productName, selectedColumns,
-    xAxis, yAxis, preProduct, postProduct, rowRanges,
-    generatedSheetConfigs, bifurcateSlices, newSheetName, copyFromSheet, headerRowIndex
+    fileName,
+    sheetNames,
+    selectedSheet,
+    excelData,
+    cols,
+    clientName,
+    plantName,
+    productName,
+    selectedColumns,
+    xAxis,
+    yAxis,
+    preProduct,
+    postProduct,
+    rowRanges,
+    generatedSheetConfigs,
+    bifurcateSlices,
+    newSheetName,
+    copyFromSheet,
+    headerRowIndex,
   ]);
 
   const clearSessionState = useCallback(async () => {
@@ -1119,7 +1201,10 @@ const FullExcelFile = () => {
     try {
       recognitionRef.current?.stop();
     } catch (error) {
-      console.warn("Could not stop voice recognition while clearing session:", error);
+      console.warn(
+        "Could not stop voice recognition while clearing session:",
+        error,
+      );
     }
 
     setFileName("");
@@ -1172,7 +1257,9 @@ const FullExcelFile = () => {
       try {
         storage = window[storageName];
       } catch (error) {
-        storageErrors.push(`${storageName}: ${error?.message || String(error)}`);
+        storageErrors.push(
+          `${storageName}: ${error?.message || String(error)}`,
+        );
         return;
       }
 
@@ -1260,8 +1347,7 @@ const FullExcelFile = () => {
     setIsLoading(false);
 
     if (storageErrors.length) {
-      const message =
-        `The workbook was cleared, but some saved session data could not be removed: ${storageErrors.join("; ")}`;
+      const message = `The workbook was cleared, but some saved session data could not be removed: ${storageErrors.join("; ")}`;
       console.error(message);
       setError(message);
       return;
@@ -1273,11 +1359,18 @@ const FullExcelFile = () => {
   // Restore selectedSheetData if we have the data
   useEffect(() => {
     console.log("🔄 Component mounted, checking initial state");
-    console.log("📊 Initial state check - fileName:", fileName, "sheetNames:", sheetNames, "excelData length:", excelData.length);
-    
+    console.log(
+      "📊 Initial state check - fileName:",
+      fileName,
+      "sheetNames:",
+      sheetNames,
+      "excelData length:",
+      excelData.length,
+    );
+
     // Restore selectedSheetData if we have the data
     if (selectedSheet && excelData.length > 0) {
-      const found = excelData.find(s => s.sheetName === selectedSheet);
+      const found = excelData.find((s) => s.sheetName === selectedSheet);
       if (found && found.sheetData) {
         console.log("📋 Restoring selectedSheetData for sheet:", selectedSheet);
         setSelectedSheetData(found.sheetData);
@@ -1297,11 +1390,11 @@ const FullExcelFile = () => {
       saveSessionState();
     };
 
-    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener("beforeunload", handleBeforeUnload);
     return () => {
       console.log("🧹 Component unmounting, saving state");
       saveSessionState();
-      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, [saveSessionState]);
 
@@ -1315,7 +1408,9 @@ const FullExcelFile = () => {
     }
   }, []);
 
-  useEffect(() => { console.log(error); }, [error]);
+  useEffect(() => {
+    console.log(error);
+  }, [error]);
 
   useEffect(() => {
     if (!focusId || !showAddPanel) return;
@@ -1335,10 +1430,14 @@ const FullExcelFile = () => {
   }, [recentFiles]);
 
   useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       const r = new SpeechRecognition();
-      r.continuous = false; r.lang = "en-US"; r.interimResults = false; r.maxAlternatives = 1;
+      r.continuous = false;
+      r.lang = "en-US";
+      r.interimResults = false;
+      r.maxAlternatives = 1;
       r.onresult = (event) => {
         const transcript = event.results[0][0].transcript.trim();
         setLastCommand(transcript);
@@ -1360,16 +1459,26 @@ const FullExcelFile = () => {
   useEffect(() => {
     if (!copyFromSheet) {
       setColumnNames([]);
-      setSelectedColumns((prev) => { const kept = (prev || []).filter(Boolean); return kept.length ? kept : [""]; });
+      setSelectedColumns((prev) => {
+        const kept = (prev || []).filter(Boolean);
+        return kept.length ? kept : [""];
+      });
       return;
     }
     const found = excelData.find((s) => s.sheetName === copyFromSheet);
-    const cs = found && Array.isArray(found.sheetData) && found.sheetData.length > 0 ? Object.keys(found.sheetData[0]) : [];
+    const cs =
+      found && Array.isArray(found.sheetData) && found.sheetData.length > 0
+        ? Object.keys(found.sheetData[0])
+        : [];
     setColumnNames(cs);
     setSelectedColumns((prev) => {
-      const prevSel = (prev || []).filter(Boolean).filter((c) => cs.includes(c));
-      if (xAxis && cs.includes(xAxis) && !prevSel.includes(xAxis)) prevSel.unshift(xAxis);
-      if (yAxis && cs.includes(yAxis) && !prevSel.includes(yAxis)) prevSel.unshift(yAxis);
+      const prevSel = (prev || [])
+        .filter(Boolean)
+        .filter((c) => cs.includes(c));
+      if (xAxis && cs.includes(xAxis) && !prevSel.includes(xAxis))
+        prevSel.unshift(xAxis);
+      if (yAxis && cs.includes(yAxis) && !prevSel.includes(yAxis))
+        prevSel.unshift(yAxis);
       return prevSel.length ? prevSel : [""];
     });
   }, [copyFromSheet, excelData, xAxis, yAxis]);
@@ -1377,99 +1486,348 @@ const FullExcelFile = () => {
   const handleAssistantResult = async (data, originalText) => {
     if (!data) return;
     const intents = data.intents || [];
-    if (!intents.length) { setVoiceFeedback(data.response || "I couldn't detect an intent."); return; }
+    if (!intents.length) {
+      setVoiceFeedback(data.response || "I couldn't detect an intent.");
+      return;
+    }
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const intentPriority = {
-      upload_file:1,create_new_sheet:2,name_new_sheet:3,set_base_sheet:4,
-      set_pre_sheet_name:5,set_post_sheet_name:6,set_x_axis:7,set_y_axis:8,
-      open_column_builder:9,set_new_column_name:10,add_formula_column:11,
-      plus:12,minus:13,multiply:14,divide:15,left_bracket:16,right_bracket:17,
-      clear_column_formula:19,remove_last_variable:20,submit_column:21,submit_sheet:22,go_to_results:23
+      upload_file: 1,
+      create_new_sheet: 2,
+      name_new_sheet: 3,
+      set_base_sheet: 4,
+      set_pre_sheet_name: 5,
+      set_post_sheet_name: 6,
+      set_x_axis: 7,
+      set_y_axis: 8,
+      open_column_builder: 9,
+      set_new_column_name: 10,
+      add_formula_column: 11,
+      plus: 12,
+      minus: 13,
+      multiply: 14,
+      divide: 15,
+      left_bracket: 16,
+      right_bracket: 17,
+      clear_column_formula: 19,
+      remove_last_variable: 20,
+      submit_column: 21,
+      submit_sheet: 22,
+      go_to_results: 23,
     };
-    const sortedIntents = [...intents].sort((a,b)=>(intentPriority[a.intent]||99)-(intentPriority[b.intent]||99));
+    const sortedIntents = [...intents].sort(
+      (a, b) =>
+        (intentPriority[a.intent] || 99) - (intentPriority[b.intent] || 99),
+    );
     for (const item of sortedIntents) {
       const intent = item.intent;
       await sleep(800);
-      if (intent==="set_new_column_name"){
-        const patterns=[/set\s+(?:new\s+)?column\s+name\s+(?:to|as)\s+["']?([^"'.!,\n]+)["']?/i,/rename\s+(?:this\s+)?column\s+(?:to\s+)?["']?([^"'.!,\n]+)["']?/i,/change\s+(?:the\s+)?column\s+name\s+(?:to\s+)?["']?([^"'.!,\n]+)["']?/i,/call\s+(?:this\s+)?column\s+["']?([^"'.!,\n]+)["']?/i,/name\s+(?:the\s+)?column\s+["']?([^"'.!,\n]+)["']?/i,/update\s+(?:the\s+)?column\s+name\s+(?:to\s+)?["']?([^"'.!,\n]+)["']?/i];
-        let columnName=null;
-        for(let p of patterns){const m=originalText.match(p);if(m&&m[1]){columnName=m[1].trim();break;}}
-        if(!columnName){setVoiceFeedback("Couldn't detect column name.");continue;}
-        columnName=columnName.replace(/\b(before|after|then|and)\b.*$/i,"").trim();
-        setNewColumnName(columnName);localStorage.setItem("newColumnName",columnName);
-        window.dispatchEvent(new Event("columnNameChanged"));setVoiceFeedback(`Column ${columnName} added successfully`);continue;
+      if (intent === "set_new_column_name") {
+        const patterns = [
+          /set\s+(?:new\s+)?column\s+name\s+(?:to|as)\s+["']?([^"'.!,\n]+)["']?/i,
+          /rename\s+(?:this\s+)?column\s+(?:to\s+)?["']?([^"'.!,\n]+)["']?/i,
+          /change\s+(?:the\s+)?column\s+name\s+(?:to\s+)?["']?([^"'.!,\n]+)["']?/i,
+          /call\s+(?:this\s+)?column\s+["']?([^"'.!,\n]+)["']?/i,
+          /name\s+(?:the\s+)?column\s+["']?([^"'.!,\n]+)["']?/i,
+          /update\s+(?:the\s+)?column\s+name\s+(?:to\s+)?["']?([^"'.!,\n]+)["']?/i,
+        ];
+        let columnName = null;
+        for (let p of patterns) {
+          const m = originalText.match(p);
+          if (m && m[1]) {
+            columnName = m[1].trim();
+            break;
+          }
+        }
+        if (!columnName) {
+          setVoiceFeedback("Couldn't detect column name.");
+          continue;
+        }
+        columnName = columnName
+          .replace(/\b(before|after|then|and)\b.*$/i, "")
+          .trim();
+        setNewColumnName(columnName);
+        localStorage.setItem("newColumnName", columnName);
+        window.dispatchEvent(new Event("columnNameChanged"));
+        setVoiceFeedback(`Column ${columnName} added successfully`);
+        continue;
       }
-      if(intent==="plus"){localStorage.setItem("selectedOperator","+");window.dispatchEvent(new Event("selectedOperatorChanged"));continue;}
-      if(intent==="minus"){localStorage.removeItem("selectedOperator");localStorage.setItem("selectedOperator","-");window.dispatchEvent(new Event("selectedOperatorChanged"));continue;}
-      if(intent==="multiply"){localStorage.removeItem("selectedOperator");localStorage.setItem("selectedOperator","*");window.dispatchEvent(new Event("selectedOperatorChanged"));continue;}
-      if(intent==="divide"){localStorage.removeItem("selectedOperator");localStorage.setItem("selectedOperator","/");window.dispatchEvent(new Event("selectedOperatorChanged"));continue;}
-      if(intent==="left_bracket"){localStorage.removeItem("selectedOperator");localStorage.setItem("selectedOperator","(");window.dispatchEvent(new Event("selectedOperatorChanged"));continue;}
-      if(intent==="right_bracket"){localStorage.removeItem("selectedOperator");localStorage.setItem("selectedOperator",")");window.dispatchEvent(new Event("selectedOperatorChanged"));continue;}
-      if(intent==="clear_column_formula"){window.dispatchEvent(new Event("syncClearColumnFormula"));continue;}
-      if(intent==="remove_last_variable"){window.dispatchEvent(new Event("syncRemoveLast"));continue;}
-      if(intent==="submit_column"){window.dispatchEvent(new Event("syncSubmission"));setShowColumnBuilder(false);continue;}
-      if(intent==="submit_sheet"){handleAddSheetSubmit();setShowAddPanel(false);continue;}
-      if(intent==="go_to_results"){
-        const preSheetData=(excelData?.find(s=>s?.sheetName===preProduct))?.sheetData??{};
-        const preSheetName=preProduct??"";const sheet=sheetNames??{};
-        const postSheetData=(excelData?.find(s=>s?.sheetName===postProduct))?.sheetData;
-        const postSheetName=postProduct??"";
-        navigation("/visualize-data",{state:{availableCols:Array.from(new Set(cols||[])),preProductData:preSheetData??{},postProductData:postSheetData??{},excelData:excelData??{},sheetNames:sheet??"",preSheetName:preSheetName??"",postSheetName:postSheetName??'',rowRanges,generatedSheetConfigs}});continue;
+      if (intent === "plus") {
+        localStorage.setItem("selectedOperator", "+");
+        window.dispatchEvent(new Event("selectedOperatorChanged"));
+        continue;
       }
-      if(intent==="add_formula_column"){
-        const clauseMatch=originalText.match(/(add|create|make).*?formula column.*?(?=\.|,| then | and |$)/i);
-        let formulaColumnName=null;
-        if(clauseMatch){const clause=clauseMatch[0];const nameMatch=clause.match(/(called|named|as)\s+["']?([^"'.!,\n]+)["']?/i);if(nameMatch&&nameMatch[2])formulaColumnName=nameMatch[2].trim();}
-        if(!formulaColumnName){setShowColumnBuilder(true);setVoiceFeedback("Opening formula builder. What should I name it?");continue;}
-        formulaColumnName=formulaColumnName.replace(/\b(before|after|then|and)\b.*$/i,"").trim();
-        localStorage.setItem("selectedColumnName",formulaColumnName);window.dispatchEvent(new Event("selectedColumnNameChanged"));
-        setShowColumnBuilder(true);setVoiceFeedback(`Formula column ${formulaColumnName} ready.`);continue;
+      if (intent === "minus") {
+        localStorage.removeItem("selectedOperator");
+        localStorage.setItem("selectedOperator", "-");
+        window.dispatchEvent(new Event("selectedOperatorChanged"));
+        continue;
       }
-      if(intent==="upload_file"){
-        const handleFile=async(file)=>{
-          if(!file)return;setVoiceFeedback("Reading file...");
-          try{const text=await file.text();let parsedData;try{parsedData=JSON.parse(text);}catch{parsedData=text;}
-          localStorage.setItem("saved_excel_sheets",JSON.stringify({}));localStorage.setItem("saved_excel_sheets",JSON.stringify(parsedData));
-          setVoiceFeedback("File uploaded and saved successfully!");processFile();}catch(err){setVoiceFeedback("Failed to read file.");}
+      if (intent === "multiply") {
+        localStorage.removeItem("selectedOperator");
+        localStorage.setItem("selectedOperator", "*");
+        window.dispatchEvent(new Event("selectedOperatorChanged"));
+        continue;
+      }
+      if (intent === "divide") {
+        localStorage.removeItem("selectedOperator");
+        localStorage.setItem("selectedOperator", "/");
+        window.dispatchEvent(new Event("selectedOperatorChanged"));
+        continue;
+      }
+      if (intent === "left_bracket") {
+        localStorage.removeItem("selectedOperator");
+        localStorage.setItem("selectedOperator", "(");
+        window.dispatchEvent(new Event("selectedOperatorChanged"));
+        continue;
+      }
+      if (intent === "right_bracket") {
+        localStorage.removeItem("selectedOperator");
+        localStorage.setItem("selectedOperator", ")");
+        window.dispatchEvent(new Event("selectedOperatorChanged"));
+        continue;
+      }
+      if (intent === "clear_column_formula") {
+        window.dispatchEvent(new Event("syncClearColumnFormula"));
+        continue;
+      }
+      if (intent === "remove_last_variable") {
+        window.dispatchEvent(new Event("syncRemoveLast"));
+        continue;
+      }
+      if (intent === "submit_column") {
+        window.dispatchEvent(new Event("syncSubmission"));
+        setShowColumnBuilder(false);
+        continue;
+      }
+      if (intent === "submit_sheet") {
+        handleAddSheetSubmit();
+        setShowAddPanel(false);
+        continue;
+      }
+      if (intent === "go_to_results") {
+        const preSheetData =
+          excelData?.find((s) => s?.sheetName === preProduct)?.sheetData ?? {};
+        const preSheetName = preProduct ?? "";
+        const sheet = sheetNames ?? {};
+        const postSheetData = excelData?.find(
+          (s) => s?.sheetName === postProduct,
+        )?.sheetData;
+        const postSheetName = postProduct ?? "";
+        navigation("/visualize-data", {
+          state: {
+            availableCols: Array.from(new Set(cols || [])),
+            preProductData: preSheetData ?? {},
+            postProductData: postSheetData ?? {},
+            excelData: excelData ?? {},
+            sheetNames: sheet ?? "",
+            preSheetName: preSheetName ?? "",
+            postSheetName: postSheetName ?? "",
+            rowRanges,
+            generatedSheetConfigs,
+          },
+        });
+        continue;
+      }
+      if (intent === "add_formula_column") {
+        const clauseMatch = originalText.match(
+          /(add|create|make).*?formula column.*?(?=\.|,| then | and |$)/i,
+        );
+        let formulaColumnName = null;
+        if (clauseMatch) {
+          const clause = clauseMatch[0];
+          const nameMatch = clause.match(
+            /(called|named|as)\s+["']?([^"'.!,\n]+)["']?/i,
+          );
+          if (nameMatch && nameMatch[2])
+            formulaColumnName = nameMatch[2].trim();
+        }
+        if (!formulaColumnName) {
+          setShowColumnBuilder(true);
+          setVoiceFeedback("Opening formula builder. What should I name it?");
+          continue;
+        }
+        formulaColumnName = formulaColumnName
+          .replace(/\b(before|after|then|and)\b.*$/i, "")
+          .trim();
+        localStorage.setItem("selectedColumnName", formulaColumnName);
+        window.dispatchEvent(new Event("selectedColumnNameChanged"));
+        setShowColumnBuilder(true);
+        setVoiceFeedback(`Formula column ${formulaColumnName} ready.`);
+        continue;
+      }
+      if (intent === "upload_file") {
+        const handleFile = async (file) => {
+          if (!file) return;
+          setVoiceFeedback("Reading file...");
+          const processed = await processFile(file);
+          setVoiceFeedback(
+            processed
+              ? "File uploaded and saved successfully!"
+              : "Failed to read file.",
+          );
         };
-        if(fileInputRef?.current){fileInputRef.current.click();fileInputRef.current.onchange=async(e)=>{const file=e.target.files[0];await handleFile(file);};setVoiceFeedback(item.response||"Opening file picker...");}
-        else{setShowFileSearchModal(true);}continue;
+        if (fileInputRef?.current) {
+          fileInputRef.current.click();
+          fileInputRef.current.onchange = async (e) => {
+            const file = e.target.files[0];
+            await handleFile(file);
+          };
+          setVoiceFeedback(item.response || "Opening file picker...");
+        } else {
+          setShowFileSearchModal(true);
+        }
+        continue;
       }
-      if(intent==="create_new_sheet"){setVoiceFeedback(item.response||"Creating new Excel file...");setShowAddPanel(true);continue;}
-      if(intent==="name_new_sheet"){const match=originalText.match(/(?:call|name|rename).*?(?:excel|sheet)?\s*(?:to)?\s*([a-zA-Z0-9_ -]+)/i);if(match&&match[1]){setNewSheetName(match[1].trim());continue;}}
-      if(intent==="set_pre_sheet_name"){
-        const patterns=[/set\s+(?:the\s+)?preprocessing\s+sheet\s+(?:name\s+)?(?:to|as)\s+["']?([^"'.!,\n]+)["']?/i,/rename\s+(?:the\s+)?preprocessing\s+sheet\s+(?:to\s+)?["']?([^"'.!,\n]+)["']?/i,/call\s+(?:the\s+)?preprocessing\s+sheet\s+["']?([^"'.!,\n]+)["']?/i,/preprocessing\s+sheet\s+(?:as|to)\s+["']?([^"'.!,\n]+)["']?/i];
-        let sheetName=null;for(let p of patterns){const m=originalText.match(p);if(m&&m[1]){sheetName=m[1].trim();}}
-        if(sheetName){sheetName=sheetName.replace(/\b(before|after|then|and)\b.*$/i,"").trim();updateGeneratedSheetName(0,sheetName);continue;}
+      if (intent === "create_new_sheet") {
+        setVoiceFeedback(item.response || "Creating new Excel file...");
+        setShowAddPanel(true);
+        continue;
       }
-      if(intent==="set_post_sheet_name"){
-        const patterns=[/set\s+(?:the\s+)?postprocessing\s+sheet\s+(?:name\s+)?(?:to|as)\s+["']?([^"'.!,\n]+)["']?/i,/rename\s+(?:the\s+)?postprocessing\s+sheet\s+(?:to\s+)?["']?([^"'.!,\n]+)["']?/i,/call\s+(?:the\s+)?postprocessing\s+sheet\s+["']?([^"'.!,\n]+)["']?/i,/postprocessing\s+sheet\s+(?:as|to)\s+["']?([^"'.!,\n]+)["']?/i];
-        let sheetName=null;for(let p of patterns){const m=originalText.match(p);if(m&&m[1]){sheetName=m[1].trim();}}
-        if(sheetName){sheetName=sheetName.replace(/\b(before|after|then|and)\b.*$/i,"").trim();updateGeneratedSheetName(1,sheetName);continue;}
+      if (intent === "name_new_sheet") {
+        const match = originalText.match(
+          /(?:call|name|rename).*?(?:excel|sheet)?\s*(?:to)?\s*([a-zA-Z0-9_ -]+)/i,
+        );
+        if (match && match[1]) {
+          setNewSheetName(match[1].trim());
+          continue;
+        }
       }
-      if(intent==="set_y_axis"){
-        const patterns=[/set\s+(?:the\s+)?y\s*axis\s+(?:to|as)\s+["']?([^"'.!,\n]+)["']?/i,/y\s*axis\s+should\s+be\s+["']?([^"'.!,\n]+)["']?/i,/use\s+["']?([^"'.!,\n]+)["']?\s+as\s+y\s*axis/i];
-        let yAxisValue=null;for(let p of patterns){const m=originalText.match(p);if(m&&m[1])yAxisValue=m[1].trim();}
-        if(yAxisValue){setYAxis(yAxisValue);setVoiceFeedback(`Y axis set to ${yAxisValue}`);}else{setVoiceFeedback("Couldn't detect Y axis value.");}continue;
+      if (intent === "set_pre_sheet_name") {
+        const patterns = [
+          /set\s+(?:the\s+)?preprocessing\s+sheet\s+(?:name\s+)?(?:to|as)\s+["']?([^"'.!,\n]+)["']?/i,
+          /rename\s+(?:the\s+)?preprocessing\s+sheet\s+(?:to\s+)?["']?([^"'.!,\n]+)["']?/i,
+          /call\s+(?:the\s+)?preprocessing\s+sheet\s+["']?([^"'.!,\n]+)["']?/i,
+          /preprocessing\s+sheet\s+(?:as|to)\s+["']?([^"'.!,\n]+)["']?/i,
+        ];
+        let sheetName = null;
+        for (let p of patterns) {
+          const m = originalText.match(p);
+          if (m && m[1]) {
+            sheetName = m[1].trim();
+          }
+        }
+        if (sheetName) {
+          sheetName = sheetName
+            .replace(/\b(before|after|then|and)\b.*$/i, "")
+            .trim();
+          updateGeneratedSheetName(0, sheetName);
+          continue;
+        }
       }
-      if(intent==="set_x_axis"){
-        const patterns=[/set\s+(?:the\s+)?x\s*axis\s+(?:to|as)\s+["']?([^"'.!,\n]+)["']?/i,/x\s*axis\s+should\s+be\s+["']?([^"'.!,\n]+)["']?/i,/use\s+["']?([^"'.!,\n]+)["']?\s+as\s+x\s*axis/i];
-        let xAxisValue=null;for(let p of patterns){const m=originalText.match(p);if(m&&m[1])xAxisValue=m[1].trim();}
-        if(xAxisValue){setXAxis(xAxisValue);setVoiceFeedback(`X axis set to ${xAxisValue}`);}else{setVoiceFeedback("Couldn't detect X axis value.");}continue;
+      if (intent === "set_post_sheet_name") {
+        const patterns = [
+          /set\s+(?:the\s+)?postprocessing\s+sheet\s+(?:name\s+)?(?:to|as)\s+["']?([^"'.!,\n]+)["']?/i,
+          /rename\s+(?:the\s+)?postprocessing\s+sheet\s+(?:to\s+)?["']?([^"'.!,\n]+)["']?/i,
+          /call\s+(?:the\s+)?postprocessing\s+sheet\s+["']?([^"'.!,\n]+)["']?/i,
+          /postprocessing\s+sheet\s+(?:as|to)\s+["']?([^"'.!,\n]+)["']?/i,
+        ];
+        let sheetName = null;
+        for (let p of patterns) {
+          const m = originalText.match(p);
+          if (m && m[1]) {
+            sheetName = m[1].trim();
+          }
+        }
+        if (sheetName) {
+          sheetName = sheetName
+            .replace(/\b(before|after|then|and)\b.*$/i, "")
+            .trim();
+          updateGeneratedSheetName(1, sheetName);
+          continue;
+        }
       }
-      if(intent==="open_column_builder"){openColumnBuilder();continue;}
-      if(intent==="set_base_sheet"){
-        const candidate=extractBaseSheetName(originalText);
-        if(candidate){const found=sheetNames.find(s=>s.toLowerCase()===candidate.toLowerCase());setCopyFromSheet(candidate);if(found){setSelectedSheet(found);setVoiceFeedback(item.response||`Selected base sheet ${found}`);}else{const partial=sheetNames.find(s=>s.toLowerCase().includes(candidate.toLowerCase()));if(partial){setSelectedSheet(partial);setVoiceFeedback(item.response||`Selected base sheet ${partial}`);}else{setShowFileSearchModal(true);setVoiceFeedback(`Couldn't find sheet '${candidate}'.`);}}}else{setShowFileSearchModal(true);setVoiceFeedback(item.response||"Which sheet should I set as base?");}continue;
+      if (intent === "set_y_axis") {
+        const patterns = [
+          /set\s+(?:the\s+)?y\s*axis\s+(?:to|as)\s+["']?([^"'.!,\n]+)["']?/i,
+          /y\s*axis\s+should\s+be\s+["']?([^"'.!,\n]+)["']?/i,
+          /use\s+["']?([^"'.!,\n]+)["']?\s+as\s+y\s*axis/i,
+        ];
+        let yAxisValue = null;
+        for (let p of patterns) {
+          const m = originalText.match(p);
+          if (m && m[1]) yAxisValue = m[1].trim();
+        }
+        if (yAxisValue) {
+          setYAxis(yAxisValue);
+          setVoiceFeedback(`Y axis set to ${yAxisValue}`);
+        } else {
+          setVoiceFeedback("Couldn't detect Y axis value.");
+        }
+        continue;
       }
-      setVoiceFeedback(item.response||`Intent: ${intent}`);
+      if (intent === "set_x_axis") {
+        const patterns = [
+          /set\s+(?:the\s+)?x\s*axis\s+(?:to|as)\s+["']?([^"'.!,\n]+)["']?/i,
+          /x\s*axis\s+should\s+be\s+["']?([^"'.!,\n]+)["']?/i,
+          /use\s+["']?([^"'.!,\n]+)["']?\s+as\s+x\s*axis/i,
+        ];
+        let xAxisValue = null;
+        for (let p of patterns) {
+          const m = originalText.match(p);
+          if (m && m[1]) xAxisValue = m[1].trim();
+        }
+        if (xAxisValue) {
+          setXAxis(xAxisValue);
+          setVoiceFeedback(`X axis set to ${xAxisValue}`);
+        } else {
+          setVoiceFeedback("Couldn't detect X axis value.");
+        }
+        continue;
+      }
+      if (intent === "open_column_builder") {
+        openColumnBuilder();
+        continue;
+      }
+      if (intent === "set_base_sheet") {
+        const candidate = extractBaseSheetName(originalText);
+        if (candidate) {
+          const found = sheetNames.find(
+            (s) => s.toLowerCase() === candidate.toLowerCase(),
+          );
+          setCopyFromSheet(candidate);
+          if (found) {
+            setSelectedSheet(found);
+            setVoiceFeedback(item.response || `Selected base sheet ${found}`);
+          } else {
+            const partial = sheetNames.find((s) =>
+              s.toLowerCase().includes(candidate.toLowerCase()),
+            );
+            if (partial) {
+              setSelectedSheet(partial);
+              setVoiceFeedback(
+                item.response || `Selected base sheet ${partial}`,
+              );
+            } else {
+              setShowFileSearchModal(true);
+              setVoiceFeedback(`Couldn't find sheet '${candidate}'.`);
+            }
+          }
+        } else {
+          setShowFileSearchModal(true);
+          setVoiceFeedback(
+            item.response || "Which sheet should I set as base?",
+          );
+        }
+        continue;
+      }
+      setVoiceFeedback(item.response || `Intent: ${intent}`);
     }
   };
 
   function extractBaseSheetName(text) {
     if (!text) return null;
-    const patterns=[/base sheet (?:as|to|is|named)?\s*["']?([a-z0-9 _-]+)["']?/i,/select (?:the )?sheet (?:as|to|is|named)?\s*["']?([a-z0-9 _-]+)["']?/i,/use (?:the )?sheet\s*["']?([a-z0-9 _-]+)["']?/i,/sheet called\s*["']?([a-z0-9 _-]+)["']?/i,/sheet named\s*["']?([a-z0-9 _-]+)["']?/i];
-    for(const p of patterns){const match=text.match(p);if(match&&match[1])return match[1].replace(/["'.]/g,"").trim();}
+    const patterns = [
+      /base sheet (?:as|to|is|named)?\s*["']?([a-z0-9 _-]+)["']?/i,
+      /select (?:the )?sheet (?:as|to|is|named)?\s*["']?([a-z0-9 _-]+)["']?/i,
+      /use (?:the )?sheet\s*["']?([a-z0-9 _-]+)["']?/i,
+      /sheet called\s*["']?([a-z0-9 _-]+)["']?/i,
+      /sheet named\s*["']?([a-z0-9 _-]+)["']?/i,
+    ];
+    for (const p of patterns) {
+      const match = text.match(p);
+      if (match && match[1]) return match[1].replace(/["'.]/g, "").trim();
+    }
     return null;
   }
 
@@ -1479,7 +1837,9 @@ const FullExcelFile = () => {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length)
-          setColumnNames(prev => Array.from(new Set([...(prev || []), ...parsed])));
+          setColumnNames((prev) =>
+            Array.from(new Set([...(prev || []), ...parsed])),
+          );
       }
     } catch (e) {}
 
@@ -1488,134 +1848,210 @@ const FullExcelFile = () => {
       if (pending) {
         const parsed = JSON.parse(pending);
         if (Array.isArray(parsed) && parsed.length) {
-          const names = parsed.map(p => p.name).filter(Boolean);
+          const names = parsed.map((p) => p.name).filter(Boolean);
           if (names.length)
-            setColumnNames(prev => Array.from(new Set([...(prev || []), ...names])));
+            setColumnNames((prev) =>
+              Array.from(new Set([...(prev || []), ...names])),
+            );
         }
       }
     } catch (e) {}
   };
 
-  useEffect(()=>{if(showAddPanel)refreshColumnsFromSession();},[showAddPanel,copyFromSheet,selectedSheet,excelData]);
+  useEffect(() => {
+    if (showAddPanel) refreshColumnsFromSession();
+  }, [showAddPanel, copyFromSheet, selectedSheet, excelData]);
 
-  useEffect(()=>{
-    setSelectedColumns((prev=[])=>{
-      const next=[...prev];
-      if(xAxis&&!next.includes(xAxis)){const idx=next.indexOf("");if(idx!==-1)next[idx]=xAxis;else next.push(xAxis);}
-      if(yAxis&&!next.includes(yAxis)){const idx=next.indexOf("");if(idx!==-1)next[idx]=yAxis;else next.push(yAxis);}
+  useEffect(() => {
+    setSelectedColumns((prev = []) => {
+      const next = [...prev];
+      if (xAxis && !next.includes(xAxis)) {
+        const idx = next.indexOf("");
+        if (idx !== -1) next[idx] = xAxis;
+        else next.push(xAxis);
+      }
+      if (yAxis && !next.includes(yAxis)) {
+        const idx = next.indexOf("");
+        if (idx !== -1) next[idx] = yAxis;
+        else next.push(yAxis);
+      }
       return Array.from(new Set(next));
     });
-  },[xAxis,yAxis]);
+  }, [xAxis, yAxis]);
 
-  useEffect(()=>{
-    const updateHeight=()=>{const calc=Math.round(window.innerHeight*0.60);const h=Math.max(520,Math.min(880,calc));setAddGridHeight(h);};
-    updateHeight();window.addEventListener("resize",updateHeight);return()=>window.removeEventListener("resize",updateHeight);
-  },[showAddPanel,selectedColumns,xAxis,yAxis,columnNames,newSheetName,copyFromSheet,rowRanges]);
+  useEffect(() => {
+    const updateHeight = () => {
+      const calc = Math.round(window.innerHeight * 0.6);
+      const h = Math.max(520, Math.min(880, calc));
+      setAddGridHeight(h);
+    };
+    updateHeight();
+    window.addEventListener("resize", updateHeight);
+    return () => window.removeEventListener("resize", updateHeight);
+  }, [
+    showAddPanel,
+    selectedColumns,
+    xAxis,
+    yAxis,
+    columnNames,
+    newSheetName,
+    copyFromSheet,
+    rowRanges,
+  ]);
 
-  const excelSerialToDate=(n)=>new Date(Math.round((n-25569)*86400*1000));
-  const formatDate=(v)=>{
-    let d=null;
-    if(v instanceof Date&&!isNaN(v.getTime()))d=v;
-    else if(typeof v==="number")d=excelSerialToDate(v);
-    else if(typeof v==="string"){const cleaned=v.replace(/^[A-Za-z]+,\s*/,"");const parsed=new Date(cleaned);if(!isNaN(parsed.getTime()))d=parsed;}
-    if(!d)return v;
-    return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+  const excelSerialToDate = (n) =>
+    new Date(Math.round((n - 25569) * 86400 * 1000));
+  const formatDate = (v) => {
+    let d = null;
+    if (v instanceof Date && !isNaN(v.getTime())) d = v;
+    else if (typeof v === "number") d = excelSerialToDate(v);
+    else if (typeof v === "string") {
+      const cleaned = v.replace(/^[A-Za-z]+,\s*/, "");
+      const parsed = new Date(cleaned);
+      if (!isNaN(parsed.getTime())) d = parsed;
+    }
+    if (!d) return v;
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   };
 
-  const renderCellValue=(v)=>{
-    if(v instanceof Date&&!isNaN(v.getTime()))return formatDate(v);
-    if(v&&typeof v==="object"){try{return JSON.stringify(v);}catch(e){return String(v);}}
+  const renderCellValue = (v) => {
+    if (v instanceof Date && !isNaN(v.getTime())) return formatDate(v);
+    if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v)) {
+      return formatDate(v);
+    }
+    if (typeof v === "number" && Number.isFinite(v)) {
+      return displayNumberFormatter.format(v);
+    }
+    if (v && typeof v === "object") {
+      try {
+        return JSON.stringify(v);
+      } catch (e) {
+        return String(v);
+      }
+    }
     return v;
   };
 
-  const handleFileChange=(e)=>{
-    const file=e.target.files[0];if(!file)return;
-    processFile(file);setLastVoiceFileCommand("");
-    if(e.target)e.target.value="";
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    processFile(file);
+    setLastVoiceFileCommand("");
+    if (e.target) e.target.value = "";
   };
 
-  const processFile = useCallback(async (file, sheet) => {
-    if (!file) return;
+  const processFile = useCallback(
+    async (file) => {
+      if (!file) return false;
 
-    sessionClearedRef.current = false;
-    setIsLoading(true);
-    setError(null);
+      sessionClearedRef.current = false;
+      setIsLoading(true);
+      setError(null);
 
-    const requestId = ++processFileRequestIdRef.current;
+      const requestId = ++processFileRequestIdRef.current;
 
-    const formData = new FormData();
-    formData.append("file", file);
-    if (sheet) formData.append("sheet", sheet);
+      try {
+        await new Promise((resolve) => window.setTimeout(resolve, 0));
+        const fileBuffer = await file.arrayBuffer();
+        const workbook = XLSX.read(fileBuffer, {
+          type: "array",
+          cellDates: true,
+        });
+        if (requestId !== processFileRequestIdRef.current) return false;
 
-    try {
-      const result = await apiClient.post("/process-file", formData);
-      if (requestId !== processFileRequestIdRef.current) return;
-
-      const sheetNamesResp = result?.file_info?.sheets || [];
-      const sheetsDataObj = result?.file_info?.sheets_data || {};
-
-      if (!sheetNamesResp.length) {
-        throw new Error("No sheets found in response");
-      }
-
-      // ── 1) PAINT IMMEDIATELY with first batch ──
-      const formattedSheets = sheetNamesResp.map(name => ({
-        sheetName: name,
-        sheetData: sheetsDataObj[name]?.data || []
-      }));
-      const firstSheet = sheetNamesResp[0];
-      const firstSheetData = sheetsDataObj[firstSheet]?.data || [];
-
-      setExcelData(formattedSheets);
-      setSheetNames(sheetNamesResp);
-      setSelectedSheet(firstSheet);
-      setCols(
-        sheetsDataObj[firstSheet]?.columns ||
-        (firstSheetData.length ? Object.keys(firstSheetData[0]) : [])
-      );
-      setIsLoading(false);
-
-      // ── 2) STREAM remaining pages, appending as they arrive ──
-      for (const name of sheetNamesResp) {
-        const sheetInfo = sheetsDataObj[name];
-        if (!sheetInfo) continue;
-
-        let done = sheetInfo.done;
-        let nextOffset = sheetInfo.next_offset;
-        const jobId = sheetInfo.job_id;
-
-        while (!done && nextOffset !== null && jobId) {
-          const nextBatch = await apiClient.get(
-            `/process-file?job_id=${jobId}&offset=${nextOffset}&limit=10000`
-          );
-          if (requestId !== processFileRequestIdRef.current) return;
-
-          const newRows = nextBatch.data || [];
-          setExcelData(prev =>
-            prev.map(s =>
-              s.sheetName === name
-                ? { ...s, sheetData: [...s.sheetData, ...newRows] }
-                : s
-            )
-          );
-
-          done = nextBatch.done;
-          nextOffset = nextBatch.next_offset;
+        if (!workbook.SheetNames.length) {
+          throw new Error("No worksheets found in the selected file.");
         }
+
+        const parseWorksheet = (worksheet) => {
+          const worksheetRows = XLSX.utils.sheet_to_json(worksheet, {
+            header: 1,
+            defval: null,
+            blankrows: false,
+          });
+          if (!worksheetRows.length) return [];
+
+          const [rawHeaders, ...dataRows] = worksheetRows;
+          const columnCount = dataRows.reduce(
+            (count, row) => Math.max(count, row.length),
+            rawHeaders.length,
+          );
+          const usedHeaders = new Set();
+          let unnamedColumnIndex = 0;
+          const headers = Array.from({ length: columnCount }, (_, index) => {
+            const value = rawHeaders[index];
+            const baseName =
+              value === null || value === undefined || String(value).trim() === ""
+                ? `Column ${++unnamedColumnIndex}`
+                : String(value).trim();
+            let header = baseName;
+            let suffix = 1;
+            while (usedHeaders.has(header)) {
+              header = `${baseName}_${suffix}`;
+              suffix += 1;
+            }
+            usedHeaders.add(header);
+            return header;
+          });
+
+          return dataRows.map((row) =>
+            Object.fromEntries(
+              headers.map((header, index) => [header, row[index] ?? null]),
+            ),
+          );
+        };
+        const formattedSheets = workbook.SheetNames.map((name) => ({
+          sheetName: name,
+          sheetData: parseWorksheet(workbook.Sheets[name]),
+        }));
+        if (requestId !== processFileRequestIdRef.current) return false;
+
+        const firstSheet = formattedSheets[0];
+
+        setFileName(file.name);
+        setExcelData(formattedSheets);
+        setSheetNames(workbook.SheetNames);
+        setSelectedSheet(firstSheet.sheetName);
+        setCols(
+          firstSheet.sheetData.length
+            ? Object.keys(firstSheet.sheetData[0])
+            : [],
+        );
+        return true;
+      } catch (error) {
+        if (requestId !== processFileRequestIdRef.current) return false;
+        console.error("Excel file processing failed:", error);
+        setError(error?.message || "Unable to read the selected Excel file.");
+        return false;
+      } finally {
+        if (requestId === processFileRequestIdRef.current) setIsLoading(false);
       }
-    } catch (error) {
-      if (requestId !== processFileRequestIdRef.current) return;
-      console.error("Upload Error:", error);
-      setError(error?.error || error?.message || "Server error. Please try again.");
-    } finally {
-      if (requestId === processFileRequestIdRef.current) setIsLoading(false);
-    }
-  }, [apiClient]);
+    },
+    [],
+  );
 
-  const normalizeSheetName=(name)=>{ if(!name)return"";return name.trim().slice(0,31);};
-  const parseRange=(a,b)=>{let start,end;if(typeof b!=="undefined"){start=parseInt(a,10);end=parseInt(b,10);}else if(typeof a==="string"){const parts=a.split("-").map(s=>s.trim());if(parts.length!==2)return null;start=parseInt(parts[0],10);end=parseInt(parts[1],10);}else return null;if(Number.isNaN(start)||Number.isNaN(end))return null;const s=Math.max(1,Math.min(start,end));const e=Math.max(1,Math.max(start,end));return[s-1,e-1];};
+  const normalizeSheetName = (name) => {
+    if (!name) return "";
+    return name.trim().slice(0, 31);
+  };
+  const parseRange = (a, b) => {
+    let start, end;
+    if (typeof b !== "undefined") {
+      start = parseInt(a, 10);
+      end = parseInt(b, 10);
+    } else if (typeof a === "string") {
+      const parts = a.split("-").map((s) => s.trim());
+      if (parts.length !== 2) return null;
+      start = parseInt(parts[0], 10);
+      end = parseInt(parts[1], 10);
+    } else return null;
+    if (Number.isNaN(start) || Number.isNaN(end)) return null;
+    const s = Math.max(1, Math.min(start, end));
+    const e = Math.max(1, Math.max(start, end));
+    return [s - 1, e - 1];
+  };
 
-  const buildTempSlices=()=>{
+  const buildTempSlices = () => {
     if (!excelData.length) {
       setBifurcateSlices([]);
       setPreProduct("");
@@ -1624,11 +2060,23 @@ const FullExcelFile = () => {
       return [];
     }
 
-    const baseName=newSheetName.trim()||"tmp";
-    const baseSheet=excelData.find(s=>s.sheetName===(copyFromSheet||selectedSheet));
-    const sheetRows=baseSheet&&Array.isArray(baseSheet.sheetData)?baseSheet.sheetData:[];
-    const emojiColors=["🟢","🔴","🟡","🔵","🟣"];const hexMap={"🟢":"#10b981","🔴":"#ef4444","🟡":"#f59e0b","🔵":"#3b82f6","🟣":"#8b5cf6"};
-    
+    const baseName = newSheetName.trim() || "tmp";
+    const baseSheet = excelData.find(
+      (s) => s.sheetName === (copyFromSheet || selectedSheet),
+    );
+    const sheetRows =
+      baseSheet && Array.isArray(baseSheet.sheetData)
+        ? baseSheet.sheetData
+        : [];
+    const emojiColors = ["🟢", "🔴", "🟡", "🔵", "🟣"];
+    const hexMap = {
+      "🟢": "#10b981",
+      "🔴": "#ef4444",
+      "🟡": "#f59e0b",
+      "🔵": "#3b82f6",
+      "🟣": "#8b5cf6",
+    };
+
     const slices = [];
     generatedSheetConfigs.forEach((sheetConfig, sheetIdx) => {
       const combinedRows = [];
@@ -1638,7 +2086,9 @@ const FullExcelFile = () => {
         if (!rr.startRange) return;
 
         const parsedRange = parseRange(rr.startRange, rr.endRange);
-        const rangeRows = parsedRange ? sheetRows.slice(parsedRange[0], parsedRange[1] + 1) : [];
+        const rangeRows = parsedRange
+          ? sheetRows.slice(parsedRange[0], parsedRange[1] + 1)
+          : [];
 
         if (rangeRows.length > 0) {
           combinedRows.push(...rangeRows);
@@ -1647,7 +2097,7 @@ const FullExcelFile = () => {
             start: parsedRange[0],
             end: parsedRange[1],
             startDisplay: rr.startDisplay || "",
-            endDisplay: rr.endDisplay || ""
+            endDisplay: rr.endDisplay || "",
           });
         }
       });
@@ -1668,7 +2118,7 @@ const FullExcelFile = () => {
         colorEmoji: emoji,
         colorHex: hexMap[emoji],
         fullName: fullName,
-        ranges: allRanges
+        ranges: allRanges,
       });
     });
 
@@ -1681,11 +2131,28 @@ const FullExcelFile = () => {
       setPreProduct("");
       setPostProduct("");
     }
-    
+
     setBifurcateSlices(slices);
-    try{localStorage.setItem(`temp_bifurcate_${baseName}`,JSON.stringify(slices));}catch(e){}
-    const unionCols=new Set();if(baseSheet&&baseSheet.sheetData&&baseSheet.sheetData.length)Object.keys(baseSheet.sheetData[0]).forEach(c=>unionCols.add(c));slices.forEach(s=>s.cols.forEach(c=>unionCols.add(c)));
-    try{const pending=sessionStorage.getItem("pendingColumnsToAdd");if(pending){const parsed=JSON.parse(pending);if(Array.isArray(parsed))parsed.forEach(p=>{if(p&&p.name)unionCols.add(p.name);});}}catch(e){}
+    try {
+      localStorage.setItem(
+        `temp_bifurcate_${baseName}`,
+        JSON.stringify(slices),
+      );
+    } catch (e) {}
+    const unionCols = new Set();
+    if (baseSheet && baseSheet.sheetData && baseSheet.sheetData.length)
+      Object.keys(baseSheet.sheetData[0]).forEach((c) => unionCols.add(c));
+    slices.forEach((s) => s.cols.forEach((c) => unionCols.add(c)));
+    try {
+      const pending = sessionStorage.getItem("pendingColumnsToAdd");
+      if (pending) {
+        const parsed = JSON.parse(pending);
+        if (Array.isArray(parsed))
+          parsed.forEach((p) => {
+            if (p && p.name) unionCols.add(p.name);
+          });
+      }
+    } catch (e) {}
     setColumnNames(Array.from(unionCols));
     return slices;
   };
@@ -1694,7 +2161,7 @@ const FullExcelFile = () => {
   useEffect(() => {
     const allRanges = [];
 
-    rowRanges.forEach(range => {
+    rowRanges.forEach((range) => {
       if (range?.startRange) allRanges.push(range.startRange);
       if (range?.endRange) allRanges.push(range.endRange);
     });
@@ -1713,81 +2180,335 @@ const FullExcelFile = () => {
     });
   }, [rowRanges]);
 
-  useEffect(()=>{if(debounceRef.current)clearTimeout(debounceRef.current);debounceRef.current=setTimeout(()=>buildTempSlices(),300);return()=>clearTimeout(debounceRef.current);},[generatedSheetConfigs,newSheetName,copyFromSheet,selectedSheet,excelData,showAddPanel]);
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => buildTempSlices(), 300);
+    return () => clearTimeout(debounceRef.current);
+  }, [
+    generatedSheetConfigs,
+    newSheetName,
+    copyFromSheet,
+    selectedSheet,
+    excelData,
+    showAddPanel,
+  ]);
 
-  const escapeRegExp=useCallback((string)=>String(string).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"), []);
-  const evaluateFormulaForRow=useCallback((formula,row)=>{
-    if(!formula||typeof formula!=="string")return"";const cs=Object.keys(row).sort((a,b)=>b.length-a.length);let expr=formula;
-    cs.forEach(col=>{const val=row[col];const num=Number(val);const replacement=`(${isNaN(num)?0:num})`;const pattern=new RegExp(escapeRegExp(col),"g");expr=expr.replace(pattern,replacement);});
-    try{const fn=new Function(`return (${expr});`);const result=fn();return result===undefined||result===null?"":result;}catch(e){return"";}
-  }, [escapeRegExp]);
-  const resolvePendingValue=useCallback((pc,row,globalIndex)=>{
-    if(!pc)return"";if(Array.isArray(pc.values)&&typeof globalIndex==="number"){if(globalIndex>=0&&globalIndex<pc.values.length)return pc.values[globalIndex];}
-    if(pc.value!==undefined)return pc.value;if(pc.formula&&typeof pc.formula==="string")return evaluateFormulaForRow(pc.formula,row);if(pc.expression&&typeof pc.expression==="string")return evaluateFormulaForRow(pc.expression,row);return"";
-  }, [evaluateFormulaForRow]);
-  const getPendingColumns=useCallback(()=>{try{const raw=sessionStorage.getItem("pendingColumnsToAdd");if(!raw)return[];const parsed=JSON.parse(raw);if(Array.isArray(parsed))return parsed;return[];}catch(e){return[];}}, []);
-  const applyPendingColumnsToRows=useCallback((rows)=>{
-    if(!Array.isArray(rows)||rows.length===0)return rows||[];const pending=getPendingColumns();if(!pending||pending.length===0)return rows;
-    return rows.map((row,idx)=>{const nr={...row};pending.forEach(pc=>{if(pc&&pc.name){const val=resolvePendingValue(pc,row,idx);nr[pc.name]=val;}});return nr;});
-  }, [getPendingColumns, resolvePendingValue]);
+  const escapeRegExp = useCallback(
+    (string) => String(string).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    [],
+  );
+  const evaluateFormulaForRow = useCallback(
+    (formula, row) => {
+      if (!formula || typeof formula !== "string") return "";
+      const cs = Object.keys(row).sort((a, b) => b.length - a.length);
+      let expr = formula;
+      cs.forEach((col) => {
+        const val = row[col];
+        const num = Number(val);
+        const replacement = `(${isNaN(num) ? 0 : num})`;
+        const pattern = new RegExp(escapeRegExp(col), "g");
+        expr = expr.replace(pattern, replacement);
+      });
+      try {
+        const fn = new Function(`return (${expr});`);
+        const result = fn();
+        return result === undefined || result === null ? "" : result;
+      } catch (e) {
+        return "";
+      }
+    },
+    [escapeRegExp],
+  );
+  const resolvePendingValue = useCallback(
+    (pc, row, globalIndex) => {
+      if (!pc) return "";
+      if (Array.isArray(pc.values) && typeof globalIndex === "number") {
+        if (globalIndex >= 0 && globalIndex < pc.values.length)
+          return pc.values[globalIndex];
+      }
+      if (pc.value !== undefined) return pc.value;
+      if (pc.formula && typeof pc.formula === "string")
+        return evaluateFormulaForRow(pc.formula, row);
+      if (pc.expression && typeof pc.expression === "string")
+        return evaluateFormulaForRow(pc.expression, row);
+      return "";
+    },
+    [evaluateFormulaForRow],
+  );
+  const getPendingColumns = useCallback(() => {
+    try {
+      const raw = sessionStorage.getItem("pendingColumnsToAdd");
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+      return [];
+    } catch (e) {
+      return [];
+    }
+  }, []);
+  const applyPendingColumnsToRows = useCallback(
+    (rows) => {
+      if (!Array.isArray(rows) || rows.length === 0) return rows || [];
+      const pending = getPendingColumns();
+      if (!pending || pending.length === 0) return rows;
+      return rows.map((row, idx) => {
+        const nr = { ...row };
+        pending.forEach((pc) => {
+          if (pc && pc.name) {
+            const val = resolvePendingValue(pc, row, idx);
+            nr[pc.name] = val;
+          }
+        });
+        return nr;
+      });
+    },
+    [getPendingColumns, resolvePendingValue],
+  );
 
-  const handleAddSheetSubmit=async()=>{
-    setError(null);let trimmed=newSheetName.trim();if(!trimmed){trimmed=localStorage.getItem("newSheetName");if(!trimmed){setError("Please enter a name");return;}}
-    const finalName=normalizeSheetName(trimmed);
-    const slicesForSubmit=buildTempSlices();
-    const sourceSlices=slicesForSubmit.length?slicesForSubmit:bifurcateSlices;
-    const collision=sourceSlices.some(s=>sheetNames.includes(normalizeSheetName(`${finalName}-${s.name}`)));if(collision){setError("A sheet with that name already exists");return;}
+  const handleAddSheetSubmit = async () => {
+    setError(null);
+    let trimmed = newSheetName.trim();
+    if (!trimmed) {
+      trimmed = localStorage.getItem("newSheetName");
+      if (!trimmed) {
+        setError("Please enter a name");
+        return;
+      }
+    }
+    const finalName = normalizeSheetName(trimmed);
+    const slicesForSubmit = buildTempSlices();
+    const sourceSlices = slicesForSubmit.length
+      ? slicesForSubmit
+      : bifurcateSlices;
+    const collision = sourceSlices.some((s) =>
+      sheetNames.includes(normalizeSheetName(`${finalName}-${s.name}`)),
+    );
+    if (collision) {
+      setError("A sheet with that name already exists");
+      return;
+    }
     setAddLoading(true);
-    try{
-      let pendingCols=[];try{const pendingRaw=sessionStorage.getItem("pendingColumnsToAdd");if(pendingRaw)pendingCols=JSON.parse(pendingRaw);}catch(e){pendingCols=[];}
-      let createdSheetNames=[];
-      if(sourceSlices&&sourceSlices.length>0){
-        const newSheets=sourceSlices.map(s=>{const picks=selectedColumns.filter(c=>c&&c!=="");let sheetRows=s.rows;
-          if(picks.length>0){sheetRows=sheetRows.map((row,idx)=>{const nr={};picks.forEach(k=>nr[k]=row[k]);pendingCols.forEach(pc=>{if(pc&&pc.name){const globalIndex=s.start+idx;const val=resolvePendingValue(pc,row,globalIndex);nr[pc.name]=val;}});return nr;});}
-          else{sheetRows=sheetRows.map((row,idx)=>{const nr={...row};pendingCols.forEach(pc=>{if(pc&&pc.name){const globalIndex=s.start+idx;const val=resolvePendingValue(pc,row,globalIndex);nr[pc.name]=val;}});return nr;});}
-          return{sheetName:normalizeSheetName(`${finalName}-${s.name.trim()}`),sheetData:sheetRows,ranges:s.ranges || []};});
-        createdSheetNames=newSheets.map(ns=>ns.sheetName);
-        setSheetNames(prev=>[...prev,...newSheets.map(ns=>ns.sheetName)]);setExcelData(prev=>[...prev,...newSheets]);
-      }else if(copyFromSheet){
-        const found=excelData.find(s=>s.sheetName===copyFromSheet);const sourceData=found?found.sheetData||[]:[];const picks=selectedColumns.filter(c=>c&&c!=="");let dataToCopy=[];
-        if(picks.length>0&&sourceData.length>0){dataToCopy=sourceData.map((row,idx)=>{const newRow={};picks.forEach(k=>newRow[k]=row[k]);pendingCols.forEach(pc=>{if(pc&&pc.name){const val=resolvePendingValue(pc,row,idx);newRow[pc.name]=val;}});return newRow;});}
-        else{dataToCopy=sourceData.map((row,idx)=>{const nr={...row};pendingCols.forEach(pc=>{if(pc&&pc.name){const val=resolvePendingValue(pc,row,idx);nr[pc.name]=val;}});return nr;});}
-        const sheetObj={sheetName:finalName,sheetData:dataToCopy};createdSheetNames=[finalName];setSheetNames(prev=>[...prev,finalName]);setExcelData(prev=>[...prev,sheetObj]);
-      }else{const sheetObj={sheetName:finalName,sheetData:[]};createdSheetNames=[finalName];setSheetNames(prev=>[...prev,finalName]);setExcelData(prev=>[...prev,sheetObj]);}
-      if(createdSheetNames.length){setPreProduct(createdSheetNames[0]);setPostProduct(createdSheetNames[1] || createdSheetNames[0]);}
-      setSelectedSheet(createdSheetNames[0] || finalName);setShowAddPanel(false);setNewSheetName("");setCopyFromSheet("");setCols(Array.from(new Set(selectedColumns||[])));setColumnNames([]);setSelectedColumns([""]);setGeneratedSheetConfigs([makeSheetRangeConfig("Pre",[makeEmptyRange(0)]),makeSheetRangeConfig("Post",[makeEmptyRange(0)])]);setBifurcateSlices([]);
-      try{localStorage.removeItem(`temp_bifurcate_${finalName}`);}catch(e){}try{sessionStorage.removeItem("pendingColumnsToAdd");}catch(e){}
-    }catch(e){console.error(e);setError("Failed to create file");}finally{setAddLoading(false);}
+    try {
+      let pendingCols = [];
+      try {
+        const pendingRaw = sessionStorage.getItem("pendingColumnsToAdd");
+        if (pendingRaw) pendingCols = JSON.parse(pendingRaw);
+      } catch (e) {
+        pendingCols = [];
+      }
+      let createdSheetNames = [];
+      if (sourceSlices && sourceSlices.length > 0) {
+        const newSheets = sourceSlices.map((s) => {
+          const picks = selectedColumns.filter((c) => c && c !== "");
+          let sheetRows = s.rows;
+          if (picks.length > 0) {
+            sheetRows = sheetRows.map((row, idx) => {
+              const nr = {};
+              picks.forEach((k) => (nr[k] = row[k]));
+              pendingCols.forEach((pc) => {
+                if (pc && pc.name) {
+                  const globalIndex = s.start + idx;
+                  const val = resolvePendingValue(pc, row, globalIndex);
+                  nr[pc.name] = val;
+                }
+              });
+              return nr;
+            });
+          } else {
+            sheetRows = sheetRows.map((row, idx) => {
+              const nr = { ...row };
+              pendingCols.forEach((pc) => {
+                if (pc && pc.name) {
+                  const globalIndex = s.start + idx;
+                  const val = resolvePendingValue(pc, row, globalIndex);
+                  nr[pc.name] = val;
+                }
+              });
+              return nr;
+            });
+          }
+          return {
+            sheetName: normalizeSheetName(`${finalName}-${s.name.trim()}`),
+            sheetData: sheetRows,
+            ranges: s.ranges || [],
+          };
+        });
+        createdSheetNames = newSheets.map((ns) => ns.sheetName);
+        setSheetNames((prev) => [
+          ...prev,
+          ...newSheets.map((ns) => ns.sheetName),
+        ]);
+        setExcelData((prev) => [...prev, ...newSheets]);
+      } else if (copyFromSheet) {
+        const found = excelData.find((s) => s.sheetName === copyFromSheet);
+        const sourceData = found ? found.sheetData || [] : [];
+        const picks = selectedColumns.filter((c) => c && c !== "");
+        let dataToCopy = [];
+        if (picks.length > 0 && sourceData.length > 0) {
+          dataToCopy = sourceData.map((row, idx) => {
+            const newRow = {};
+            picks.forEach((k) => (newRow[k] = row[k]));
+            pendingCols.forEach((pc) => {
+              if (pc && pc.name) {
+                const val = resolvePendingValue(pc, row, idx);
+                newRow[pc.name] = val;
+              }
+            });
+            return newRow;
+          });
+        } else {
+          dataToCopy = sourceData.map((row, idx) => {
+            const nr = { ...row };
+            pendingCols.forEach((pc) => {
+              if (pc && pc.name) {
+                const val = resolvePendingValue(pc, row, idx);
+                nr[pc.name] = val;
+              }
+            });
+            return nr;
+          });
+        }
+        const sheetObj = { sheetName: finalName, sheetData: dataToCopy };
+        createdSheetNames = [finalName];
+        setSheetNames((prev) => [...prev, finalName]);
+        setExcelData((prev) => [...prev, sheetObj]);
+      } else {
+        const sheetObj = { sheetName: finalName, sheetData: [] };
+        createdSheetNames = [finalName];
+        setSheetNames((prev) => [...prev, finalName]);
+        setExcelData((prev) => [...prev, sheetObj]);
+      }
+      if (createdSheetNames.length) {
+        setPreProduct(createdSheetNames[0]);
+        setPostProduct(createdSheetNames[1] || createdSheetNames[0]);
+      }
+      setSelectedSheet(createdSheetNames[0] || finalName);
+      setShowAddPanel(false);
+      setNewSheetName("");
+      setCopyFromSheet("");
+      setCols(Array.from(new Set(selectedColumns || [])));
+      setColumnNames([]);
+      setSelectedColumns([""]);
+      setGeneratedSheetConfigs([
+        makeSheetRangeConfig("Pre", [makeEmptyRange(0)]),
+        makeSheetRangeConfig("Post", [makeEmptyRange(0)]),
+      ]);
+      setBifurcateSlices([]);
+      try {
+        localStorage.removeItem(`temp_bifurcate_${finalName}`);
+      } catch (e) {}
+      try {
+        sessionStorage.removeItem("pendingColumnsToAdd");
+      } catch (e) {}
+    } catch (e) {
+      console.error(e);
+      setError("Failed to create file");
+    } finally {
+      setAddLoading(false);
+    }
   };
 
-  const toggleColumnSelection=(col)=>{setSelectedColumns(prev=>{if(prev.includes(col)){const idx=prev.indexOf(col);const next=[...prev];next[idx]="";return next;}else{const idx=prev.indexOf("");if(idx!==-1){const next=[...prev];next[idx]=col;return next;}else return[...prev,col];}});};
-  const updateGeneratedSheetName=(sheetIdx,value)=>{
-    setGeneratedSheetConfigs(prev=>prev.map((sheetConfig,i)=>i===sheetIdx?{...sheetConfig,name:value}:sheetConfig));
+  const toggleColumnSelection = (col) => {
+    setSelectedColumns((prev) => {
+      if (prev.includes(col)) {
+        const idx = prev.indexOf(col);
+        const next = [...prev];
+        next[idx] = "";
+        return next;
+      } else {
+        const idx = prev.indexOf("");
+        if (idx !== -1) {
+          const next = [...prev];
+          next[idx] = col;
+          return next;
+        } else return [...prev, col];
+      }
+    });
   };
-  const addGeneratedSheet=()=>setGeneratedSheetConfigs(prev=>[...prev,makeSheetRangeConfig(`Sheet ${prev.length+1}`,[makeEmptyRange(0)])]);
-  const removeGeneratedSheet=(sheetIdx)=>setGeneratedSheetConfigs(prev=>prev.filter((_,i)=>i!==sheetIdx));
-  const addRowRange=(sheetIdx)=>setGeneratedSheetConfigs(prev=>prev.map((sheetConfig,i)=>{
-    if(i!==sheetIdx)return sheetConfig;
-    const ranges=sheetConfig.ranges||[];
-    return{...sheetConfig,ranges:[...ranges,makeEmptyRange(ranges.length)]};
-  }));
-  const removeRowRange=(sheetIdx,rangeIdx)=>setGeneratedSheetConfigs(prev=>prev.map((sheetConfig,i)=>{
-    if(i!==sheetIdx)return sheetConfig;
-    const nextRanges=(sheetConfig.ranges||[]).filter((_,idx)=>idx!==rangeIdx);
-    return{...sheetConfig,ranges:nextRanges.length?nextRanges:[makeEmptyRange(0)]};
-  }));
-  const handleRowRangeChange=(sheetIdx,rangeIdx,field,value)=>{
-    setGeneratedSheetConfigs(prev=>prev.map((sheetConfig,i)=>{
-      if(i!==sheetIdx)return sheetConfig;
-      return{...sheetConfig,ranges:(sheetConfig.ranges||[]).map((range,idx)=>idx===rangeIdx?{...range,[field]:value}:range)};
-    }));
+  const updateGeneratedSheetName = (sheetIdx, value) => {
+    setGeneratedSheetConfigs((prev) =>
+      prev.map((sheetConfig, i) =>
+        i === sheetIdx ? { ...sheetConfig, name: value } : sheetConfig,
+      ),
+    );
+  };
+  const addGeneratedSheet = () =>
+    setGeneratedSheetConfigs((prev) => [
+      ...prev,
+      makeSheetRangeConfig(`Sheet ${prev.length + 1}`, [makeEmptyRange(0)]),
+    ]);
+  const removeGeneratedSheet = (sheetIdx) =>
+    setGeneratedSheetConfigs((prev) => prev.filter((_, i) => i !== sheetIdx));
+  const addRowRange = (sheetIdx) =>
+    setGeneratedSheetConfigs((prev) =>
+      prev.map((sheetConfig, i) => {
+        if (i !== sheetIdx) return sheetConfig;
+        const ranges = sheetConfig.ranges || [];
+        return {
+          ...sheetConfig,
+          ranges: [...ranges, makeEmptyRange(ranges.length)],
+        };
+      }),
+    );
+  const removeRowRange = (sheetIdx, rangeIdx) =>
+    setGeneratedSheetConfigs((prev) =>
+      prev.map((sheetConfig, i) => {
+        if (i !== sheetIdx) return sheetConfig;
+        const nextRanges = (sheetConfig.ranges || []).filter(
+          (_, idx) => idx !== rangeIdx,
+        );
+        return {
+          ...sheetConfig,
+          ranges: nextRanges.length ? nextRanges : [makeEmptyRange(0)],
+        };
+      }),
+    );
+  const handleRowRangeChange = (sheetIdx, rangeIdx, field, value) => {
+    setGeneratedSheetConfigs((prev) =>
+      prev.map((sheetConfig, i) => {
+        if (i !== sheetIdx) return sheetConfig;
+        return {
+          ...sheetConfig,
+          ranges: (sheetConfig.ranges || []).map((range, idx) =>
+            idx === rangeIdx ? { ...range, [field]: value } : range,
+          ),
+        };
+      }),
+    );
   };
 
-  const getNumeric=useCallback((row,col)=>{const n=Number(row[col]);if(!isNaN(n))return n;const alt=row[`__num__${col}`];if(typeof alt==="number")return alt;const dt=new Date(row[col]);if(!isNaN(dt.getTime()))return dt.getTime();return NaN;}, []);
+  const getNumeric = useCallback((row, col) => {
+    const n = Number(row[col]);
+    if (!isNaN(n)) return n;
+    const alt = row[`__num__${col}`];
+    if (typeof alt === "number") return alt;
+    const dt = new Date(row[col]);
+    if (!isNaN(dt.getTime())) return dt.getTime();
+    return NaN;
+  }, []);
 
-  const previewSheet=useMemo(()=>excelData.find(s=>s.sheetName===(copyFromSheet||selectedSheet))||{sheetData:[]}, [excelData, copyFromSheet, selectedSheet]);
-  const previewSheetWithPending=useMemo(()=>({...previewSheet,sheetData:applyPendingColumnsToRows(previewSheet.sheetData||[])}), [previewSheet, applyPendingColumnsToRows]);
-  const previewHeaders=useMemo(()=>previewSheetWithPending.sheetData&&previewSheetWithPending.sheetData.length?Object.keys(previewSheetWithPending.sheetData[0]):[], [previewSheetWithPending]);
+  const previewSheet = useMemo(
+    () =>
+      excelData.find(
+        (s) => s.sheetName === (copyFromSheet || selectedSheet),
+      ) || { sheetData: [] },
+    [excelData, copyFromSheet, selectedSheet],
+  );
+  const previewSheetWithPending = useMemo(
+    () => ({
+      ...previewSheet,
+      sheetData: applyPendingColumnsToRows(previewSheet.sheetData || []),
+    }),
+    [previewSheet, applyPendingColumnsToRows],
+  );
+  const previewHeaders = useMemo(
+    () =>
+      previewSheetWithPending.sheetData &&
+      previewSheetWithPending.sheetData.length
+        ? Object.keys(previewSheetWithPending.sheetData[0])
+        : [],
+    [previewSheetWithPending],
+  );
 
   useEffect(() => {
     const header = previewHeaderRef.current;
@@ -1795,7 +2516,9 @@ const FullExcelFile = () => {
     if (!header || !body) return undefined;
 
     const updateScrollWidth = () => {
-      setPreviewTableScrollWidth(Math.max(header.scrollWidth, body.scrollWidth));
+      setPreviewTableScrollWidth(
+        Math.max(header.scrollWidth, body.scrollWidth),
+      );
     };
 
     updateScrollWidth();
@@ -1807,68 +2530,185 @@ const FullExcelFile = () => {
 
   const syncPreviewHorizontalScroll = (sourceRef) => {
     const scrollLeft = sourceRef.current?.scrollLeft ?? 0;
-    [previewTopScrollbarRef, previewHeaderRef, previewTableRef].forEach((ref) => {
-      if (ref.current && ref !== sourceRef && ref.current.scrollLeft !== scrollLeft) {
-        ref.current.scrollLeft = scrollLeft;
-      }
-    });
+    [previewTopScrollbarRef, previewHeaderRef, previewTableRef].forEach(
+      (ref) => {
+        if (
+          ref.current &&
+          ref !== sourceRef &&
+          ref.current.scrollLeft !== scrollLeft
+        ) {
+          ref.current.scrollLeft = scrollLeft;
+        }
+      },
+    );
   };
 
-  const normalize=useCallback((s)=>String(s||"").toLowerCase().replace(/[_\-]/g," ").replace(/[^\w\s]/g," ").replace(/\s+/g," ").trim(), []);
-  const findHeaderMatch=useCallback((text,headers=previewHeaders)=>{if(!text)return null;const cleaned=normalize(text);const source=Array.isArray(headers)?headers:[];let found=source.find(h=>normalize(h)===cleaned||h.toLowerCase()===text.toLowerCase());if(found)return found;found=source.find(h=>cleaned.includes(normalize(h))||normalize(h).includes(cleaned));if(found)return found;const tokens=cleaned.split(/\s+/).filter(Boolean);for(const t of tokens){const f=source.find(h=>normalize(h).includes(t)||t.includes(normalize(h)));if(f)return f;}for(const col of columnNames){if(normalize(col)===cleaned)return col;}return null;}, [normalize, previewHeaders, columnNames]);
+  const normalize = useCallback(
+    (s) =>
+      String(s || "")
+        .toLowerCase()
+        .replace(/[_\-]/g, " ")
+        .replace(/[^\w\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    [],
+  );
+  const findHeaderMatch = useCallback(
+    (text, headers = previewHeaders) => {
+      if (!text) return null;
+      const cleaned = normalize(text);
+      const source = Array.isArray(headers) ? headers : [];
+      let found = source.find(
+        (h) =>
+          normalize(h) === cleaned || h.toLowerCase() === text.toLowerCase(),
+      );
+      if (found) return found;
+      found = source.find(
+        (h) => cleaned.includes(normalize(h)) || normalize(h).includes(cleaned),
+      );
+      if (found) return found;
+      const tokens = cleaned.split(/\s+/).filter(Boolean);
+      for (const t of tokens) {
+        const f = source.find(
+          (h) => normalize(h).includes(t) || t.includes(normalize(h)),
+        );
+        if (f) return f;
+      }
+      for (const col of columnNames) {
+        if (normalize(col) === cleaned) return col;
+      }
+      return null;
+    },
+    [normalize, previewHeaders, columnNames],
+  );
 
-  useEffect(()=>{if(!pendingVoiceAction)return;if(!previewHeaders||previewHeaders.length===0)return;const{axis,candidate}=pendingVoiceAction;const found=findHeaderMatch(candidate);if(found){if(axis==="x")setXAxis(found);else setYAxis(found);setColumnNames(prev=>(prev.includes(found)?prev:[...prev,found]));setSelectedColumns(prev=>(prev.includes(found)?prev:(prev[0]===""?[found,...prev.slice(1)]:[...prev,found])));setVoiceFeedback(`${axis.toUpperCase()} axis set to: ${found}`);setPendingVoiceAction(null);setTimeout(()=>setVoiceFeedback(""),3000);}},[previewHeaders,pendingVoiceAction, findHeaderMatch]);
+  useEffect(() => {
+    if (!pendingVoiceAction) return;
+    if (!previewHeaders || previewHeaders.length === 0) return;
+    const { axis, candidate } = pendingVoiceAction;
+    const found = findHeaderMatch(candidate);
+    if (found) {
+      if (axis === "x") setXAxis(found);
+      else setYAxis(found);
+      setColumnNames((prev) =>
+        prev.includes(found) ? prev : [...prev, found],
+      );
+      setSelectedColumns((prev) =>
+        prev.includes(found)
+          ? prev
+          : prev[0] === ""
+            ? [found, ...prev.slice(1)]
+            : [...prev, found],
+      );
+      setVoiceFeedback(`${axis.toUpperCase()} axis set to: ${found}`);
+      setPendingVoiceAction(null);
+      setTimeout(() => setVoiceFeedback(""), 3000);
+    }
+  }, [previewHeaders, pendingVoiceAction, findHeaderMatch]);
 
   const RANGE_COLORS = [
-    { full: 'rgba(76, 175, 80, 0.2)',   single: 'rgba(76, 175, 80, 0.6)',   border: '#16a34a' },
-    { full: 'rgba(33, 150, 243, 0.2)',  single: 'rgba(33, 150, 243, 0.6)',  border: '#2563eb' },
-    { full: 'rgba(245, 158, 11, 0.2)',  single: 'rgba(245, 158, 11, 0.6)',  border: '#f59e0b' },
-    { full: 'rgba(139, 92, 246, 0.2)',  single: 'rgba(139, 92, 246, 0.6)',  border: '#8b5cf6' },
-    { full: 'rgba(236, 72, 153, 0.2)',  single: 'rgba(236, 72, 153, 0.6)',  border: '#ec4899' },
-    { full: 'rgba(20, 184, 166, 0.2)',  single: 'rgba(20, 184, 166, 0.6)',  border: '#14b8a6' },
-    { full: 'rgba(239, 68, 68, 0.2)',   single: 'rgba(239, 68, 68, 0.6)',   border: '#ef4444' },
-    { full: 'rgba(234, 179, 8, 0.2)',   single: 'rgba(234, 179, 8, 0.6)',   border: '#eab308' },
-    { full: 'rgba(99, 102, 241, 0.2)',  single: 'rgba(99, 102, 241, 0.6)',  border: '#6366f1' },
-    { full: 'rgba(249, 115, 22, 0.2)',  single: 'rgba(249, 115, 22, 0.6)',  border: '#f97316' },
+    {
+      full: "rgba(76, 175, 80, 0.2)",
+      single: "rgba(76, 175, 80, 0.6)",
+      border: "#16a34a",
+    },
+    {
+      full: "rgba(33, 150, 243, 0.2)",
+      single: "rgba(33, 150, 243, 0.6)",
+      border: "#2563eb",
+    },
+    {
+      full: "rgba(245, 158, 11, 0.2)",
+      single: "rgba(245, 158, 11, 0.6)",
+      border: "#f59e0b",
+    },
+    {
+      full: "rgba(139, 92, 246, 0.2)",
+      single: "rgba(139, 92, 246, 0.6)",
+      border: "#8b5cf6",
+    },
+    {
+      full: "rgba(236, 72, 153, 0.2)",
+      single: "rgba(236, 72, 153, 0.6)",
+      border: "#ec4899",
+    },
+    {
+      full: "rgba(20, 184, 166, 0.2)",
+      single: "rgba(20, 184, 166, 0.6)",
+      border: "#14b8a6",
+    },
+    {
+      full: "rgba(239, 68, 68, 0.2)",
+      single: "rgba(239, 68, 68, 0.6)",
+      border: "#ef4444",
+    },
+    {
+      full: "rgba(234, 179, 8, 0.2)",
+      single: "rgba(234, 179, 8, 0.6)",
+      border: "#eab308",
+    },
+    {
+      full: "rgba(99, 102, 241, 0.2)",
+      single: "rgba(99, 102, 241, 0.6)",
+      border: "#6366f1",
+    },
+    {
+      full: "rgba(249, 115, 22, 0.2)",
+      single: "rgba(249, 115, 22, 0.6)",
+      border: "#f97316",
+    },
   ];
 
-  const getRowHighlightStyle = useCallback((rowIndex) => {
-    const currentRowNum = rowIndex + 1;
+  const getRowHighlightStyle = useCallback(
+    (rowIndex) => {
+      const currentRowNum = rowIndex + 1;
 
-    for (let i = 0; i < rowRanges.length; i++) {
-      const range = rowRanges[i];
-      if (!range?.startRange) continue;
+      for (let i = 0; i < rowRanges.length; i++) {
+        const range = rowRanges[i];
+        if (!range?.startRange) continue;
 
-      const startValue = parseInt(range.startRange, 10);
-      const endValue = range.endRange ? parseInt(range.endRange, 10) : null;
-      const color = RANGE_COLORS[i % RANGE_COLORS.length];
+        const startValue = parseInt(range.startRange, 10);
+        const endValue = range.endRange ? parseInt(range.endRange, 10) : null;
+        const color = RANGE_COLORS[i % RANGE_COLORS.length];
 
-      if (!endValue && currentRowNum === startValue) {
-        return {
-          backgroundColor: color.single,
-          borderLeft: `4px solid ${color.border}`
-        };
-      }
-
-      if (endValue) {
-        const start = Math.min(startValue, endValue);
-        const end = Math.max(startValue, endValue);
-        if (currentRowNum === startValue || currentRowNum === endValue) {
+        if (!endValue && currentRowNum === startValue) {
           return {
             backgroundColor: color.single,
-            borderLeft: `4px solid ${color.border}`
+            borderLeft: `4px solid ${color.border}`,
           };
         }
-        if (currentRowNum > start && currentRowNum < end) {
-          return { backgroundColor: color.full };
+
+        if (endValue) {
+          const start = Math.min(startValue, endValue);
+          const end = Math.max(startValue, endValue);
+          if (currentRowNum === startValue || currentRowNum === endValue) {
+            return {
+              backgroundColor: color.single,
+              borderLeft: `4px solid ${color.border}`,
+            };
+          }
+          if (currentRowNum > start && currentRowNum < end) {
+            return { backgroundColor: color.full };
+          }
         }
       }
-    }
 
-    return {};
-  }, [rowRanges]);
-  
-  const getPreviewRowDate=(rowIndex)=>{const row=previewSheetWithPending.sheetData&&previewSheetWithPending.sheetData[rowIndex];if(!row)return"";const dateKey=previewHeaders.find(h=>h.toLowerCase().includes("date"))||previewHeaders.find(h=>h.toLowerCase().includes("time"))||previewHeaders[0];return formatDate(row[dateKey]);};
+      return {};
+    },
+    [rowRanges],
+  );
+
+  const getPreviewRowDate = (rowIndex) => {
+    const row =
+      previewSheetWithPending.sheetData &&
+      previewSheetWithPending.sheetData[rowIndex];
+    if (!row) return "";
+    const dateKey =
+      previewHeaders.find((h) => h.toLowerCase().includes("date")) ||
+      previewHeaders.find((h) => h.toLowerCase().includes("time")) ||
+      previewHeaders[0];
+    return formatDate(row[dateKey]);
+  };
 
   // const getRowHighlightClass = (rowIndex) => {
   //   const currentRowNum = rowIndex + 1;
@@ -1904,7 +2744,6 @@ const FullExcelFile = () => {
   //   return '';
   // };
 
-
   // const getRowHighlightClass = (rowIndex) => {
   //   const currentRowNum = rowIndex + 1;
   //   if (rowRanges[0] && rowRanges[0].startRange && rowRanges[0].endRange) {
@@ -1939,128 +2778,311 @@ const FullExcelFile = () => {
   //   setTimeout(() => setVoiceFeedback(""), 2000);
   // };
   const handlePreviewRowClick = (rowIndex) => {
-  if (!activeTarget) return;
+    if (!activeTarget) return;
 
-  // NEW: header row selection
-  if (activeTarget.mode === "header") {
-    const selectedRow = previewSheetWithPending.sheetData[rowIndex];
-    const newHeaders = Object.values(selectedRow).map(String);
+    // NEW: header row selection
+    if (activeTarget.mode === "header") {
+      const selectedRow = previewSheetWithPending.sheetData[rowIndex];
+      const newHeaders = Object.values(selectedRow).map(String);
 
-    const remainingRows = previewSheetWithPending.sheetData
-      .filter((_, i) => i !== rowIndex)
-      .map(row => {
-        const rowValues = Object.values(row);
+      const remainingRows = previewSheetWithPending.sheetData
+        .filter((_, i) => i !== rowIndex)
+        .map((row) => {
+          const rowValues = Object.values(row);
+          const newRow = {};
+          newHeaders.forEach((header, i) => {
+            newRow[header] = rowValues[i];
+          });
+          return newRow;
+        });
+
+      setExcelData((prev) =>
+        prev.map((sheet) => {
+          if (sheet.sheetName !== (copyFromSheet || selectedSheet))
+            return sheet;
+          return { ...sheet, sheetData: remainingRows };
+        }),
+      );
+
+      setHeaderRowIndex(rowIndex);
+      setActiveTarget(null);
+      setVoiceFeedback(`Row ${rowIndex + 1} set as column headers`);
+      setTimeout(() => setVoiceFeedback(""), 2000);
+      return;
+    }
+
+    // EXISTING: date range selection (unchanged)
+    const {
+      sheetIdx = 0,
+      rangeIdx = activeTarget.idx || 0,
+      field,
+    } = activeTarget;
+    const dateStr = getPreviewRowDate(rowIndex);
+    setGeneratedSheetConfigs((prev) =>
+      prev.map((sheetConfig, i) => {
+        if (i !== sheetIdx) return sheetConfig;
+        return {
+          ...sheetConfig,
+          ranges: (sheetConfig.ranges || []).map((range, j) => {
+            if (j !== rangeIdx) return range;
+            if (field === "startRange")
+              return {
+                ...range,
+                startRange: String(rowIndex + 1),
+                startDisplay: dateStr || "",
+              };
+            if (field === "endRange")
+              return {
+                ...range,
+                endRange: String(rowIndex + 1),
+                endDisplay: dateStr || "",
+              };
+            return range;
+          }),
+        };
+      }),
+    );
+    setActiveTarget(null);
+    setVoiceFeedback(
+      `${field === "startRange" ? "Start" : "End"} of
+     ${generatedSheetConfigs[sheetIdx]?.name || `Sheet ${sheetIdx + 1}`} range ${rangeIdx + 1} set to row ${rowIndex + 1}`,
+    );
+    setTimeout(() => setVoiceFeedback(""), 2000);
+  };
+
+  const handleDownloadExcel = () => {
+    if (!excelData || excelData.length === 0) return;
+    const wb = XLSX.utils.book_new();
+    excelData.forEach((sheet) => {
+      const data = sheet.sheetData || [];
+      const cleaned = data.map((row) => {
         const newRow = {};
-        newHeaders.forEach((header, i) => {
-          newRow[header] = rowValues[i];
+        Object.keys(row).forEach((key) => {
+          if (!key.startsWith("__num__")) newRow[key] = row[key];
         });
         return newRow;
       });
-
-    setExcelData(prev => prev.map(sheet => {
-      if (sheet.sheetName !== (copyFromSheet || selectedSheet)) return sheet;
-      return { ...sheet, sheetData: remainingRows };
-    }));
-
-    setHeaderRowIndex(rowIndex);
-    setActiveTarget(null);
-    setVoiceFeedback(`Row ${rowIndex + 1} set as column headers`);
-    setTimeout(() => setVoiceFeedback(""), 2000);
-    return;
-  }
-
-  // EXISTING: date range selection (unchanged)
-  const { sheetIdx = 0, rangeIdx = activeTarget.idx || 0, field } = activeTarget;
-  const dateStr = getPreviewRowDate(rowIndex);
-  setGeneratedSheetConfigs(prev => prev.map((sheetConfig, i) => {
-    if (i !== sheetIdx) return sheetConfig;
-    return {
-      ...sheetConfig,
-      ranges: (sheetConfig.ranges || []).map((range, j) => {
-        if (j !== rangeIdx) return range;
-        if (field === "startRange") return { ...range, startRange: String(rowIndex + 1), startDisplay: dateStr || "" };
-        if (field === "endRange") return { ...range, endRange: String(rowIndex + 1), endDisplay: dateStr || "" };
-        return range;
-      })
-    };
-  }));
-  setActiveTarget(null);
-  setVoiceFeedback(
-    `${field === "startRange" ? "Start" : "End"} of
-     ${generatedSheetConfigs[sheetIdx]?.name || `Sheet ${sheetIdx + 1}`} range ${rangeIdx + 1} set to row ${rowIndex + 1}`
-  );
-  setTimeout(() => setVoiceFeedback(""), 2000);
-};
-
-  const handleDownloadExcel=()=>{
-    if(!excelData||excelData.length===0)return;const wb=XLSX.utils.book_new();
-    excelData.forEach(sheet=>{const data=sheet.sheetData||[];const cleaned=data.map(row=>{const newRow={};Object.keys(row).forEach(key=>{if(!key.startsWith("__num__"))newRow[key]=row[key];});return newRow;});const ws=XLSX.utils.json_to_sheet(cleaned);XLSX.utils.book_append_sheet(wb,ws,sheet.sheetName.substring(0,31));});
-    XLSX.writeFile(wb,(fileName||"excel_data").replace(/\.(xlsx|xls|xlsm)$/i,"")+"_modified.xlsx");
+      const ws = XLSX.utils.json_to_sheet(cleaned);
+      XLSX.utils.book_append_sheet(wb, ws, sheet.sheetName.substring(0, 31));
+    });
+    XLSX.writeFile(
+      wb,
+      (fileName || "excel_data").replace(/\.(xlsx|xls|xlsm)$/i, "") +
+        "_modified.xlsx",
+    );
   };
 
-  const openColumnBuilder=()=>{const baseSheet=excelData.find(s=>s.sheetName===(copyFromSheet||selectedSheet));setBuilderRows(baseSheet&&Array.isArray(baseSheet.sheetData)?baseSheet.sheetData:[]);setShowColumnBuilder(true);};
-  const handleAddColumn=(newColumn)=>{try{const raw=sessionStorage.getItem("pendingColumnsToAdd");const parsed=raw?JSON.parse(raw):[];const toStore={...newColumn,values:Array.isArray(newColumn.values)?newColumn.values:(newColumn.values?[newColumn.values]:[])};const existsIndex=parsed.findIndex(p=>p.name===toStore.name);if(existsIndex===-1)parsed.push(toStore);else parsed[existsIndex]=toStore;sessionStorage.setItem("pendingColumnsToAdd",JSON.stringify(parsed));}catch(e){}setColumnNames(prev=>Array.from(new Set([...(prev||[]),newColumn.name])));setSelectedColumns(prev=>{if(prev.includes("")){const next=[...prev];const idx=next.indexOf("");next[idx]=newColumn.name;return next;}return[...prev,newColumn.name];});setShowColumnBuilder(false);};
-  const isColumnSelected=(col)=>selectedColumns.includes(col);
-  const startListening=()=>{if(!recognitionRef.current){setError("Voice recognition not supported");return;}try{setLastCommand("");recognitionRef.current.start();setIsListening(true);}catch(e){setIsListening(false);}};
-  const stopListening=()=>{if(!recognitionRef.current)return;try{recognitionRef.current.stop();}catch(e){}setIsListening(false);};
-  const handleVoiceCommand=async(text)=>{if(!text)return;setVoiceFeedback("Processing: "+text);};
-  const handleSelectSheetByVoice=(text)=>{const cleaned=normalize(text);let foundSheet="";sheetNames.forEach(sheet=>{if(cleaned.includes(normalize(sheet)))foundSheet=sheet;});if(foundSheet){setSelectedSheet(foundSheet);setVoiceFeedback(`Sheet "${foundSheet}" selected`);}};
-  const handleVoiceFileUpload=(text)=>{const uploadMatch=text.toLowerCase().match(/upload\s+(.+)/);const searchTerm=uploadMatch?uploadMatch[1].trim():text.replace("upload","").trim();const matches=recentFiles.filter(file=>file.toLowerCase().includes(searchTerm));if(matches.length>0){const file=fileObjectsRef.current[matches[0]];if(file){processFile(file);}else{setLastVoiceFileCommand(searchTerm);fileInputRef.current?.click();}}else{setLastVoiceFileCommand(searchTerm);fileInputRef.current?.click();}};
-  const handleDirectFileSelection=(fileName)=>{const file=fileObjectsRef.current[fileName]||fileObjectsRef.current[fileName.split(".")[0]];if(file){processFile(file);setShowFileSearchModal(false);setLastVoiceFileCommand("");}else{fileInputRef.current?.click();setShowFileSearchModal(false);}};
-  const handleBrowseMoreFiles=()=>{setShowFileSearchModal(false);setTimeout(()=>fileInputRef.current?.click(),300);};
-  const displayedSelectedSheetData=useMemo(()=>applyPendingColumnsToRows(selectedSheetData||[]), [selectedSheetData, applyPendingColumnsToRows]);
+  const openColumnBuilder = () => {
+    const baseSheet = excelData.find(
+      (s) => s.sheetName === (copyFromSheet || selectedSheet),
+    );
+    setBuilderRows(
+      baseSheet && Array.isArray(baseSheet.sheetData)
+        ? baseSheet.sheetData
+        : [],
+    );
+    setShowColumnBuilder(true);
+  };
+  const handleAddColumn = (newColumn) => {
+    try {
+      const raw = sessionStorage.getItem("pendingColumnsToAdd");
+      const parsed = raw ? JSON.parse(raw) : [];
+      const toStore = {
+        ...newColumn,
+        values: Array.isArray(newColumn.values)
+          ? newColumn.values
+          : newColumn.values
+            ? [newColumn.values]
+            : [],
+      };
+      const existsIndex = parsed.findIndex((p) => p.name === toStore.name);
+      if (existsIndex === -1) parsed.push(toStore);
+      else parsed[existsIndex] = toStore;
+      sessionStorage.setItem("pendingColumnsToAdd", JSON.stringify(parsed));
+    } catch (e) {}
+    setColumnNames((prev) =>
+      Array.from(new Set([...(prev || []), newColumn.name])),
+    );
+    setSelectedColumns((prev) => {
+      if (prev.includes("")) {
+        const next = [...prev];
+        const idx = next.indexOf("");
+        next[idx] = newColumn.name;
+        return next;
+      }
+      return [...prev, newColumn.name];
+    });
+    setShowColumnBuilder(false);
+  };
+  const isColumnSelected = (col) => selectedColumns.includes(col);
+  const startListening = () => {
+    if (!recognitionRef.current) {
+      setError("Voice recognition not supported");
+      return;
+    }
+    try {
+      setLastCommand("");
+      recognitionRef.current.start();
+      setIsListening(true);
+    } catch (e) {
+      setIsListening(false);
+    }
+  };
+  const stopListening = () => {
+    if (!recognitionRef.current) return;
+    try {
+      recognitionRef.current.stop();
+    } catch (e) {}
+    setIsListening(false);
+  };
+  const handleVoiceCommand = async (text) => {
+    if (!text) return;
+    setVoiceFeedback("Processing: " + text);
+  };
+  const handleSelectSheetByVoice = (text) => {
+    const cleaned = normalize(text);
+    let foundSheet = "";
+    sheetNames.forEach((sheet) => {
+      if (cleaned.includes(normalize(sheet))) foundSheet = sheet;
+    });
+    if (foundSheet) {
+      setSelectedSheet(foundSheet);
+      setVoiceFeedback(`Sheet "${foundSheet}" selected`);
+    }
+  };
+  const handleVoiceFileUpload = (text) => {
+    const uploadMatch = text.toLowerCase().match(/upload\s+(.+)/);
+    const searchTerm = uploadMatch
+      ? uploadMatch[1].trim()
+      : text.replace("upload", "").trim();
+    const matches = recentFiles.filter((file) =>
+      file.toLowerCase().includes(searchTerm),
+    );
+    if (matches.length > 0) {
+      const file = fileObjectsRef.current[matches[0]];
+      if (file) {
+        processFile(file);
+      } else {
+        setLastVoiceFileCommand(searchTerm);
+        fileInputRef.current?.click();
+      }
+    } else {
+      setLastVoiceFileCommand(searchTerm);
+      fileInputRef.current?.click();
+    }
+  };
+  const handleDirectFileSelection = (fileName) => {
+    const file =
+      fileObjectsRef.current[fileName] ||
+      fileObjectsRef.current[fileName.split(".")[0]];
+    if (file) {
+      processFile(file);
+      setShowFileSearchModal(false);
+      setLastVoiceFileCommand("");
+    } else {
+      fileInputRef.current?.click();
+      setShowFileSearchModal(false);
+    }
+  };
+  const handleBrowseMoreFiles = () => {
+    setShowFileSearchModal(false);
+    setTimeout(() => fileInputRef.current?.click(), 300);
+  };
+  const displayedSelectedSheetData = useMemo(
+    () => applyPendingColumnsToRows(selectedSheetData || []),
+    [selectedSheetData, applyPendingColumnsToRows],
+  );
 
-/* ── Handler: Continue with Current Sheet (single-sheet mode) ── */
-const handleContinueWithCurrentSheet = () => {
-    const currentSheetObj = excelData.find(s => s.sheetName === selectedSheet);
-    const currentSheetData = currentSheetObj ? currentSheetObj.sheetData || [] : [];
+  /* ── Handler: Continue with Current Sheet (single-sheet mode) ── */
+  const handleContinueWithCurrentSheet = () => {
+    const currentSheetObj = excelData.find(
+      (s) => s.sheetName === selectedSheet,
+    );
+    const currentSheetData = currentSheetObj
+      ? currentSheetObj.sheetData || []
+      : [];
 
     // Save session state before navigation
     saveSessionState();
 
     navigation("/visualize-data", {
-        state: {
-            // NO singleSheetMode flag — opens full visualization page
-            preProductData: currentSheetData,
-            postProductData: currentSheetData,
-            preSheetName: selectedSheet,
-            postSheetName: selectedSheet,
-            preProductName: selectedSheet,
-            postProductName: selectedSheet,
-            excelData: excelData,
-            sheetNames: sheetNames,
-            clientName,
-            plantName,
-            productName,
-            rowRanges: rowRanges,
-            generatedSheetConfigs,
-        },
+      state: {
+        // NO singleSheetMode flag — opens full visualization page
+        preProductData: currentSheetData,
+        postProductData: currentSheetData,
+        preSheetName: selectedSheet,
+        postSheetName: selectedSheet,
+        preProductName: selectedSheet,
+        postProductName: selectedSheet,
+        excelData: excelData,
+        sheetNames: sheetNames,
+        clientName,
+        plantName,
+        productName,
+        rowRanges: rowRanges,
+        generatedSheetConfigs,
+      },
     });
-};
+  };
 
   /* ─── RENDER ─── */
   return (
     <div className="xf-root">
       {/* File search modal */}
       {showFileSearchModal && (
-        <div className="xf-modal-overlay" onClick={()=>setShowFileSearchModal(false)}>
-          <div className="xf-file-modal" onClick={e=>e.stopPropagation()}>
+        <div
+          className="xf-modal-overlay"
+          onClick={() => setShowFileSearchModal(false)}
+        >
+          <div className="xf-file-modal" onClick={(e) => e.stopPropagation()}>
             <div className="xf-file-modal-header">
               <h2>Find File</h2>
-              <p>Searching for: <strong style={{color:"#c9a84c"}}>{lastVoiceFileCommand}</strong></p>
+              <p>
+                Searching for:{" "}
+                <strong style={{ color: "#c9a84c" }}>
+                  {lastVoiceFileCommand}
+                </strong>
+              </p>
             </div>
-            {matchedRecentFiles.length>0?(
+            {matchedRecentFiles.length > 0 ? (
               <div className="xf-file-list">
-                {matchedRecentFiles.map(file=>(
-                  <button key={file} className="xf-file-item" onClick={()=>handleDirectFileSelection(file)}>{file}</button>
+                {matchedRecentFiles.map((file) => (
+                  <button
+                    key={file}
+                    className="xf-file-item"
+                    onClick={() => handleDirectFileSelection(file)}
+                  >
+                    {file}
+                  </button>
                 ))}
               </div>
-            ):(
-              <div style={{padding:"24px",textAlign:"center",color:"var(--ink-60)",fontSize:"0.84rem"}}>No matching files found in recent history.</div>
+            ) : (
+              <div
+                style={{
+                  padding: "24px",
+                  textAlign: "center",
+                  color: "var(--ink-60)",
+                  fontSize: "0.84rem",
+                }}
+              >
+                No matching files found in recent history.
+              </div>
             )}
             <div className="xf-file-modal-footer">
-              <button className="xf-btn xf-btn-primary" style={{flex:1,borderRadius:"10px",padding:"10px 0"}} onClick={handleBrowseMoreFiles}>Browse Files</button>
-              <button className="xf-btn xf-btn-ghost" style={{flex:1}} onClick={()=>setShowFileSearchModal(false)}>Cancel</button>
+              <button
+                className="xf-btn xf-btn-primary"
+                style={{ flex: 1, borderRadius: "10px", padding: "10px 0" }}
+                onClick={handleBrowseMoreFiles}
+              >
+                Browse Files
+              </button>
+              <button
+                className="xf-btn xf-btn-ghost"
+                style={{ flex: 1 }}
+                onClick={() => setShowFileSearchModal(false)}
+              >
+                Cancel
+              </button>
             </div>
           </div>
         </div>
@@ -2068,11 +3090,21 @@ const handleContinueWithCurrentSheet = () => {
 
       {/* Add sheet modal */}
       {showAddPanel && (
-        <div className="xf-modal-overlay" onClick={()=>setShowAddPanel(false)}>
-          <div className="xf-modal" onClick={e=>e.stopPropagation()}>
+        <div
+          className="xf-modal-overlay"
+          onClick={() => setShowAddPanel(false)}
+        >
+          <div className="xf-modal" onClick={(e) => e.stopPropagation()}>
             <div className="xf-modal-header">
-              <h2>New <span>Excel</span> Configuration</h2>
-              <button className="xf-modal-close" onClick={()=>setShowAddPanel(false)}>✕</button>
+              <h2>
+                New <span>Excel</span> Configuration
+              </h2>
+              <button
+                className="xf-modal-close"
+                onClick={() => setShowAddPanel(false)}
+              >
+                ✕
+              </button>
             </div>
             <div className="xf-modal-body" ref={addGridRef}>
               {/* Panel 1 — Config */}
@@ -2084,13 +3116,29 @@ const handleContinueWithCurrentSheet = () => {
                 <div className="xf-panel-body">
                   <div className="xf-group">
                     <label className="xf-label">File / Sheet Name</label>
-                    <input className="xf-input" value={newSheetName} onChange={e=>{setNewSheetName(e.target.value);localStorage.setItem("newSheetName",e.target.value);}} placeholder="e.g. Q3_Analysis" />
+                    <input
+                      className="xf-input"
+                      value={newSheetName}
+                      onChange={(e) => {
+                        setNewSheetName(e.target.value);
+                        localStorage.setItem("newSheetName", e.target.value);
+                      }}
+                      placeholder="e.g. Q3_Analysis"
+                    />
                   </div>
                   <div className="xf-group">
                     <label className="xf-label">Copy from existing sheet</label>
-                    <select className="xf-select" value={copyFromSheet} onChange={e=>setCopyFromSheet(e.target.value)}>
+                    <select
+                      className="xf-select"
+                      value={copyFromSheet}
+                      onChange={(e) => setCopyFromSheet(e.target.value)}
+                    >
                       <option value="">— Create blank sheet —</option>
-                      {sheetNames.map(s=><option key={s} value={s}>{s}</option>)}
+                      {sheetNames.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
@@ -2099,17 +3147,21 @@ const handleContinueWithCurrentSheet = () => {
                     <label className="xf-label">Column Header Row</label>
 
                     {headerRowIndex !== null ? (
-                      <div style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        padding: "10px 14px",
-                        background: "#f0fdf4",
-                        border: "1.5px solid var(--green)",
-                        borderRadius: "10px",
-                        fontSize: "0.82rem"
-                      }}>
-                        <span style={{ color: "var(--green)", fontWeight: 600 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                          padding: "10px 14px",
+                          background: "#f0fdf4",
+                          border: "1.5px solid var(--green)",
+                          borderRadius: "10px",
+                          fontSize: "0.82rem",
+                        }}
+                      >
+                        <span
+                          style={{ color: "var(--green)", fontWeight: 600 }}
+                        >
                           ✓ Row {headerRowIndex + 1} selected as header
                         </span>
                         <button
@@ -2120,7 +3172,7 @@ const handleContinueWithCurrentSheet = () => {
                             border: "none",
                             color: "var(--red)",
                             cursor: "pointer",
-                            fontSize: "0.8rem"
+                            fontSize: "0.8rem",
                           }}
                         >
                           ✕ Clear
@@ -2132,44 +3184,132 @@ const handleContinueWithCurrentSheet = () => {
                         style={{ width: "100%", borderRadius: "10px" }}
                         onClick={() => setActiveTarget({ mode: "header" })}
                       >
-                        👆🏻Click here to select the Column Header Row from The Preview
+                        👆🏻Click here to select the Column Header Row from The
+                        Preview
                       </button>
                     )}
                   </div>
 
                   <div className="xf-group" style={{ marginTop: "20px" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
-                      <label className="xf-label" style={{ margin: 0 }}>Generated Sheets & Data Ranges</label>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        marginBottom: "10px",
+                      }}
+                    >
+                      <label className="xf-label" style={{ margin: 0 }}>
+                        Generated Sheets & Data Ranges
+                      </label>
                     </div>
 
                     {generatedSheetConfigs.map((sheetConfig, sheetIdx) => (
-                      <div key={sheetIdx} style={{ border: "1.5px solid var(--ink-20)", borderRadius: "8px", padding: "12px", marginBottom: "12px", background: "#fff" }}>
-                        <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "10px" }}>
+                      <div
+                        key={sheetIdx}
+                        style={{
+                          border: "1.5px solid var(--ink-20)",
+                          borderRadius: "8px",
+                          padding: "12px",
+                          marginBottom: "12px",
+                          background: "#fff",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "8px",
+                            alignItems: "center",
+                            marginBottom: "10px",
+                          }}
+                        >
                           <input
                             value={sheetConfig.name}
-                            onChange={e => updateGeneratedSheetName(sheetIdx, e.target.value)}
+                            onChange={(e) =>
+                              updateGeneratedSheetName(sheetIdx, e.target.value)
+                            }
                             placeholder="Generated sheet name"
-                            style={{ flex: 1, background: "var(--paper)", border: "1.5px solid var(--ink-20)", borderRadius: "8px", padding: "8px 10px", fontFamily: "'DM Sans', sans-serif", fontSize: "0.82rem", color: "var(--ink)", outline: "none" }}
+                            style={{
+                              flex: 1,
+                              background: "var(--paper)",
+                              border: "1.5px solid var(--ink-20)",
+                              borderRadius: "8px",
+                              padding: "8px 10px",
+                              fontFamily: "'DM Sans', sans-serif",
+                              fontSize: "0.82rem",
+                              color: "var(--ink)",
+                              outline: "none",
+                            }}
                           />
                           {generatedSheetConfigs.length > 1 && (
-                            <button className="xf-btn xf-btn-danger xf-btn-sm" onClick={() => removeGeneratedSheet(sheetIdx)}>Remove</button>
+                            <button
+                              className="xf-btn xf-btn-danger xf-btn-sm"
+                              onClick={() => removeGeneratedSheet(sheetIdx)}
+                            >
+                              Remove
+                            </button>
                           )}
                         </div>
 
-                        <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
-                          <span style={{ flex: "1.2", fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--ink-60)" }}>Range Name</span>
-                          <span style={{ flex: 1, fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--ink-60)" }}>Start Date</span>
-                          <span style={{ flex: 1, fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--ink-60)" }}>End Date</span>
-                          
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "6px",
+                            marginBottom: "6px",
+                          }}
+                        >
+                          <span
+                            style={{
+                              flex: "1.2",
+                              fontSize: "0.68rem",
+                              fontWeight: 700,
+                              letterSpacing: "0.06em",
+                              textTransform: "uppercase",
+                              color: "var(--ink-60)",
+                            }}
+                          >
+                            Range Name
+                          </span>
+                          <span
+                            style={{
+                              flex: 1,
+                              fontSize: "0.68rem",
+                              fontWeight: 700,
+                              letterSpacing: "0.06em",
+                              textTransform: "uppercase",
+                              color: "var(--ink-60)",
+                            }}
+                          >
+                            Start Date
+                          </span>
+                          <span
+                            style={{
+                              flex: 1,
+                              fontSize: "0.68rem",
+                              fontWeight: 700,
+                              letterSpacing: "0.06em",
+                              textTransform: "uppercase",
+                              color: "var(--ink-60)",
+                            }}
+                          >
+                            End Date
+                          </span>
                         </div>
 
                         {(sheetConfig.ranges || []).map((rr, rangeIdx) => (
                           <div key={rangeIdx} className="xf-range-row">
                             <input
                               value={rr.name}
-                              onChange={e => handleRowRangeChange(sheetIdx, rangeIdx, "name", e.target.value)}
+                              onChange={(e) =>
+                                handleRowRangeChange(
+                                  sheetIdx,
+                                  rangeIdx,
+                                  "name",
+                                  e.target.value,
+                                )
+                              }
                               placeholder="Range name"
-                              style={{ 
+                              style={{
                                 flex: "1.2",
                                 background: "var(--paper)",
                                 border: "1.5px solid var(--ink-20)",
@@ -2180,31 +3320,64 @@ const handleContinueWithCurrentSheet = () => {
                                 color: "var(--ink)",
                                 outline: "none",
                                 height: "38px",
-                                boxSizing: "border-box"
+                                boxSizing: "border-box",
                               }}
                             />
 
                             <input
                               type="date"
                               value={rr.startDisplay || ""}
-                              onChange={e => {
+                              onChange={(e) => {
                                 const dateVal = e.target.value;
-                                const dateKey = previewHeaders.find(h => h.toLowerCase().includes("date"))
-                                  || previewHeaders.find(h => h.toLowerCase().includes("time"))
-                                  || previewHeaders[0];
+                                const dateKey =
+                                  previewHeaders.find((h) =>
+                                    h.toLowerCase().includes("date"),
+                                  ) ||
+                                  previewHeaders.find((h) =>
+                                    h.toLowerCase().includes("time"),
+                                  ) ||
+                                  previewHeaders[0];
 
                                 let matchedRowIndex = -1;
-                                if (dateKey && previewSheetWithPending.sheetData?.length) {
-                                  matchedRowIndex = previewSheetWithPending.sheetData.findIndex(row => {
-                                    const cellVal = formatDate(row[dateKey]);
-                                    const cellNorm = String(cellVal || "").replace(/-0/g, "-");
-                                    const inputNorm = dateVal.replace(/-0(\d)/g, "-$1");
-                                    return cellNorm === inputNorm || String(cellVal) === dateVal;
-                                  });
+                                if (
+                                  dateKey &&
+                                  previewSheetWithPending.sheetData?.length
+                                ) {
+                                  matchedRowIndex =
+                                    previewSheetWithPending.sheetData.findIndex(
+                                      (row) => {
+                                        const cellVal = formatDate(
+                                          row[dateKey],
+                                        );
+                                        const cellNorm = String(
+                                          cellVal || "",
+                                        ).replace(/-0/g, "-");
+                                        const inputNorm = dateVal.replace(
+                                          /-0(\d)/g,
+                                          "-$1",
+                                        );
+                                        return (
+                                          cellNorm === inputNorm ||
+                                          String(cellVal) === dateVal
+                                        );
+                                      },
+                                    );
                                 }
 
-                                handleRowRangeChange(sheetIdx, rangeIdx, "startRange", matchedRowIndex !== -1 ? String(matchedRowIndex + 1) : "");
-                                handleRowRangeChange(sheetIdx, rangeIdx, "startDisplay", dateVal);
+                                handleRowRangeChange(
+                                  sheetIdx,
+                                  rangeIdx,
+                                  "startRange",
+                                  matchedRowIndex !== -1
+                                    ? String(matchedRowIndex + 1)
+                                    : "",
+                                );
+                                handleRowRangeChange(
+                                  sheetIdx,
+                                  rangeIdx,
+                                  "startDisplay",
+                                  dateVal,
+                                );
                               }}
                               style={{
                                 flex: 1,
@@ -2217,27 +3390,46 @@ const handleContinueWithCurrentSheet = () => {
                                 color: "var(--ink)",
                                 outline: "none",
                                 height: "38px",
-                                boxSizing: "border-box"
+                                boxSizing: "border-box",
                               }}
                             />
 
                             <input
                               type="date"
                               value={rr.endDisplay || ""}
-                              onChange={e => {
+                              onChange={(e) => {
                                 const dateVal = e.target.value;
-                                const dateKey = previewHeaders.find(h => h.toLowerCase().includes("date"))
-                                  || previewHeaders.find(h => h.toLowerCase().includes("time"))
-                                  || previewHeaders[0];
+                                const dateKey =
+                                  previewHeaders.find((h) =>
+                                    h.toLowerCase().includes("date"),
+                                  ) ||
+                                  previewHeaders.find((h) =>
+                                    h.toLowerCase().includes("time"),
+                                  ) ||
+                                  previewHeaders[0];
 
                                 let matchedRowIndex = -1;
-                                if (dateKey && previewSheetWithPending.sheetData?.length) {
-                                  const data = previewSheetWithPending.sheetData;
+                                if (
+                                  dateKey &&
+                                  previewSheetWithPending.sheetData?.length
+                                ) {
+                                  const data =
+                                    previewSheetWithPending.sheetData;
                                   for (let i = data.length - 1; i >= 0; i--) {
-                                    const cellVal = formatDate(data[i][dateKey]);
-                                    const cellNorm = String(cellVal || "").replace(/-0/g, "-");
-                                    const inputNorm = dateVal.replace(/-0(\d)/g, "-$1");
-                                    if (cellNorm === inputNorm || String(cellVal) === dateVal) {
+                                    const cellVal = formatDate(
+                                      data[i][dateKey],
+                                    );
+                                    const cellNorm = String(
+                                      cellVal || "",
+                                    ).replace(/-0/g, "-");
+                                    const inputNorm = dateVal.replace(
+                                      /-0(\d)/g,
+                                      "-$1",
+                                    );
+                                    if (
+                                      cellNorm === inputNorm ||
+                                      String(cellVal) === dateVal
+                                    ) {
                                       matchedRowIndex = i;
                                       break;
                                     }
@@ -2246,8 +3438,12 @@ const handleContinueWithCurrentSheet = () => {
                                   if (matchedRowIndex === -1) {
                                     const inputMs = new Date(dateVal).getTime();
                                     for (let i = data.length - 1; i >= 0; i--) {
-                                      const cellVal = formatDate(data[i][dateKey]);
-                                      const cellMs = new Date(String(cellVal)).getTime();
+                                      const cellVal = formatDate(
+                                        data[i][dateKey],
+                                      );
+                                      const cellMs = new Date(
+                                        String(cellVal),
+                                      ).getTime();
                                       if (!isNaN(cellMs) && cellMs <= inputMs) {
                                         matchedRowIndex = i;
                                         break;
@@ -2256,8 +3452,20 @@ const handleContinueWithCurrentSheet = () => {
                                   }
                                 }
 
-                                handleRowRangeChange(sheetIdx, rangeIdx, "endRange", matchedRowIndex !== -1 ? String(matchedRowIndex + 1) : "");
-                                handleRowRangeChange(sheetIdx, rangeIdx, "endDisplay", dateVal);
+                                handleRowRangeChange(
+                                  sheetIdx,
+                                  rangeIdx,
+                                  "endRange",
+                                  matchedRowIndex !== -1
+                                    ? String(matchedRowIndex + 1)
+                                    : "",
+                                );
+                                handleRowRangeChange(
+                                  sheetIdx,
+                                  rangeIdx,
+                                  "endDisplay",
+                                  dateVal,
+                                );
                               }}
                               style={{
                                 flex: 1,
@@ -2270,38 +3478,119 @@ const handleContinueWithCurrentSheet = () => {
                                 color: "var(--ink)",
                                 outline: "none",
                                 height: "38px",
-                                boxSizing: "border-box"
+                                boxSizing: "border-box",
                               }}
                             />
 
-                            <div style={{ fontSize: "0.68rem", color: "var(--ink-60)", minWidth: "80px", textAlign: "center", display: "flex", flexDirection: "column", gap: "2px" }}>
-                              {rr.startRange && <span style={{ color: "var(--green)", fontWeight: 600 }}>row {rr.startRange}</span>}
-                              {rr.endRange && <span style={{ color: "var(--green)", fontWeight: 600 }}>row {rr.endRange}</span>}
-                              {(rr.startDisplay && !rr.startRange) && <span style={{ color: "var(--red)", fontSize: "0.65rem" }}>No match</span>}
+                            <div
+                              style={{
+                                fontSize: "0.68rem",
+                                color: "var(--ink-60)",
+                                minWidth: "80px",
+                                textAlign: "center",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "2px",
+                              }}
+                            >
+                              {rr.startRange && (
+                                <span
+                                  style={{
+                                    color: "var(--green)",
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  row {rr.startRange}
+                                </span>
+                              )}
+                              {rr.endRange && (
+                                <span
+                                  style={{
+                                    color: "var(--green)",
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  row {rr.endRange}
+                                </span>
+                              )}
+                              {rr.startDisplay && !rr.startRange && (
+                                <span
+                                  style={{
+                                    color: "var(--red)",
+                                    fontSize: "0.65rem",
+                                  }}
+                                >
+                                  No match
+                                </span>
+                              )}
                             </div>
 
-                            
                             {(sheetConfig.ranges || []).length > 1 && (
-                              <button className="xf-btn xf-btn-danger xf-btn-sm" onClick={() => removeRowRange(sheetIdx, rangeIdx)}>X</button>
+                              <button
+                                className="xf-btn xf-btn-danger xf-btn-sm"
+                                onClick={() =>
+                                  removeRowRange(sheetIdx, rangeIdx)
+                                }
+                              >
+                                X
+                              </button>
                             )}
-                            
                           </div>
-                          
                         ))}
-                                                  <button className="xf-btn xf-btn-gold xf-btn-sm" onClick={() => addRowRange(sheetIdx)}>+ Range</button>
-
+                        <button
+                          className="xf-btn xf-btn-gold xf-btn-sm"
+                          onClick={() => addRowRange(sheetIdx)}
+                        >
+                          + Range
+                        </button>
                       </div>
                     ))}
                   </div>
 
-                  {error && <div style={{padding:"10px 14px",background:"#fef2f2",border:"1.5px solid #fecaca",borderRadius:"10px",fontSize:"0.8rem",color:"var(--red)",marginTop:"12px"}}>{error}</div>}
-                  <button className="xf-btn xf-btn-gold xf-btn-sm" onClick={addGeneratedSheet}>+ Add Sheet</button>
+                  {error && (
+                    <div
+                      style={{
+                        padding: "10px 14px",
+                        background: "#fef2f2",
+                        border: "1.5px solid #fecaca",
+                        borderRadius: "10px",
+                        fontSize: "0.8rem",
+                        color: "var(--red)",
+                        marginTop: "12px",
+                      }}
+                    >
+                      {error}
+                    </div>
+                  )}
+                  <button
+                    className="xf-btn xf-btn-gold xf-btn-sm"
+                    onClick={addGeneratedSheet}
+                  >
+                    + Add Sheet
+                  </button>
 
-                  <div style={{display:"flex",gap:"8px",marginTop:"20px"}}>
-                    <button id="submit-excel-btn" className="xf-btn xf-btn-primary" style={{borderRadius:"10px",padding:"11px 24px",fontSize:"0.84rem"}} onClick={handleAddSheetSubmit} disabled={addLoading}>
+                  <div
+                    style={{ display: "flex", gap: "8px", marginTop: "20px" }}
+                  >
+                    <button
+                      id="submit-excel-btn"
+                      className="xf-btn xf-btn-primary"
+                      style={{
+                        borderRadius: "10px",
+                        padding: "11px 24px",
+                        fontSize: "0.84rem",
+                      }}
+                      onClick={handleAddSheetSubmit}
+                      disabled={addLoading}
+                    >
                       {addLoading ? "Creating…" : "✓ Create Sheet"}
                     </button>
-                    <button className="xf-btn xf-btn-ghost" onClick={()=>setShowAddPanel(false)}>Cancel</button>
+                    <button
+                      className="xf-btn xf-btn-ghost"
+                      onClick={() => setShowAddPanel(false)}
+                    >
+                      Cancel
+                    </button>
                   </div>
                 </div>
               </div>
@@ -2309,11 +3598,13 @@ const handleContinueWithCurrentSheet = () => {
               {/* Panel 2 — Preview with Row Range Highlighting */}
               <div className="xf-panel">
                 <div className="xf-panel-header">
-                  <span>Preview — {copyFromSheet||selectedSheet||"No sheet"}</span>
+                  <span>
+                    Preview — {copyFromSheet || selectedSheet || "No sheet"}
+                  </span>
                   <span className="badge">CLICK ROW = SET RANGE</span>
                 </div>
-                <div style={{flex:1,overflow:"hidden"}}>
-                  {previewSheetWithPending.sheetData?.length>0?(
+                <div style={{ flex: 1, overflow: "hidden" }}>
+                  {previewSheetWithPending.sheetData?.length > 0 ? (
                     <>
                       <div
                         style={{
@@ -2335,7 +3626,9 @@ const handleContinueWithCurrentSheet = () => {
                         </span>
                         <div
                           ref={previewTopScrollbarRef}
-                          onScroll={() => syncPreviewHorizontalScroll(previewTopScrollbarRef)}
+                          onScroll={() =>
+                            syncPreviewHorizontalScroll(previewTopScrollbarRef)
+                          }
                           aria-label="Scroll dataset columns horizontally"
                           role="region"
                           tabIndex={0}
@@ -2346,25 +3639,35 @@ const handleContinueWithCurrentSheet = () => {
                             overflowY: "hidden",
                           }}
                         >
-                          <div style={{ width: `${Math.max(previewTableScrollWidth, 1)}px`, height: "1px" }} />
+                          <div
+                            style={{
+                              width: `${Math.max(previewTableScrollWidth, 1)}px`,
+                              height: "1px",
+                            }}
+                          />
                         </div>
                       </div>
 
                       {/* Header */}
                       <div
                         ref={previewHeaderRef}
-                        onScroll={() => syncPreviewHorizontalScroll(previewHeaderRef)}
+                        onScroll={() =>
+                          syncPreviewHorizontalScroll(previewHeaderRef)
+                        }
                         style={{
-                          display: 'flex',
+                          display: "flex",
                           background: "var(--ink)",
                           borderBottom: "1.5px solid var(--ink-20)",
                           overflowX: "auto",
                         }}
                       >
-                        {previewHeaders.map(key=>(
+                        {previewHeaders.map((key) => (
                           <div
                             key={key}
-                            onClick={()=>{setYAxis(key);toggleColumnSelection(key);}}
+                            onClick={() => {
+                              setYAxis(key);
+                              toggleColumnSelection(key);
+                            }}
                             style={{
                               flex: "0 0 auto",
                               padding: "10px 14px",
@@ -2375,7 +3678,9 @@ const handleContinueWithCurrentSheet = () => {
                               letterSpacing: "0.04em",
                               textTransform: "uppercase",
                               whiteSpace: "nowrap",
-                              color: isColumnSelected(key) ? "#86efac" : "var(--gold-light)",
+                              color: isColumnSelected(key)
+                                ? "#86efac"
+                                : "var(--gold-light)",
                               cursor: "pointer",
                               minWidth: "120px",
                             }}
@@ -2388,45 +3693,60 @@ const handleContinueWithCurrentSheet = () => {
                       {/* Preview table body */}
                       <div
                         ref={previewTableRef}
-                        onScroll={() => syncPreviewHorizontalScroll(previewTableRef)}
-                        style={{ overflowY: "auto", maxHeight: "300px", overflowX: "auto" }}
+                        onScroll={() =>
+                          syncPreviewHorizontalScroll(previewTableRef)
+                        }
+                        style={{
+                          overflowY: "auto",
+                          maxHeight: "300px",
+                          overflowX: "auto",
+                        }}
                       >
-                        {previewSheetWithPending.sheetData
-                          .map((row, i) => (
-                            <div
-                              key={i}
-                              data-preview-row-index={i}
-                              onClick={()=>activeTarget && handlePreviewRowClick(i)}
-                              style={{
-                                display: 'flex',
-                                cursor: activeTarget ? "pointer" : "default",
-                                background: i % 2 === 0 ? "#fff" : "var(--paper)",
-                                ...getRowHighlightStyle(i),
-                                borderBottom: "1px solid var(--paper-2)",
-                                minWidth: "fit-content",
-                              }}
-                            >
-                              {previewHeaders.map((k, j) => (
-                                <div
-                                  key={j}
-                                  style={{
-                                    flex: "0 0 auto",
-                                    padding: "9px 14px",
-                                    color: isColumnSelected(k) ? "var(--green)" : "var(--ink)",
-                                    background: isColumnSelected(k) ? "#f0fdf4" : "transparent",
-                                    whiteSpace: "nowrap",
-                                    minWidth: "120px",
-                                  }}
-                                >
-                                  {renderCellValue(row[k])}
-                                </div>
-                              ))}
-                            </div>
-                          ))}
+                        {previewSheetWithPending.sheetData.map((row, i) => (
+                          <div
+                            key={i}
+                            data-preview-row-index={i}
+                            onClick={() =>
+                              activeTarget && handlePreviewRowClick(i)
+                            }
+                            style={{
+                              display: "flex",
+                              cursor: activeTarget ? "pointer" : "default",
+                              background: i % 2 === 0 ? "#fff" : "var(--paper)",
+                              ...getRowHighlightStyle(i),
+                              borderBottom: "1px solid var(--paper-2)",
+                              minWidth: "fit-content",
+                            }}
+                          >
+                            {previewHeaders.map((k, j) => (
+                              <div
+                                key={j}
+                                style={{
+                                  flex: "0 0 auto",
+                                  padding: "9px 14px",
+                                  color: isColumnSelected(k)
+                                    ? "var(--green)"
+                                    : "var(--ink)",
+                                  background: isColumnSelected(k)
+                                    ? "#f0fdf4"
+                                    : "transparent",
+                                  whiteSpace: "nowrap",
+                                  minWidth: "120px",
+                                }}
+                              >
+                                {renderCellValue(row[k])}
+                              </div>
+                            ))}
+                          </div>
+                        ))}
                       </div>
                     </>
-                  ):(
-                    <div className="xf-empty" style={{margin:"16px"}}>No data to preview.<br/>Select a base sheet above.</div>
+                  ) : (
+                    <div className="xf-empty" style={{ margin: "16px" }}>
+                      No data to preview.
+                      <br />
+                      Select a base sheet above.
+                    </div>
                   )}
                 </div>
               </div>
@@ -2440,36 +3760,103 @@ const handleContinueWithCurrentSheet = () => {
         {/* Heading */}
         <div className="xf-heading">
           <div>
-            <h1>Abhi<span>Stat</span></h1>
-            <p style={{marginTop:"4px"}}>Upload, configure, and prepare your Excel data for analysis.</p>
+            <h1>
+              Abhi<span>Stat</span>
+            </h1>
+            <p style={{ marginTop: "4px" }}>
+              Upload, configure, and prepare your Excel data for analysis.
+            </p>
           </div>
           {fileName && (
-            <div style={{display:"flex",alignItems:"center",gap:"8px",padding:"8px 16px",background:"var(--paper-2)",borderRadius:"100px",border:"1.5px solid var(--ink-20)"}}>
-              <span style={{fontSize:"0.7rem",fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",color:"var(--ink-60)"}}>Active file</span>
-              <span style={{fontSize:"0.82rem",fontWeight:600,color:"var(--ink)"}}>{fileName}</span>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "8px 16px",
+                background: "var(--paper-2)",
+                borderRadius: "100px",
+                border: "1.5px solid var(--ink-20)",
+              }}
+            >
+              <span
+                style={{
+                  fontSize: "0.7rem",
+                  fontWeight: 700,
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  color: "var(--ink-60)",
+                }}
+              >
+                Active file
+              </span>
+              <span
+                style={{
+                  fontSize: "0.82rem",
+                  fontWeight: 600,
+                  color: "var(--ink)",
+                }}
+              >
+                {fileName}
+              </span>
             </div>
           )}
         </div>
 
-        <div style={{display:"flex",flexDirection:"column",gap:"24px",overflowY:"auto",maxHeight:"calc(100vh - 12rem)"}}>
-
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "24px",
+            overflowY: "auto",
+            maxHeight: "calc(100vh - 12rem)",
+          }}
+        >
           {/* Project info */}
           <div className="xf-card">
             <div className="xf-card-header">
-              <div className="icon-dot"/>
+              <div className="icon-dot" />
               <h2>Project Information</h2>
-              <span style={{marginLeft:"auto",fontSize:"0.72rem",color:"var(--ink-60)"}}>Optional</span>
+              <span
+                style={{
+                  marginLeft: "auto",
+                  fontSize: "0.72rem",
+                  color: "var(--ink-60)",
+                }}
+              >
+                Optional
+              </span>
             </div>
             <div className="xf-card-body">
               <div className="xf-fields">
                 {[
-                  {label:"Client Name",value:clientName,setter:setClientName,placeholder:"Enter client name"},
-                  {label:"Plant Name",value:plantName,setter:setPlantName,placeholder:"Enter plant name"},
-                  {label:"Product Name",value:productName,setter:setProductName,placeholder:"Enter product name"},
-                ].map(({label,value,setter,placeholder})=>(
+                  {
+                    label: "Client Name",
+                    value: clientName,
+                    setter: setClientName,
+                    placeholder: "Enter client name",
+                  },
+                  {
+                    label: "Plant Name",
+                    value: plantName,
+                    setter: setPlantName,
+                    placeholder: "Enter plant name",
+                  },
+                  {
+                    label: "Product Name",
+                    value: productName,
+                    setter: setProductName,
+                    placeholder: "Enter product name",
+                  },
+                ].map(({ label, value, setter, placeholder }) => (
                   <div key={label}>
                     <label className="xf-label">{label}</label>
-                    <input className="xf-input" value={value} onChange={e=>setter(e.target.value)} placeholder={placeholder} />
+                    <input
+                      className="xf-input"
+                      value={value}
+                      onChange={(e) => setter(e.target.value)}
+                      placeholder={placeholder}
+                    />
                   </div>
                 ))}
               </div>
@@ -2477,48 +3864,128 @@ const handleContinueWithCurrentSheet = () => {
           </div>
 
           {/* Upload zone */}
-          <div className={`xf-upload${fileName?" has-file":""}`} onClick={()=>fileInputRef.current?.click()}>
-            <input id="fileUpload" type="file" ref={fileInputRef} accept=".xlsx,.xls,.xlsm" style={{display:"none"}} onChange={handleFileChange} disabled={isLoading} title={lastVoiceFileCommand?`Looking for: ${lastVoiceFileCommand}`:"Select an Excel file"} />
+          <div
+            className={`xf-upload${fileName ? " has-file" : ""}`}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <input
+              id="fileUpload"
+              type="file"
+              ref={fileInputRef}
+              accept=".xlsx,.xls,.xlsm"
+              style={{ display: "none" }}
+              onChange={handleFileChange}
+              disabled={isLoading}
+              title={
+                lastVoiceFileCommand
+                  ? `Looking for: ${lastVoiceFileCommand}`
+                  : "Select an Excel file"
+              }
+            />
             <div className="xf-upload-icon">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+              <svg
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
               </svg>
             </div>
-            {fileName?(
+            {fileName ? (
               <>
-                <h3>File ready</h3>
+                <h3>{isLoading ? "Reading workbook..." : "File ready"}</h3>
                 <div className="xf-file-badge">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
                   {fileName}
                 </div>
                 <p>Click to change file</p>
               </>
-            ):(
+            ) : (
               <>
-                <h3>Upload Excel file</h3>
-                <p>Click to browse, or drag & drop an .xlsx / .xls / .xlsm file</p>
+                <h3>{isLoading ? "Reading workbook..." : "Upload Excel file"}</h3>
+                <p>
+                  {isLoading
+                    ? "Loading all worksheets in your browser..."
+                    : "Click to browse, or drag & drop an .xlsx / .xls / .xlsm file"}
+                </p>
               </>
             )}
-            {lastCommand && <div className="xf-last-cmd">Last command: "{lastCommand}"</div>}
-            {voiceFeedback && <div className="xf-voice-feedback">{voiceFeedback}</div>}
+            {lastCommand && (
+              <div className="xf-last-cmd">Last command: "{lastCommand}"</div>
+            )}
+            {voiceFeedback && (
+              <div className="xf-voice-feedback">{voiceFeedback}</div>
+            )}
             {lastVoiceFileCommand && (
               <div className="xf-voice-search">
-                <strong>🔍 Looking for: </strong><span>{lastVoiceFileCommand}</span>
+                <strong>🔍 Looking for: </strong>
+                <span>{lastVoiceFileCommand}</span>
               </div>
             )}
           </div>
+          {error && (
+            <div
+              role="alert"
+              style={{
+                padding: "10px 14px",
+                background: "#fef2f2",
+                border: "1.5px solid #fecaca",
+                borderRadius: "10px",
+                fontSize: "0.8rem",
+                color: "var(--red)",
+              }}
+            >
+              {error}
+            </div>
+          )}
 
           {/* Sheets panel */}
           {sheetNames.length > 0 && (
             <div className="xf-card" style={{ overflow: "visible" }}>
               <div className="xf-card-header">
-                <div className="icon-dot" style={{ background: "var(--green)" }} />
+                <div
+                  className="icon-dot"
+                  style={{ background: "var(--green)" }}
+                />
                 <h2>Sheets</h2>
-                <div style={{ marginLeft: "auto", display: "flex", gap: "8px", alignItems: "center" }}>
-                  <button className="xf-btn xf-btn-gold xf-btn-sm" onClick={handleDownloadExcel} disabled={excelData.length === 0}>
+                <div
+                  style={{
+                    marginLeft: "auto",
+                    display: "flex",
+                    gap: "8px",
+                    alignItems: "center",
+                  }}
+                >
+                  <button
+                    className="xf-btn xf-btn-gold xf-btn-sm"
+                    onClick={handleDownloadExcel}
+                    disabled={excelData.length === 0}
+                  >
                     ↓ Download
                   </button>
-                  <button className="xf-btn xf-btn-primary xf-btn-sm" style={{ borderRadius: "8px" }} onClick={() => setShowAddPanel((s) => !s)}>
+                  <button
+                    className="xf-btn xf-btn-primary xf-btn-sm"
+                    style={{ borderRadius: "8px" }}
+                    onClick={() => setShowAddPanel((s) => !s)}
+                  >
                     + Create Comparison Sheet
                   </button>
                   {/* ── CHANGED: now calls handleContinueWithCurrentSheet ── */}
@@ -2539,7 +4006,12 @@ const handleContinueWithCurrentSheet = () => {
                 </div>
               </div>
 
-              <div style={{ padding: "16px 20px", borderBottom: "1.5px solid var(--paper-2)" }}>
+              <div
+                style={{
+                  padding: "16px 20px",
+                  borderBottom: "1.5px solid var(--paper-2)",
+                }}
+              >
                 <div className="xf-sheet-tabs">
                   {sheetNames.map((sheet) => (
                     <button
@@ -2564,7 +4036,13 @@ const handleContinueWithCurrentSheet = () => {
                       overflow: "hidden",
                     }}
                   >
-                    <div style={{ overflowY: "auto", maxHeight: "450px", overflowX: "auto" }}>
+                    <div
+                      style={{
+                        overflowY: "auto",
+                        maxHeight: "450px",
+                        overflowX: "auto",
+                      }}
+                    >
                       <table
                         style={{
                           width: "100%",
@@ -2574,61 +4052,75 @@ const handleContinueWithCurrentSheet = () => {
                       >
                         <thead>
                           <tr>
-                            {Object.keys(displayedSelectedSheetData[0]).map((key) => (
-                              <th
-                                key={key}
-                                style={{
-                                  position: "sticky",
-                                  top: 0,
-                                  zIndex: 2,
-                                  padding: "10px 14px",
-                                  textAlign: "left",
-                                  fontFamily: "'Syne', sans-serif",
-                                  fontWeight: 600,
-                                  fontSize: "0.74rem",
-                                  letterSpacing: "0.04em",
-                                  textTransform: "uppercase",
-                                  whiteSpace: "nowrap",
-                                  background: "var(--ink)",
-                                  color: isColumnSelected(key) ? "#86efac" : "var(--gold-light)",
-                                  minWidth: "120px",
-                                }}
-                              >
-                                {key}
-                              </th>
-                            ))}
+                            {Object.keys(displayedSelectedSheetData[0]).map(
+                              (key) => (
+                                <th
+                                  key={key}
+                                  style={{
+                                    position: "sticky",
+                                    top: 0,
+                                    zIndex: 2,
+                                    padding: "10px 14px",
+                                    textAlign: "left",
+                                    fontFamily: "'Syne', sans-serif",
+                                    fontWeight: 600,
+                                    fontSize: "0.74rem",
+                                    letterSpacing: "0.04em",
+                                    textTransform: "uppercase",
+                                    whiteSpace: "nowrap",
+                                    background: "var(--ink)",
+                                    color: isColumnSelected(key)
+                                      ? "#86efac"
+                                      : "var(--gold-light)",
+                                    minWidth: "120px",
+                                  }}
+                                >
+                                  {key}
+                                </th>
+                              ),
+                            )}
                           </tr>
                         </thead>
                         <tbody>
-                          {displayedSelectedSheetData
-                            .map((row, i) => (
-                              <tr
-                                key={i}
-                                style={{ background: i % 2 === 0 ? "#fff" : "var(--paper)" }}
-                              >
-                                {Object.keys(displayedSelectedSheetData[0]).map((k, j) => (
+                          {displayedSelectedSheetData.map((row, i) => (
+                            <tr
+                              key={i}
+                              style={{
+                                background:
+                                  i % 2 === 0 ? "#fff" : "var(--paper)",
+                              }}
+                            >
+                              {Object.keys(displayedSelectedSheetData[0]).map(
+                                (k, j) => (
                                   <td
                                     key={j}
                                     style={{
                                       padding: "9px 14px",
                                       borderBottom: "1px solid var(--paper-2)",
-                                      color: isColumnSelected(k) ? "var(--green)" : "var(--ink)",
-                                      background: isColumnSelected(k) ? "#f0fdf4" : "transparent",
+                                      color: isColumnSelected(k)
+                                        ? "var(--green)"
+                                        : "var(--ink)",
+                                      background: isColumnSelected(k)
+                                        ? "#f0fdf4"
+                                        : "transparent",
                                       whiteSpace: "nowrap",
                                       minWidth: "120px",
                                     }}
                                   >
                                     {renderCellValue(row[k])}
                                   </td>
-                                ))}
-                              </tr>
-                            ))}
+                                ),
+                              )}
+                            </tr>
+                          ))}
                         </tbody>
                       </table>
                     </div>
                   </div>
                 ) : (
-                  <div className="xf-empty">No data available for this sheet.</div>
+                  <div className="xf-empty">
+                    No data available for this sheet.
+                  </div>
                 )}
               </div>
             </div>
@@ -2636,26 +4128,57 @@ const handleContinueWithCurrentSheet = () => {
 
           {/* CTA — Only show if bifurcated sheets have been created */}
           {preProduct && postProduct && (
-            <div style={{display:"flex",justifyContent:"center",paddingTop:"8px",paddingBottom:"16px"}}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                paddingTop: "8px",
+                paddingBottom: "16px",
+              }}
+            >
               <button
                 id="show-result-btn"
                 className="xf-btn xf-btn-primary"
-                style={{padding:"16px 56px",fontSize:"1rem",letterSpacing:"-0.02em"}}
-                onClick={()=>{
-                  try{
-                    const preSheetData=(excelData.find(s=>s.sheetName===preProduct))?.sheetData;
-                    const postSheetData=(excelData.find(s=>s.sheetName===postProduct))?.sheetData;
+                style={{
+                  padding: "16px 56px",
+                  fontSize: "1rem",
+                  letterSpacing: "-0.02em",
+                }}
+                onClick={() => {
+                  try {
+                    const preSheetData = excelData.find(
+                      (s) => s.sheetName === preProduct,
+                    )?.sheetData;
+                    const postSheetData = excelData.find(
+                      (s) => s.sheetName === postProduct,
+                    )?.sheetData;
                     // Save session state before navigation
                     saveSessionState();
-                    navigation("/visualize-data",{state:{availableCols:Array.from(new Set(cols||[])),preProductData:preSheetData,postProductData:postSheetData,excelData,sheetNames,preSheetName:preProduct,postSheetName:postProduct,clientName,plantName,productName,rowRanges:rowRanges,generatedSheetConfigs}});
-                  }catch(e){console.error(e);}
+                    navigation("/visualize-data", {
+                      state: {
+                        availableCols: Array.from(new Set(cols || [])),
+                        preProductData: preSheetData,
+                        postProductData: postSheetData,
+                        excelData,
+                        sheetNames,
+                        preSheetName: preProduct,
+                        postSheetName: postProduct,
+                        clientName,
+                        plantName,
+                        productName,
+                        rowRanges: rowRanges,
+                        generatedSheetConfigs,
+                      },
+                    });
+                  } catch (e) {
+                    console.error(e);
+                  }
                 }}
               >
                 Continue to Analysis →
               </button>
             </div>
           )}
-
         </div>
 
         {/* Voice Assistant */}
