@@ -500,9 +500,20 @@ const VisualizeData = () => {
 
   return (
     <ThemeProvider theme={customTheme}>
-      <Box sx={{ minHeight: "100vh", bgcolor: "background.default", p: 3 }}>
-        <Container maxWidth="xl">
-          <Paper elevation={2} sx={{ p: 3 }}>
+      <Box
+        sx={{
+          minHeight: "100vh",
+          bgcolor: "background.default",
+          p: { xs: 1, sm: 2, md: 3 },
+          overflowX: "hidden",
+        }}
+      >
+        <Container
+          maxWidth="xl"
+          disableGutters
+          sx={{ px: { xs: 0, sm: 3 } }}
+        >
+          <Paper elevation={2} sx={{ p: { xs: 1, sm: 2, md: 3 }, minWidth: 0 }}>
             <Typography variant="h5" color="primary.main" sx={{ mb: 2 }}>
               Step 2: Visualize Data
             </Typography>
@@ -588,7 +599,7 @@ const VisualizeData = () => {
               </Box>
             )}
 
-            <Paper sx={{ mb: 3 }}>
+            <Paper sx={{ mb: 3, minWidth: 0, overflow: "hidden" }}>
               <Tabs
                 value={activeTab}
                 onChange={handleTabChange}
@@ -645,7 +656,16 @@ const VisualizeData = () => {
                 />
               </Tabs>
 
-              <Box sx={{ p: 3, minHeight: 400 }}>{renderTabContent()}</Box>
+              <Box
+                sx={{
+                  p: { xs: 1, sm: 2, md: 3 },
+                  minHeight: 400,
+                  minWidth: 0,
+                  overflowX: "hidden",
+                }}
+              >
+                {renderTabContent()}
+              </Box>
             </Paper>
 
             <Divider sx={{ my: 2 }} />

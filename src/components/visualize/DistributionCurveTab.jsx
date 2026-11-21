@@ -795,10 +795,13 @@ const DistributionCurveTab = ({
         if (!svgElement) return;
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
+        if (!ctx) return;
         const svgRect = svgElement.getBoundingClientRect();
         const scaleFactor = 2;
+        const headerHeight = 56;
+        const footerHeight = 40;
         canvas.width = svgRect.width * scaleFactor;
-        canvas.height = (svgRect.height + 50) * scaleFactor;
+        canvas.height = (svgRect.height + headerHeight + footerHeight) * scaleFactor;
         const convertImageToDataURL = (imgSrc) => new Promise(resolve => {
             const img = new Image(); img.crossOrigin = 'anonymous';
             img.onload = () => { const c = document.createElement('canvas'); const cx = c.getContext('2d'); c.width = img.width; c.height = img.height; cx.drawImage(img, 0, 0); resolve(c.toDataURL('image/png')); };
@@ -806,29 +809,88 @@ const DistributionCurveTab = ({
         });
         convertImageToDataURL(logo).then(logoDataURL => {
             const svgClone = svgElement.cloneNode(true);
-            if (logoDataURL) {
-                const wg = document.createElementNS("http://www.w3.org/2000/svg", "g");
-                wg.setAttribute("transform", `translate(${svgRect.width - 170}, 10)`);
-                const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-                bg.setAttribute("x", "0"); bg.setAttribute("y", "0"); bg.setAttribute("width", "160"); bg.setAttribute("height", "36");
-                bg.setAttribute("fill", "rgba(255,255,255,0.95)"); bg.setAttribute("stroke", "rgba(0,0,0,0.1)"); bg.setAttribute("stroke-width", "1"); bg.setAttribute("rx", "4");
-                const li = document.createElementNS("http://www.w3.org/2000/svg", "image");
-                li.setAttributeNS('http://www.w3.org/1999/xlink', 'href', logoDataURL);
-                li.setAttribute("x", "8"); li.setAttribute("y", "6"); li.setAttribute("width", "24"); li.setAttribute("height", "24"); li.setAttribute("preserveAspectRatio", "xMidYMid meet");
-                const t1 = document.createElementNS("http://www.w3.org/2000/svg", "text");
-                t1.setAttribute("x", "40"); t1.setAttribute("y", "18"); t1.setAttribute("fill", "#666"); t1.setAttribute("font-size", "10"); t1.setAttribute("font-family", "Arial, sans-serif"); t1.textContent = "Powered by";
-                const t2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
-                t2.setAttribute("x", "40"); t2.setAttribute("y", "30"); t2.setAttribute("fill", "#1976d2"); t2.setAttribute("font-size", "11"); t2.setAttribute("font-weight", "bold"); t2.setAttribute("font-family", "Arial, sans-serif"); t2.textContent = "Abhitech's AbhiStat";
-                wg.appendChild(bg); wg.appendChild(li); wg.appendChild(t1); wg.appendChild(t2); svgClone.appendChild(wg);
-            }
             const svgData = new XMLSerializer().serializeToString(svgClone);
             const img = new Image();
             img.onload = () => {
-                ctx.fillStyle = 'white'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = 'black'; ctx.font = `${16 * scaleFactor}px Arial`; ctx.textAlign = 'center';
-                ctx.fillText(title, canvas.width / 2, 30 * scaleFactor);
-                ctx.drawImage(img, 0, 50 * scaleFactor, svgRect.width * scaleFactor, svgRect.height * scaleFactor);
-                const dl = document.createElement('a'); dl.download = `${generateFileName(title)}.png`; dl.href = canvas.toDataURL('image/png'); dl.click();
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                const maxTitleWidth = canvas.width - 32 * scaleFactor;
+                ctx.fillStyle = '#111827';
+                ctx.font = `bold ${16 * scaleFactor}px Arial`;
+                ctx.textAlign = 'center';
+                const titleLines = [];
+                let currentLine = '';
+                String(title || 'Distribution Curve').split(/\s+/).forEach(word => {
+                    const candidate = currentLine ? `${currentLine} ${word}` : word;
+                    if (currentLine && ctx.measureText(candidate).width > maxTitleWidth && titleLines.length === 0) {
+                        titleLines.push(currentLine);
+                        currentLine = word;
+                    } else {
+                        currentLine = candidate;
+                    }
+                });
+                if (currentLine) titleLines.push(currentLine);
+                if (titleLines.length > 2) {
+                    titleLines.splice(1, titleLines.length - 1, titleLines.slice(1).join(' '));
+                }
+                const titleStartY = titleLines.length > 1 ? 21 : 32;
+                titleLines.forEach((line, index) => {
+                    ctx.fillText(
+                        line,
+                        canvas.width / 2,
+                        (titleStartY + index * 20) * scaleFactor,
+                        maxTitleWidth,
+                    );
+                });
+
+                ctx.drawImage(
+                    img,
+                    0,
+                    headerHeight * scaleFactor,
+                    svgRect.width * scaleFactor,
+                    svgRect.height * scaleFactor,
+                );
+
+                const footerY = (headerHeight + svgRect.height) * scaleFactor;
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.beginPath();
+                ctx.moveTo(0, footerY);
+                ctx.lineTo(canvas.width, footerY);
+                ctx.stroke();
+                const download = (logoImage) => {
+                    if (logoImage) {
+                        ctx.drawImage(
+                            logoImage,
+                            12 * scaleFactor,
+                            footerY + 8 * scaleFactor,
+                            24 * scaleFactor,
+                            24 * scaleFactor,
+                        );
+                    }
+                    ctx.fillStyle = '#666';
+                    ctx.font = `${10 * scaleFactor}px Arial`;
+                    ctx.textAlign = 'left';
+                    ctx.fillText('Powered by', 44 * scaleFactor, footerY + 17 * scaleFactor);
+                    ctx.fillStyle = '#1976d2';
+                    ctx.font = `bold ${11 * scaleFactor}px Arial`;
+                    ctx.fillText("Abhitech's AbhiStat", 44 * scaleFactor, footerY + 30 * scaleFactor);
+                    const dl = document.createElement('a');
+                    dl.download = `${generateFileName(title)}.png`;
+                    dl.href = canvas.toDataURL('image/png');
+                    dl.click();
+                };
+                if (!logoDataURL) {
+                    download(null);
+                    return;
+                }
+                const logoImage = new Image();
+                logoImage.onload = () => download(logoImage);
+                logoImage.onerror = () => download(null);
+                logoImage.src = logoDataURL;
+            };
+            img.onerror = () => {
+                console.error('Could not render the distribution chart for download.');
             };
             img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
         });
@@ -1323,18 +1385,18 @@ const DistributionCurveTab = ({
                         </Box>
                     </Box>
 
-                    <div ref={combinedChartRef} className="abhitech-plot-area" style={{ width: '100%', height: isMobile ? 340 : isTablet ? 390 : 460, position: 'relative' }}>
+                    <div ref={combinedChartRef} className="abhitech-plot-area" style={{ width: '100%', height: isMobile ? 340 : isTablet ? 390 : 460, position: 'relative', boxSizing: 'border-box' }}>
                         <ResponsiveContainer width="100%" height="100%">
-                            <ComposedChart data={combinedChartData} margin={{ top: 10, right: 70, left: 20, bottom: 70 }}>
+                            <ComposedChart data={combinedChartData} margin={{ top: 10, right: isMobile ? 48 : 70, left: isMobile ? 8 : 20, bottom: 70 }}>
                                 {showGrid && <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />}
                                 <XAxis dataKey="binMiddle"
-                                    label={{ value: combinedXAxisLabel || 'X Value', position: 'insideBottom', offset: -10, style: { fontSize: '13px', fill: '#555' } }}
-                                    domain={xDomain} type="number" tick={{ fontSize: isMobile ? 10 : 12 }} tickFormatter={combinedXAxisIsDate ? formatDateValue : undefined} />
+                                    label={{ value: combinedXAxisLabel || 'X Value', position: 'insideBottom', offset: -10, style: { fontSize: isMobile ? '11px' : '13px', fill: '#555' } }}
+                                    domain={xDomain} type="number" minTickGap={isMobile ? 16 : 5} tick={{ fontSize: isMobile ? 10 : 12 }} tickFormatter={combinedXAxisIsDate ? formatDateValue : undefined} />
                                 <YAxis yAxisId="left"
-                                    label={{ value: combinedYAxisLabel || defaultYLabel, angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: '13px', fill: '#555' } }}
+                                    label={{ value: combinedYAxisLabel || defaultYLabel, angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: isMobile ? '11px' : '13px', fill: '#555' } }}
                                     domain={yDomain} tick={{ fontSize: isMobile ? 10 : 12 }} tickFormatter={combinedYAxisIsDate ? formatDateValue : undefined} />
                                 <YAxis yAxisId="right" orientation="right"
-                                    label={{ value: 'Count', angle: 90, position: 'insideRight', offset: -5, style: { fontSize: '13px', fill: '#555' } }}
+                                    label={{ value: 'Count', angle: 90, position: 'insideRight', offset: -5, style: { fontSize: isMobile ? '11px' : '13px', fill: '#555' } }}
                                     tick={{ fontSize: isMobile ? 10 : 12 }} />
                                 <Tooltip formatter={(value, name) => {
                                     if (combinedYAxisIsDate && typeof value === 'number') return [formatDateValue(value, true), name];
@@ -1444,13 +1506,13 @@ const DistributionCurveTab = ({
                         </Box>
                     </Box>
 
-                    <div ref={chartRef} className="abhitech-plot-area" style={{ width: '100%', height: isMobile ? 280 : isTablet ? 320 : 370, position: 'relative', borderRadius: 14, background: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)', border: '1px solid #E8EDF5', padding: 8 }}>
+                    <div ref={chartRef} className="abhitech-plot-area" style={{ width: '100%', height: isMobile ? 280 : isTablet ? 320 : 370, position: 'relative', borderRadius: 14, background: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)', border: '1px solid #E8EDF5', padding: 8, boxSizing: 'border-box' }}>
                         <ResponsiveContainer width="100%" height="100%" key={`dist-${xMin}-${xMax}-${yMin}-${yMax}-${activeYCol}-${yAggregation}`}>
                             <ComposedChart data={chartData} margin={{ top: 10, right: isMobile ? 55 : 70, left: isMobile ? 10 : 20, bottom: isMobile ? 50 : 40 }}>
                                 {showGrid && <CartesianGrid strokeDasharray="3 5" stroke="#DCE5F0" vertical={false} />}
                                 <XAxis dataKey="binMiddle"
                                     label={{ value: effectiveXAxisLabel, position: 'insideBottom', offset: isMobile ? -30 : -20, style: { fontSize: isMobile ? '12px' : '13px', fill: '#555' } }}
-                                    tick={{ fontSize: isMobile ? 10 : 12, fill: '#64748B' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={{ stroke: '#CBD5E1' }} domain={xAxisDomain} type="number"
+                                    minTickGap={isMobile ? 16 : 5} tick={{ fontSize: isMobile ? 10 : 12, fill: '#64748B' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={{ stroke: '#CBD5E1' }} domain={xAxisDomain} type="number"
                                     tickFormatter={activeXAxisIsDate ? formatDateValue : undefined} />
                                 <YAxis yAxisId="left"
                                     label={{ value: displayedYAxisLabel, angle: -90, position: 'insideLeft', offset: -5, style: { fontSize: isMobile ? '12px' : '13px', fill: '#475569', fontWeight: 600 } }}

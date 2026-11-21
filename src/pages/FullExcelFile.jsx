@@ -228,6 +228,28 @@ const STYLES = `
   .xf-table td.selected { background: #f0fdf4; color: var(--green); }
   .xf-table tbody tr:hover { background: var(--paper); }
   .xf-table tbody tr:last-child td { border-bottom: none; }
+  .xf-horizontal-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x pan-y;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .xf-main-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .xf-main-table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
 
   /* ── Modal Overlay ── */
   .xf-modal-overlay {
@@ -937,7 +959,37 @@ const STYLES = `
     }
     .xf-heading p { text-align: left; }
     .xf-card-body { padding: 16px; }
-    .xf-card-header { padding: 14px 16px; }
+    .xf-card-header {
+      padding: 14px 16px;
+      flex-wrap: wrap;
+    }
+    .xf-sheet-actions {
+      width: 100%;
+      margin-left: 0 !important;
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .xf-sheet-actions .xf-btn {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 8px;
+      line-height: 1.25;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .xf-sheet-tabs {
+      touch-action: pan-x;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+    .xf-main-table-scroll {
+      overflow-x: scroll;
+      touch-action: pan-x pan-y;
+    }
+    .xf-main-table {
+      min-width: var(--xf-mobile-min-width) !important;
+    }
     .xf-upload { min-height: 200px; padding: 28px 18px; }
     .xf-modal-overlay { padding: 0; }
     .xf-modal {
@@ -1029,7 +1081,11 @@ const FullExcelFile = () => {
   const previewTableRef = useRef(null);
   const previewHeaderRef = useRef(null);
   const previewTopScrollbarRef = useRef(null);
+  const mainTableRef = useRef(null);
+  const mainTableScrollRef = useRef(null);
+  const mainTableTopScrollbarRef = useRef(null);
   const [previewTableScrollWidth, setPreviewTableScrollWidth] = useState(0);
+  const [mainTableScrollWidth, setMainTableScrollWidth] = useState(0);
   const [addGridHeight, setAddGridHeight] = useState(560);
   const makeEmptyRange = useCallback(
     (index = 0) => ({
@@ -2509,6 +2565,7 @@ const FullExcelFile = () => {
         : [],
     [previewSheetWithPending],
   );
+  const previewColumnWidth = 160;
 
   useEffect(() => {
     const header = previewHeaderRef.current;
@@ -2528,6 +2585,24 @@ const FullExcelFile = () => {
     return () => resizeObserver.disconnect();
   }, [showAddPanel, previewHeaders, previewSheetWithPending.sheetData]);
 
+  useEffect(() => {
+    const viewport = mainTableScrollRef.current;
+    const table = mainTableRef.current;
+    if (!viewport || !table) return undefined;
+
+    const updateScrollWidth = () => {
+      setMainTableScrollWidth(
+        Math.max(table.scrollWidth, table.offsetWidth, viewport.clientWidth),
+      );
+    };
+
+    updateScrollWidth();
+    const resizeObserver = new ResizeObserver(updateScrollWidth);
+    resizeObserver.observe(viewport);
+    resizeObserver.observe(table);
+    return () => resizeObserver.disconnect();
+  }, [selectedSheet, selectedSheetData]);
+
   const syncPreviewHorizontalScroll = (sourceRef) => {
     const scrollLeft = sourceRef.current?.scrollLeft ?? 0;
     [previewTopScrollbarRef, previewHeaderRef, previewTableRef].forEach(
@@ -2541,6 +2616,19 @@ const FullExcelFile = () => {
         }
       },
     );
+  };
+
+  const syncMainTableHorizontalScroll = (sourceRef) => {
+    const scrollLeft = sourceRef.current?.scrollLeft ?? 0;
+    [mainTableTopScrollbarRef, mainTableScrollRef].forEach((ref) => {
+      if (
+        ref.current &&
+        ref !== sourceRef &&
+        ref.current.scrollLeft !== scrollLeft
+      ) {
+        ref.current.scrollLeft = scrollLeft;
+      }
+    });
   };
 
   const normalize = useCallback(
@@ -3626,6 +3714,7 @@ const FullExcelFile = () => {
                         </span>
                         <div
                           ref={previewTopScrollbarRef}
+                          className="xf-horizontal-scroll"
                           onScroll={() =>
                             syncPreviewHorizontalScroll(previewTopScrollbarRef)
                           }
@@ -3651,6 +3740,7 @@ const FullExcelFile = () => {
                       {/* Header */}
                       <div
                         ref={previewHeaderRef}
+                        className="xf-horizontal-scroll"
                         onScroll={() =>
                           syncPreviewHorizontalScroll(previewHeaderRef)
                         }
@@ -3669,7 +3759,10 @@ const FullExcelFile = () => {
                               toggleColumnSelection(key);
                             }}
                             style={{
-                              flex: "0 0 auto",
+                              flex: `0 0 ${previewColumnWidth}px`,
+                              width: `${previewColumnWidth}px`,
+                              minWidth: `${previewColumnWidth}px`,
+                              boxSizing: "border-box",
                               padding: "10px 14px",
                               textAlign: "left",
                               fontFamily: "'Syne', sans-serif",
@@ -3682,8 +3775,10 @@ const FullExcelFile = () => {
                                 ? "#86efac"
                                 : "var(--gold-light)",
                               cursor: "pointer",
-                              minWidth: "120px",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
                             }}
+                            title={key}
                           >
                             {key}
                           </div>
@@ -3693,6 +3788,7 @@ const FullExcelFile = () => {
                       {/* Preview table body */}
                       <div
                         ref={previewTableRef}
+                        className="xf-horizontal-scroll"
                         onScroll={() =>
                           syncPreviewHorizontalScroll(previewTableRef)
                         }
@@ -3722,7 +3818,10 @@ const FullExcelFile = () => {
                               <div
                                 key={j}
                                 style={{
-                                  flex: "0 0 auto",
+                                  flex: `0 0 ${previewColumnWidth}px`,
+                                  width: `${previewColumnWidth}px`,
+                                  minWidth: `${previewColumnWidth}px`,
+                                  boxSizing: "border-box",
                                   padding: "9px 14px",
                                   color: isColumnSelected(k)
                                     ? "var(--green)"
@@ -3730,8 +3829,9 @@ const FullExcelFile = () => {
                                   background: isColumnSelected(k)
                                     ? "#f0fdf4"
                                     : "transparent",
-                                  whiteSpace: "nowrap",
-                                  minWidth: "120px",
+                                  whiteSpace: "normal",
+                                  overflowWrap: "anywhere",
+                                  verticalAlign: "top",
                                 }}
                               >
                                 {renderCellValue(row[k])}
@@ -3967,11 +4067,13 @@ const FullExcelFile = () => {
                 />
                 <h2>Sheets</h2>
                 <div
+                  className="xf-sheet-actions"
                   style={{
-                    marginLeft: "auto",
                     display: "flex",
+                    flexWrap: "wrap",
                     gap: "8px",
                     alignItems: "center",
+                    marginLeft: "auto",
                   }}
                 >
                   <button
@@ -4038,16 +4140,58 @@ const FullExcelFile = () => {
                   >
                     <div
                       style={{
+                        padding: "6px 12px",
+                        background: "var(--blue-pale)",
+                        borderBottom: "1px solid var(--ink-20)",
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: "block",
+                          paddingBottom: "4px",
+                          color: "var(--blue)",
+                          fontSize: "0.72rem",
+                          fontWeight: 600,
+                        }}
+                      >
+                        Swipe or scroll to see all columns
+                      </span>
+                      <div
+                        ref={mainTableTopScrollbarRef}
+                        className="xf-horizontal-scroll"
+                        onScroll={() =>
+                          syncMainTableHorizontalScroll(mainTableTopScrollbarRef)
+                        }
+                        role="region"
+                        aria-label="Scroll selected sheet columns horizontally"
+                        tabIndex={0}
+                        style={{ height: "18px" }}
+                      >
+                        <div
+                          style={{
+                            width: `${Math.max(mainTableScrollWidth, 1)}px`,
+                            height: "1px",
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div
+                      ref={mainTableScrollRef}
+                      className="xf-horizontal-scroll xf-main-table-scroll"
+                      onScroll={() =>
+                        syncMainTableHorizontalScroll(mainTableScrollRef)
+                      }
+                      style={{
                         overflowY: "auto",
                         maxHeight: "450px",
-                        overflowX: "auto",
+                        width: "100%",
                       }}
                     >
                       <table
+                        ref={mainTableRef}
+                        className="xf-main-table"
                         style={{
-                          width: "100%",
-                          borderCollapse: "collapse",
-                          fontSize: "0.8rem",
+                          "--xf-mobile-min-width": `${Object.keys(displayedSelectedSheetData[0]).length * 180}px`,
                         }}
                       >
                         <thead>

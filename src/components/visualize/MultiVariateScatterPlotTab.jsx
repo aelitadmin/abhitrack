@@ -1387,6 +1387,59 @@ const MultiVariateScatterPlotTab = ({
 
   // --- NEW: Dynamic chart height for individual view with equal panel sizes ---
   const [chartHeight, setChartHeight] = useState(500);
+  const [chartWidth, setChartWidth] = useState(0);
+  const chartMounted = allPoints.length > 0;
+  const getChartMargins = useCallback(
+    (width) =>
+      width < 600
+        ? { top: 64, right: 32, bottom: 64, left: 64 }
+        : { top: 80, right: 60, bottom: 80, left: 80 },
+    [],
+  );
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+
+    let resizeFrame = 0;
+    const setMeasuredChartWidth = (width) => {
+      const viewportWidth = document.documentElement.clientWidth;
+      const constrainedWidth =
+        width > 0 && viewportWidth > 0 ? Math.min(width, viewportWidth) : width;
+      const nextWidth = Math.round(constrainedWidth);
+      setChartWidth((currentWidth) =>
+        currentWidth === nextWidth ? currentWidth : nextWidth,
+      );
+    };
+
+    const scheduleChartWidthUpdate = () => {
+      if (resizeFrame) cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        const currentContainer = containerRef.current;
+        if (currentContainer) {
+          setMeasuredChartWidth(currentContainer.clientWidth);
+        }
+      });
+    };
+
+    scheduleChartWidthUpdate();
+    const resizeObserver = new ResizeObserver(scheduleChartWidthUpdate);
+    resizeObserver.observe(container);
+    if (container.parentElement)
+      resizeObserver.observe(container.parentElement);
+    const visualViewport = window.visualViewport;
+    window.addEventListener("resize", scheduleChartWidthUpdate);
+    window.addEventListener("orientationchange", scheduleChartWidthUpdate);
+    visualViewport?.addEventListener("resize", scheduleChartWidthUpdate);
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", scheduleChartWidthUpdate);
+      window.removeEventListener("orientationchange", scheduleChartWidthUpdate);
+      visualViewport?.removeEventListener("resize", scheduleChartWidthUpdate);
+      if (resizeFrame) cancelAnimationFrame(resizeFrame);
+    };
+  }, [chartMounted, datasetView]);
 
   useEffect(() => {
     const activePairObjects = allPairs.filter((p) =>
@@ -1422,9 +1475,9 @@ const MultiVariateScatterPlotTab = ({
 
   useEffect(() => {
     if (!svgRef.current || !containerRef.current) return;
-    const width = containerRef.current.offsetWidth || 700;
-    const height = chartHeight; // use dynamic height
-    const baseMargin = { top: 80, right: 60, bottom: 80, left: 80 };
+    const width = chartWidth || containerRef.current.clientWidth || 700;
+    const height = containerRef.current.clientHeight || chartHeight;
+    const baseMargin = getChartMargins(width);
     d3.select(svgRef.current).selectAll("*").remove();
     const svg = d3
       .select(svgRef.current)
@@ -1439,7 +1492,7 @@ const MultiVariateScatterPlotTab = ({
     const useDualYAxis = false;
     const useStackedPanels =
       datasetView === "individual" && activePairObjects.length > 1;
-    const extraLeft = useStackedPanels ? 40 : 0;
+    const extraLeft = useStackedPanels ? (width < 600 ? 24 : 40) : 0;
     const margin = { ...baseMargin, left: baseMargin.left + extraLeft };
     const plotWidth = width - margin.left - margin.right;
     const plotHeight = height - margin.top - margin.bottom;
@@ -1480,7 +1533,7 @@ const MultiVariateScatterPlotTab = ({
       .append("g")
       .attr("class", "grid-group")
       .attr("clip-path", "url(#plot-clip)");
-    const tickCount = 8;
+    const tickCount = width < 600 ? 5 : 8;
     const PANEL_GAP = 40;
     const panelCount = useStackedPanels ? activePairObjects.length : 1;
     // In stacked mode, each panel should have the same height as the combined plot (340px)
@@ -1528,7 +1581,7 @@ const MultiVariateScatterPlotTab = ({
         )
         .selectAll(".tick text")
         .style("fill", "#64748B")
-        .style("font-size", "11px")
+        .style("font-size", width < 600 ? "9px" : "11px")
         .style("font-family", "Inter, ui-sans-serif, system-ui, sans-serif");
       plotGroup
         .selectAll(".panel-title")
@@ -1548,7 +1601,9 @@ const MultiVariateScatterPlotTab = ({
 
     const yTickCount = useStackedPanels
       ? Math.max(2, Math.min(5, Math.floor(panelHeight / 35)))
-      : 8;
+      : width < 600
+        ? 5
+        : 8;
 
     const originalXScale = xScale.copy();
     let originalXScalePerPair = {};
@@ -1832,15 +1887,20 @@ const MultiVariateScatterPlotTab = ({
               .tickPadding(6),
           )
           .selectAll("text")
-          .style("font-size", "11px");
+          .style("font-size", width < 600 ? "9px" : "11px");
 
         panelGroup
           .append("g")
           .attr("class", `x-axis x-axis-${panelClass}`)
           .attr("transform", `translate(0,${panelHeight})`)
-          .call(d3.axisBottom(xScalePair).tickFormat((d) => formatAxisValue(d)))
+          .call(
+            d3
+              .axisBottom(xScalePair)
+              .ticks(tickCount)
+              .tickFormat((d) => formatAxisValue(d)),
+          )
           .selectAll("text")
-          .style("font-size", "11px");
+          .style("font-size", width < 600 ? "9px" : "11px");
 
         panelGroup
           .append("text")
@@ -1979,19 +2039,24 @@ const MultiVariateScatterPlotTab = ({
             const newX = transform.rescaleX(originalXScale);
             const newYLeft = transform.rescaleY(originalYScales.left);
             const newYRight = transform.rescaleY(originalYScales.right);
-            plotGroup
-              .select(".x-axis")
-              .call(d3.axisBottom(newX).tickFormat((d) => formatAxisValue(d)));
-            plotGroup
-              .select(".y-axis-left")
-              .call(
-                d3.axisLeft(newYLeft).tickFormat((d) => formatAxisValue(d)),
-              );
-            plotGroup
-              .select(".y-axis-right")
-              .call(
-                d3.axisRight(newYRight).tickFormat((d) => formatAxisValue(d)),
-              );
+            plotGroup.select(".x-axis").call(
+              d3
+                .axisBottom(newX)
+                .ticks(tickCount)
+                .tickFormat((d) => formatAxisValue(d)),
+            );
+            plotGroup.select(".y-axis-left").call(
+              d3
+                .axisLeft(newYLeft)
+                .ticks(tickCount)
+                .tickFormat((d) => formatAxisValue(d)),
+            );
+            plotGroup.select(".y-axis-right").call(
+              d3
+                .axisRight(newYRight)
+                .ticks(tickCount)
+                .tickFormat((d) => formatAxisValue(d)),
+            );
             if (chartSettings.showTrendLines)
               drawTrendLinesDual(newX, newYLeft, newYRight);
             if (chartSettings.showGrid) {
@@ -2031,17 +2096,30 @@ const MultiVariateScatterPlotTab = ({
           .append("g")
           .attr("class", "x-axis")
           .attr("transform", `translate(0,${plotHeight})`)
-          .call(d3.axisBottom(xScale).tickFormat((d) => formatAxisValue(d)));
+          .call(
+            d3
+              .axisBottom(xScale)
+              .ticks(tickCount)
+              .tickFormat((d) => formatAxisValue(d)),
+          );
         plotGroup
           .append("g")
           .attr("class", "y-axis-left")
-          .call(d3.axisLeft(yScaleLeft).tickFormat((d) => formatAxisValue(d)));
+          .call(
+            d3
+              .axisLeft(yScaleLeft)
+              .ticks(tickCount)
+              .tickFormat((d) => formatAxisValue(d)),
+          );
         plotGroup
           .append("g")
           .attr("class", "y-axis-right")
           .attr("transform", `translate(${plotWidth},0)`)
           .call(
-            d3.axisRight(yScaleRight).tickFormat((d) => formatAxisValue(d)),
+            d3
+              .axisRight(yScaleRight)
+              .ticks(tickCount)
+              .tickFormat((d) => formatAxisValue(d)),
           );
 
         if (chartSettings.showTrendLines)
@@ -2147,12 +2225,18 @@ const MultiVariateScatterPlotTab = ({
             setCurrentTransform(transform);
             const newX = transform.rescaleX(originalXScale);
             const newY = transform.rescaleY(originalYScales.single);
-            plotGroup
-              .select(".x-axis")
-              .call(d3.axisBottom(newX).tickFormat((d) => formatAxisValue(d)));
-            plotGroup
-              .select(".y-axis")
-              .call(d3.axisLeft(newY).tickFormat((d) => formatAxisValue(d)));
+            plotGroup.select(".x-axis").call(
+              d3
+                .axisBottom(newX)
+                .ticks(tickCount)
+                .tickFormat((d) => formatAxisValue(d)),
+            );
+            plotGroup.select(".y-axis").call(
+              d3
+                .axisLeft(newY)
+                .ticks(tickCount)
+                .tickFormat((d) => formatAxisValue(d)),
+            );
             if (chartSettings.showTrendLines) drawTrendLines(newX, newY);
             if (chartSettings.showGrid) {
               plotGroup
@@ -2191,11 +2275,21 @@ const MultiVariateScatterPlotTab = ({
           .append("g")
           .attr("class", "x-axis")
           .attr("transform", `translate(0,${plotHeight})`)
-          .call(d3.axisBottom(xScale).tickFormat((d) => formatAxisValue(d)));
+          .call(
+            d3
+              .axisBottom(xScale)
+              .ticks(tickCount)
+              .tickFormat((d) => formatAxisValue(d)),
+          );
         plotGroup
           .append("g")
           .attr("class", "y-axis")
-          .call(d3.axisLeft(yScale).tickFormat((d) => formatAxisValue(d)));
+          .call(
+            d3
+              .axisLeft(yScale)
+              .ticks(tickCount)
+              .tickFormat((d) => formatAxisValue(d)),
+          );
 
         if (chartSettings.showTrendLines) drawTrendLines(xScale, yScale);
       }
@@ -2347,7 +2441,7 @@ const MultiVariateScatterPlotTab = ({
       .attr("x", plotWidth / 2)
       .attr("y", plotHeight + 40)
       .style("text-anchor", "middle")
-      .style("font-size", "13px")
+      .style("font-size", width < 600 ? "11px" : "13px")
       .style("font-weight", "700")
       .style("fill", "#334155")
       .style("font-family", "Inter, ui-sans-serif, system-ui, sans-serif")
@@ -2364,9 +2458,9 @@ const MultiVariateScatterPlotTab = ({
       .append("text")
       .attr("transform", "rotate(-90)")
       .attr("x", -plotHeight / 2)
-      .attr("y", -60)
+      .attr("y", width < 600 ? -40 : -60)
       .style("text-anchor", "middle")
-      .style("font-size", "13px")
+      .style("font-size", width < 600 ? "11px" : "13px")
       .style("font-weight", "700")
       .style("fill", "#334155")
       .style("font-family", "Inter, ui-sans-serif, system-ui, sans-serif")
@@ -2386,14 +2480,15 @@ const MultiVariateScatterPlotTab = ({
 
     svg
       .append("text")
-      .attr("x", width / 2)
+      .attr("x", width < 600 ? 12 : width / 2)
       .attr("y", 28)
-      .attr("text-anchor", "middle")
-      .style("font-size", "17px")
+      .attr("text-anchor", width < 600 ? "start" : "middle")
+      .style("font-size", width < 600 ? "12px" : "17px")
       .style("font-weight", "700")
       .style("fill", "#0F172A")
       .style("font-family", "Inter, ui-sans-serif, system-ui, sans-serif")
       .text(() => {
+        if (width < 600) return "Scatter Plot";
         let title = "Multi-Variate Scatter Plot";
         if (datasetView === "individual" && useStackedPanels) {
           title += " — Individual Panels";
@@ -2435,13 +2530,23 @@ const MultiVariateScatterPlotTab = ({
     visibleDatasetNames,
     selectedYVars,
     chartHeight,
+    chartWidth,
+    getChartMargins,
   ]);
 
   const updateCanvasPoints = useCallback(() => {
     if (!canvasRef.current || !containerRef.current) return;
-    const width = containerRef.current.offsetWidth || 700;
-    const height = chartHeight; // use dynamic height
-    const margin = { top: 80, right: 60, bottom: 80, left: 80 };
+    const canvas = canvasRef.current;
+    const width = chartWidth || containerRef.current.clientWidth || 700;
+    const height = chartHeight || containerRef.current.clientHeight;
+    const pixelRatio = window.devicePixelRatio || 1;
+    const backingWidth = Math.round(width * pixelRatio);
+    const backingHeight = Math.round(height * pixelRatio);
+    if (canvas.width !== backingWidth) canvas.width = backingWidth;
+    if (canvas.height !== backingHeight) canvas.height = backingHeight;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    const margin = getChartMargins(width);
     const plotWidth = width - margin.left - margin.right;
     const plotHeight = height - margin.top - margin.bottom;
     const activePairObjects = allPairs.filter((p) =>
@@ -2517,7 +2622,9 @@ const MultiVariateScatterPlotTab = ({
       transformedYScales.single = chartTransform.rescaleY(yScale);
     }
 
-    const ctx = canvasRef.current.getContext("2d");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     ctx.clearRect(0, 0, width, height);
     ctx.save();
     ctx.translate(margin.left, margin.top);
@@ -2631,6 +2738,8 @@ const MultiVariateScatterPlotTab = ({
     currentPairKey,
     selectedYVars,
     chartHeight,
+    chartWidth,
+    getChartMargins,
   ]);
 
   useEffect(() => {
@@ -2642,9 +2751,9 @@ const MultiVariateScatterPlotTab = ({
 
   useEffect(() => {
     if (!containerRef.current) return;
-    const width = containerRef.current.offsetWidth || 700;
-    const height = chartHeight;
-    const margin = { top: 80, right: 60, bottom: 80, left: 80 };
+    const width = chartWidth || containerRef.current.clientWidth || 700;
+    const height = containerRef.current.clientHeight || chartHeight;
+    const margin = getChartMargins(width);
     const plotWidth = width - margin.left - margin.right;
     const plotHeight = height - margin.top - margin.bottom;
     const { xMin, xMax, yMin, yMax } = getEffectiveRanges();
@@ -2683,13 +2792,17 @@ const MultiVariateScatterPlotTab = ({
     scaleMode,
     currentPairKey,
     chartHeight,
+    chartWidth,
+    getChartMargins,
   ]);
 
   const handleCanvasMouseMove = useCallback(
     (e) => {
       if (!canvasRef.current || !containerRef.current || !gridIndexRef.current)
         return;
-      const margin = { top: 80, right: 60, bottom: 80, left: 80 };
+      const margin = getChartMargins(
+        chartWidth || containerRef.current.clientWidth || 700,
+      );
       const mouseX = e.nativeEvent.offsetX - margin.left;
       const mouseY = e.nativeEvent.offsetY - margin.top;
       const { grid, nCols, nRows, cellSize } = gridIndexRef.current;
@@ -2742,6 +2855,8 @@ const MultiVariateScatterPlotTab = ({
       chartSettings.pointSize,
       scaleMode,
       currentPairKey,
+      chartWidth,
+      getChartMargins,
     ],
   );
 
@@ -2754,10 +2869,12 @@ const MultiVariateScatterPlotTab = ({
     const svgElement = svgRef.current;
     const svgRect = svgElement.getBoundingClientRect();
     const scaleFactor = 2;
+    const footerHeight = 40;
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
+    if (!ctx) return;
     canvas.width = svgRect.width * scaleFactor;
-    canvas.height = (svgRect.height + 50) * scaleFactor;
+    canvas.height = (svgRect.height + footerHeight) * scaleFactor;
 
     const convertImageToDataURL = (imgSrc) =>
       new Promise((resolve) => {
@@ -2777,91 +2894,15 @@ const MultiVariateScatterPlotTab = ({
 
     convertImageToDataURL(logo).then((logoDataURL) => {
       const svgClone = svgElement.cloneNode(true);
-      if (logoDataURL) {
-        const wg = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        wg.setAttribute("transform", `translate(${svgRect.width - 170}, 10)`);
-        const bgRect = document.createElementNS(
-          "http://www.w3.org/2000/svg",
-          "rect",
-        );
-        bgRect.setAttribute("x", "0");
-        bgRect.setAttribute("y", "0");
-        bgRect.setAttribute("width", "160");
-        bgRect.setAttribute("height", "36");
-        bgRect.setAttribute("fill", "rgba(255,255,255,0.95)");
-        bgRect.setAttribute("stroke", "rgba(0,0,0,0.1)");
-        bgRect.setAttribute("stroke-width", "1");
-        bgRect.setAttribute("rx", "4");
-        const logoImg = document.createElementNS(
-          "http://www.w3.org/2000/svg",
-          "image",
-        );
-        logoImg.setAttributeNS(
-          "http://www.w3.org/1999/xlink",
-          "href",
-          logoDataURL,
-        );
-        logoImg.setAttribute("x", "8");
-        logoImg.setAttribute("y", "6");
-        logoImg.setAttribute("width", "24");
-        logoImg.setAttribute("height", "24");
-        logoImg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-        const pt = document.createElementNS(
-          "http://www.w3.org/2000/svg",
-          "text",
-        );
-        pt.setAttribute("x", "40");
-        pt.setAttribute("y", "18");
-        pt.setAttribute("fill", "#666");
-        pt.setAttribute("font-size", "10");
-        pt.setAttribute("font-family", "Arial, sans-serif");
-        pt.textContent = "Powered by";
-        const bt = document.createElementNS(
-          "http://www.w3.org/2000/svg",
-          "text",
-        );
-        bt.setAttribute("x", "40");
-        bt.setAttribute("y", "30");
-        bt.setAttribute("fill", "#1976d2");
-        bt.setAttribute("font-size", "11");
-        bt.setAttribute("font-weight", "bold");
-        bt.setAttribute("font-family", "Arial, sans-serif");
-        bt.textContent = "Abhitech's AbhiStat";
-        wg.appendChild(bgRect);
-        wg.appendChild(logoImg);
-        wg.appendChild(pt);
-        wg.appendChild(bt);
-        svgClone.appendChild(wg);
-      }
       const svgData = new XMLSerializer().serializeToString(svgClone);
       const img = new Image();
       img.onload = () => {
         ctx.fillStyle = "white";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "black";
-        ctx.font = `${16 * scaleFactor}px Arial`;
-        ctx.textAlign = "center";
-        let exportTitle = "Multi-Variate Scatter Plot";
-        if (
-          datasetView === "individual" &&
-          activePairObjects &&
-          activePairObjects.length > 1
-        ) {
-          exportTitle += " — Individual Panels";
-        } else if (scaleMode === "perPair" && currentPairKey) {
-          exportTitle += ` - ${currentPairKey.replace("__", " vs ")}`;
-        } else if (scaleMode === "global") {
-          exportTitle += ` (All Selected Pairs - Dynamic Scaling)`;
-        } else if (scaleMode === "perVariable") {
-          exportTitle += ` (Per-Variable Scaling)`;
-        } else {
-          exportTitle += ` (${activePairs.length} pairs)`;
-        }
-        ctx.fillText(exportTitle, canvas.width / 2, 30 * scaleFactor);
         ctx.drawImage(
           img,
           0,
-          50 * scaleFactor,
+          0,
           svgRect.width * scaleFactor,
           svgRect.height * scaleFactor,
         );
@@ -2869,15 +2910,59 @@ const MultiVariateScatterPlotTab = ({
           ctx.drawImage(
             canvasRef.current,
             0,
-            50 * scaleFactor,
+            0,
             svgRect.width * scaleFactor,
             svgRect.height * scaleFactor,
           );
         }
-        const link = document.createElement("a");
-        link.download = `${generateFileName("MultiVariateScatterPlot")}.png`;
-        link.href = canvas.toDataURL("image/png");
-        link.click();
+        const footerY = svgRect.height * scaleFactor;
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.beginPath();
+        ctx.moveTo(0, footerY);
+        ctx.lineTo(canvas.width, footerY);
+        ctx.stroke();
+        const download = (logoImage) => {
+          if (logoImage) {
+            ctx.drawImage(
+              logoImage,
+              12 * scaleFactor,
+              footerY + 8 * scaleFactor,
+              24 * scaleFactor,
+              24 * scaleFactor,
+            );
+          }
+          ctx.fillStyle = "#666";
+          ctx.font = `${10 * scaleFactor}px Arial`;
+          ctx.textAlign = "left";
+          ctx.fillText(
+            "Powered by",
+            44 * scaleFactor,
+            footerY + 17 * scaleFactor,
+          );
+          ctx.fillStyle = "#1976d2";
+          ctx.font = `bold ${11 * scaleFactor}px Arial`;
+          ctx.fillText(
+            "Abhitech's AbhiStat",
+            44 * scaleFactor,
+            footerY + 30 * scaleFactor,
+          );
+          const link = document.createElement("a");
+          link.download = `${generateFileName("MultiVariateScatterPlot")}.png`;
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+        };
+
+        if (!logoDataURL) {
+          download(null);
+          return;
+        }
+        const logoImage = new Image();
+        logoImage.onload = () => download(logoImage);
+        logoImage.onerror = () => download(null);
+        logoImage.src = logoDataURL;
+      };
+      img.onerror = () => {
+        console.error("Could not render the multivariate chart for download.");
       };
       img.src =
         "data:image/svg+xml;base64," +
@@ -3831,7 +3916,14 @@ const MultiVariateScatterPlotTab = ({
             (click a dataset name to edit)
           </Typography>
         </Typography>
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, gridArea: "datasets" }}>
+        <Box
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 1,
+            gridArea: "datasets",
+          }}
+        >
           {datasetLegend.map((item) => (
             <Box
               key={item.key}
@@ -3937,7 +4029,14 @@ const MultiVariateScatterPlotTab = ({
           ))}
         </Box>
         {pairLegend.length > 0 && (
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, gridArea: "pairs" }}>
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 1,
+              gridArea: "pairs",
+            }}
+          >
             {pairLegend.map((item) => (
               <Box
                 key={item.key}
@@ -4243,9 +4342,22 @@ const MultiVariateScatterPlotTab = ({
           <Box sx={{ mt: 2.5, pt: 2, borderTop: "1px solid #E8EDF5" }}>
             <Grid container spacing={{ xs: 1.5, sm: 2 }} alignItems="center">
               <Grid item xs={12} md={1.5}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, color: "#64748B" }}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.75,
+                    color: "#64748B",
+                  }}
+                >
                   <FilterAltIcon sx={{ fontSize: 16 }} />
-                  <Typography sx={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.08em" }}>
+                  <Typography
+                    sx={{
+                      fontSize: 10,
+                      fontWeight: 800,
+                      letterSpacing: "0.08em",
+                    }}
+                  >
                     DATA FILTER
                   </Typography>
                 </Box>
@@ -4282,7 +4394,12 @@ const MultiVariateScatterPlotTab = ({
                   onChange={(e) => setFilterMin(e.target.value)}
                   disabled={!filterColumn}
                   fullWidth
-                  sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: "#F8FAFC" } }}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: 2,
+                      bgcolor: "#F8FAFC",
+                    },
+                  }}
                 />
               </Grid>
               <Grid item xs={6} sm={2.5} md={2.25}>
@@ -4294,7 +4411,12 @@ const MultiVariateScatterPlotTab = ({
                   onChange={(e) => setFilterMax(e.target.value)}
                   disabled={!filterColumn}
                   fullWidth
-                  sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: "#F8FAFC" } }}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: 2,
+                      bgcolor: "#F8FAFC",
+                    },
+                  }}
                 />
               </Grid>
               <Grid item xs={12} sm={2} md={1.5}>
@@ -4339,7 +4461,8 @@ const MultiVariateScatterPlotTab = ({
             position: "absolute",
             inset: "0 0 auto",
             height: 3,
-            background: "linear-gradient(90deg, #4F46E5 0%, #7C3AED 55%, #2563EB 100%)",
+            background:
+              "linear-gradient(90deg, #4F46E5 0%, #7C3AED 55%, #2563EB 100%)",
           }}
         />
         <CardContent
@@ -4358,7 +4481,14 @@ const MultiVariateScatterPlotTab = ({
               gap: 1.5,
             }}
           >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1.5,
+                minWidth: 0,
+              }}
+            >
               <Box
                 sx={{
                   width: 40,
@@ -4376,7 +4506,15 @@ const MultiVariateScatterPlotTab = ({
                 <ScatterPlotIcon sx={{ fontSize: 23 }} />
               </Box>
               <Box sx={{ minWidth: 0 }}>
-                <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 1, rowGap: 0.5 }}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    columnGap: 1,
+                    rowGap: 0.5,
+                  }}
+                >
                   <Typography
                     variant="h5"
                     sx={{
@@ -4389,19 +4527,49 @@ const MultiVariateScatterPlotTab = ({
                     Multi-Variate Scatter Plot
                   </Typography>
                   {[
-                    { label: `${activePairs.length} active pair${activePairs.length === 1 ? "" : "s"}`, bgcolor: "#EFF6FF", color: "#1D4ED8", borderColor: "#BFDBFE" },
-                    { label: `${visibleDatasetNames.length} dataset${visibleDatasetNames.length === 1 ? "" : "s"}`, bgcolor: "#ECFDF5", color: "#047857", borderColor: "#A7F3D0" },
-                    { label: `${visibleAnalysisPoints.length.toLocaleString()} pts`, bgcolor: "#F5F3FF", color: "#6D28D9", borderColor: "#DDD6FE" },
-                    { label: scaleMode === "global" ? "Dynamic scale" : scaleMode === "perPair" ? "Single-pair scale" : "Per-variable scale", bgcolor: "#F8FAFC", color: "#475569", borderColor: "#E2E8F0" },
+                    {
+                      label: `${activePairs.length} active pair${activePairs.length === 1 ? "" : "s"}`,
+                      bgcolor: "#EFF6FF",
+                      color: "#1D4ED8",
+                      borderColor: "#BFDBFE",
+                    },
+                    {
+                      label: `${visibleDatasetNames.length} dataset${visibleDatasetNames.length === 1 ? "" : "s"}`,
+                      bgcolor: "#ECFDF5",
+                      color: "#047857",
+                      borderColor: "#A7F3D0",
+                    },
+                    {
+                      label: `${visibleAnalysisPoints.length.toLocaleString()} pts`,
+                      bgcolor: "#F5F3FF",
+                      color: "#6D28D9",
+                      borderColor: "#DDD6FE",
+                    },
+                    {
+                      label:
+                        scaleMode === "global"
+                          ? "Dynamic scale"
+                          : scaleMode === "perPair"
+                            ? "Single-pair scale"
+                            : "Per-variable scale",
+                      bgcolor: "#F8FAFC",
+                      color: "#475569",
+                      borderColor: "#E2E8F0",
+                    },
                   ].map((chip) => (
-                    <Chip key={chip.label} size="small" label={chip.label} sx={{
-                      bgcolor: chip.bgcolor,
-                      color: chip.color,
-                      fontWeight: 700,
-                      fontSize: "0.68rem",
-                      height: 22,
-                      border: `1px solid ${chip.borderColor}`,
-                    }} />
+                    <Chip
+                      key={chip.label}
+                      size="small"
+                      label={chip.label}
+                      sx={{
+                        bgcolor: chip.bgcolor,
+                        color: chip.color,
+                        fontWeight: 700,
+                        fontSize: "0.68rem",
+                        height: 22,
+                        border: `1px solid ${chip.borderColor}`,
+                      }}
+                    />
                   ))}
                 </Box>
                 <Typography
@@ -4497,7 +4665,14 @@ const MultiVariateScatterPlotTab = ({
                   ? ` - ${currentPairLabel}`
                   : ""}
               </Typography>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap" }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.75,
+                  flexWrap: "wrap",
+                }}
+              >
                 <ButtonGroup
                   variant="outlined"
                   size="small"
@@ -4510,14 +4685,28 @@ const MultiVariateScatterPlotTab = ({
                     },
                   }}
                 >
-                  <MuiTooltip title="Zoom In"><Button aria-label="Zoom in" onClick={zoomIn}><ZoomInIcon fontSize="small" /></Button></MuiTooltip>
-                  <MuiTooltip title="Zoom Out"><Button aria-label="Zoom out" onClick={zoomOut}><ZoomOutIcon fontSize="small" /></Button></MuiTooltip>
-                  <MuiTooltip title="Reset Zoom"><Button aria-label="Reset zoom" onClick={resetZoom}><CenterFocusStrongIcon fontSize="small" /></Button></MuiTooltip>
+                  <MuiTooltip title="Zoom In">
+                    <Button aria-label="Zoom in" onClick={zoomIn}>
+                      <ZoomInIcon fontSize="small" />
+                    </Button>
+                  </MuiTooltip>
+                  <MuiTooltip title="Zoom Out">
+                    <Button aria-label="Zoom out" onClick={zoomOut}>
+                      <ZoomOutIcon fontSize="small" />
+                    </Button>
+                  </MuiTooltip>
+                  <MuiTooltip title="Reset Zoom">
+                    <Button aria-label="Reset zoom" onClick={resetZoom}>
+                      <CenterFocusStrongIcon fontSize="small" />
+                    </Button>
+                  </MuiTooltip>
                 </ButtonGroup>
                 <SaveVisualizationButton
                   elementId="visualization-content"
                   fileNamePrefix="multivariate_scatter"
-                  variableNames={[...selectedXVars, ...selectedYVars].filter(Boolean)}
+                  variableNames={[...selectedXVars, ...selectedYVars].filter(
+                    Boolean,
+                  )}
                 />
                 <MuiTooltip title="Download Plot as PNG">
                   <Button
@@ -4525,7 +4714,15 @@ const MultiVariateScatterPlotTab = ({
                     onClick={downloadChartAsPNG}
                     startIcon={<DownloadIcon />}
                     size="small"
-                    sx={{ textTransform: "none", fontWeight: 600, height: 34, borderRadius: 2, borderColor: "#C7D2FE", color: "#4F46E5", bgcolor: "#F5F7FF" }}
+                    sx={{
+                      textTransform: "none",
+                      fontWeight: 600,
+                      height: 34,
+                      borderRadius: 2,
+                      borderColor: "#C7D2FE",
+                      color: "#4F46E5",
+                      bgcolor: "#F5F7FF",
+                    }}
                   >
                     Download PNG
                   </Button>
@@ -4535,17 +4732,38 @@ const MultiVariateScatterPlotTab = ({
                   startIcon={<TuneIcon />}
                   onClick={openSettingsModal}
                   size="small"
-                  sx={{ textTransform: "none", fontWeight: 600, height: 34, borderRadius: 2, borderColor: "#E2E8F0", color: "#475569" }}
+                  sx={{
+                    textTransform: "none",
+                    fontWeight: 600,
+                    height: 34,
+                    borderRadius: 2,
+                    borderColor: "#E2E8F0",
+                    color: "#475569",
+                  }}
                 >
                   Chart Settings
                 </Button>
               </Box>
             </Box>
 
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 1.5, px: 1.25, py: 0.75, bgcolor: "#F8FAFC", border: "1px solid #E8EDF5", borderRadius: 2, color: "#64748B" }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 0.75,
+                mb: 1.5,
+                px: 1.25,
+                py: 0.75,
+                bgcolor: "#F8FAFC",
+                border: "1px solid #E8EDF5",
+                borderRadius: 2,
+                color: "#64748B",
+              }}
+            >
               <PanToolIcon sx={{ fontSize: 15, color: "#6366F1" }} />
               <Typography variant="caption" sx={{ lineHeight: 1.4 }}>
-                Scroll to zoom, drag to pan. Overlapping points are slightly offset for visibility.
+                Scroll to zoom, drag to pan. Overlapping points are slightly
+                offset for visibility.
               </Typography>
             </Box>
             {allPairs.length > 0 && renderLegendBlock()}
@@ -4587,8 +4805,8 @@ const MultiVariateScatterPlotTab = ({
                       <svg
                         ref={svgRef}
                         style={{
-                          width: "100%",
-                          height: "100%",
+                          width: chartWidth || "100%",
+                          height: chartHeight,
                           display: "block",
                           position: "absolute",
                           top: 0,
@@ -4597,14 +4815,12 @@ const MultiVariateScatterPlotTab = ({
                       ></svg>
                       <canvas
                         ref={canvasRef}
-                        width={containerRef.current?.offsetWidth || 700}
-                        height={chartHeight}
                         style={{
                           position: "absolute",
                           top: 0,
                           left: 0,
-                          width: "100%",
-                          height: "100%",
+                          width: chartWidth || "100%",
+                          height: chartHeight,
                           pointerEvents: "none",
                         }}
                       />
@@ -4679,21 +4895,27 @@ const MultiVariateScatterPlotTab = ({
                       <Box
                         sx={{
                           position: "absolute",
-                          top: 12,
-                          right: 20,
+                          top: { xs: 8, sm: 12 },
+                          right: { xs: 8, sm: 20 },
                           zIndex: 1000,
                           pointerEvents: "none",
                           display: "flex",
                           alignItems: "center",
-                          gap: 1.5,
+                          gap: { xs: 0.5, sm: 1.5 },
                           background: "rgba(255,255,255,0.97)",
-                          p: "8px 14px",
+                          p: { xs: "4px 7px", sm: "8px 14px" },
                           borderRadius: "8px",
                           border: "1px solid rgba(0,0,0,0.12)",
                           boxShadow: "0 3px 10px rgba(0,0,0,0.15)",
                         }}
                       >
-                        <Box sx={{ width: 36, height: 36 }}>
+                        <Box
+                          sx={{
+                            width: { xs: 24, sm: 36 },
+                            height: { xs: 24, sm: 36 },
+                            flexShrink: 0,
+                          }}
+                        >
                           <img
                             src={logo}
                             alt="Abhitech Logo"
@@ -4708,7 +4930,7 @@ const MultiVariateScatterPlotTab = ({
                         <Box>
                           <Box
                             sx={{
-                              fontSize: "11px",
+                              fontSize: { xs: "8px", sm: "11px" },
                               lineHeight: "1.4",
                               color: "#666",
                             }}
@@ -4717,7 +4939,7 @@ const MultiVariateScatterPlotTab = ({
                           </Box>
                           <Box
                             sx={{
-                              fontSize: "13px",
+                              fontSize: { xs: "10px", sm: "13px" },
                               fontWeight: "bold",
                               color: "#1976d2",
                               lineHeight: "1.4",
