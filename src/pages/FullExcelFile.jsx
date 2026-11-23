@@ -32,6 +32,12 @@ import {
 import FormulaBuilder from "../components/FormulaBuilder";
 import { ContactPageSharp } from "@mui/icons-material";
 import { clearIndexedDB } from "../utils/indexedDBUtils";
+import {
+  deleteRememberedWorkbooks,
+  listRememberedWorkbooks,
+  loadRememberedWorkbook,
+  saveRememberedWorkbook,
+} from "../utils/rememberedWorkbookStorage";
 
 const displayNumberFormatter = new Intl.NumberFormat("en-US", {
   useGrouping: false,
@@ -1046,6 +1052,9 @@ const FullExcelFile = () => {
   const initialState = getInitialState();
 
   const [fileName, setFileName] = useState(initialState.fileName || "");
+  const [currentSavedWorkbookId, setCurrentSavedWorkbookId] = useState(
+    initialState.rememberedWorkbookId || null,
+  );
   const [newColumnName, setNewColumnName] = useState("");
   const [sheetNames, setSheetNames] = useState(initialState.sheetNames || []);
   const [selectedSheet, setSelectedSheet] = useState(
@@ -1098,10 +1107,15 @@ const FullExcelFile = () => {
     [],
   );
   const makeSheetRangeConfig = useCallback(
-    (name, ranges) => ({
+    (name, ranges, selectionConfig = {}) => ({
       name,
       ranges:
         Array.isArray(ranges) && ranges.length ? ranges : [makeEmptyRange(0)],
+      selectionMode:
+        selectionConfig.selectionMode === "manual" ? "manual" : "dates",
+      selectedRowIndexes: Array.isArray(selectionConfig.selectedRowIndexes)
+        ? selectionConfig.selectedRowIndexes
+        : [],
     }),
     [makeEmptyRange],
   );
@@ -1115,6 +1129,7 @@ const FullExcelFile = () => {
           config?.name ||
             (idx === 0 ? "Pre" : idx === 1 ? "Post" : `Sheet ${idx + 1}`),
           config?.ranges,
+          config,
         ),
       );
     }
@@ -1171,6 +1186,13 @@ const FullExcelFile = () => {
   const [voiceFeedback, setVoiceFeedback] = useState("");
   const [assistantCollapsed, setAssistantCollapsed] = useState(true);
   const [recentFiles, setRecentFiles] = useState([]);
+  const [savedWorkbooks, setSavedWorkbooks] = useState([]);
+  const [selectedSavedWorkbookIds, setSelectedSavedWorkbookIds] = useState([]);
+  const [showSavedWorkbooksModal, setShowSavedWorkbooksModal] = useState(false);
+  const [savedWorkbooksLoading, setSavedWorkbooksLoading] = useState(false);
+  const [isRememberingWorkbook, setIsRememberingWorkbook] = useState(false);
+  const [savedWorkbooksError, setSavedWorkbooksError] = useState("");
+  const [savedWorkbooksMessage, setSavedWorkbooksMessage] = useState("");
   const [awaitingFileVoiceInput, setAwaitingFileVoiceInput] = useState(false);
   const [lastVoiceFileCommand, setLastVoiceFileCommand] = useState("");
   const [showFileSearchModal, setShowFileSearchModal] = useState(false);
@@ -1221,6 +1243,7 @@ const FullExcelFile = () => {
         newSheetName,
         copyFromSheet,
         headerRowIndex,
+        rememberedWorkbookId: currentSavedWorkbookId,
         timestamp: Date.now(),
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
@@ -1248,7 +1271,186 @@ const FullExcelFile = () => {
     newSheetName,
     copyFromSheet,
     headerRowIndex,
+    currentSavedWorkbookId,
   ]);
+
+  const refreshSavedWorkbooks = useCallback(async () => {
+    setSavedWorkbooksLoading(true);
+    setSavedWorkbooksError("");
+    try {
+      setSavedWorkbooks(await listRememberedWorkbooks());
+    } catch (storageError) {
+      console.error("Could not list locally remembered workbooks:", storageError);
+      setSavedWorkbooksError(
+        storageError?.message || "Could not read remembered workbooks.",
+      );
+    } finally {
+      setSavedWorkbooksLoading(false);
+    }
+  }, []);
+
+  const openSavedWorkbooksManager = async () => {
+    setShowSavedWorkbooksModal(true);
+    setSelectedSavedWorkbookIds([]);
+    setSavedWorkbooksMessage("");
+    await refreshSavedWorkbooks();
+  };
+
+  const rememberCurrentWorkbook = async () => {
+    if (!fileName || excelData.length === 0) {
+      setSavedWorkbooksError("Load a workbook before saving it.");
+      return;
+    }
+
+    setIsRememberingWorkbook(true);
+    setSavedWorkbooksError("");
+    setSavedWorkbooksMessage("");
+    sessionClearedRef.current = false;
+    const id =
+      currentSavedWorkbookId ||
+      `workbook:${fileName}:${Date.now()}`;
+    const savedAt = Date.now();
+    const payload = {
+      fileName,
+      sheetNames,
+      selectedSheet,
+      excelData,
+      cols,
+      clientName,
+      plantName,
+      productName,
+      selectedColumns,
+      xAxis,
+      yAxis,
+      preProduct,
+      postProduct,
+      rowRanges,
+      generatedSheetConfigs,
+      bifurcateSlices,
+      newSheetName,
+      copyFromSheet,
+      headerRowIndex,
+      rememberedWorkbookId: id,
+      timestamp: savedAt,
+    };
+    const rowCount = excelData.reduce(
+      (count, sheet) => count + (sheet.sheetData?.length || 0),
+      0,
+    );
+
+    try {
+      await saveRememberedWorkbook(
+        { id, payload },
+        { id, fileName, savedAt, sheetCount: sheetNames.length, rowCount },
+      );
+      setCurrentSavedWorkbookId(id);
+      setSavedWorkbooksMessage(`“${fileName}” is remembered on this device.`);
+      await refreshSavedWorkbooks();
+      saveSessionState();
+    } catch (storageError) {
+      console.error("Could not remember workbook:", storageError);
+      setSavedWorkbooksError(
+        storageError?.message || "Could not save this workbook locally.",
+      );
+    } finally {
+      setIsRememberingWorkbook(false);
+    }
+  };
+
+  const loadSavedWorkbook = async (id) => {
+    setSavedWorkbooksLoading(true);
+    setSavedWorkbooksError("");
+    try {
+      const savedWorkbook = await loadRememberedWorkbook(id);
+      const payload = savedWorkbook?.payload;
+      if (!payload || !Array.isArray(payload.excelData)) {
+        throw new Error("The saved workbook data is missing or invalid.");
+      }
+
+      const nextSheets = payload.excelData;
+      const nextSheetNames = Array.isArray(payload.sheetNames)
+        ? payload.sheetNames
+        : nextSheets.map((sheet) => sheet.sheetName);
+      setFileName(payload.fileName || "");
+      setSheetNames(nextSheetNames);
+      setExcelData(nextSheets);
+      setSelectedSheet(
+        nextSheetNames.includes(payload.selectedSheet)
+          ? payload.selectedSheet
+          : nextSheetNames[0] || "",
+      );
+      setCols(
+        Array.isArray(payload.cols)
+          ? payload.cols
+          : Object.keys(nextSheets[0]?.sheetData?.[0] || {}),
+      );
+      setClientName(payload.clientName || "");
+      setPlantName(payload.plantName || "");
+      setProductName(payload.productName || "");
+      setSelectedColumns(payload.selectedColumns || [""]);
+      setXAxis(payload.xAxis || "");
+      setYAxis(payload.yAxis || "");
+      setPreProduct(payload.preProduct || "");
+      setPostProduct(payload.postProduct || "");
+      setBifurcateSlices(payload.bifurcateSlices || []);
+      setNewSheetName(payload.newSheetName || "");
+      setCopyFromSheet(payload.copyFromSheet || "");
+      setHeaderRowIndex(payload.headerRowIndex ?? null);
+      setGeneratedSheetConfigs(
+        Array.isArray(payload.generatedSheetConfigs)
+          ? payload.generatedSheetConfigs.map((config, index) =>
+              makeSheetRangeConfig(
+                config?.name || `Sheet ${index + 1}`,
+                config?.ranges,
+                config,
+              ),
+            )
+          : [
+              makeSheetRangeConfig("Pre", [makeEmptyRange(0)]),
+              makeSheetRangeConfig("Post", [makeEmptyRange(0)]),
+            ],
+      );
+      setCurrentSavedWorkbookId(id);
+      sessionClearedRef.current = false;
+      setShowSavedWorkbooksModal(false);
+      setSavedWorkbooksMessage("");
+      setError(null);
+    } catch (storageError) {
+      console.error("Could not load remembered workbook:", storageError);
+      setSavedWorkbooksError(
+        storageError?.message || "Could not load the saved workbook.",
+      );
+    } finally {
+      setSavedWorkbooksLoading(false);
+    }
+  };
+
+  const deleteSelectedSavedWorkbooks = async () => {
+    if (!selectedSavedWorkbookIds.length) return;
+    setSavedWorkbooksLoading(true);
+    setSavedWorkbooksError("");
+    try {
+      const deletingCurrentWorkbook =
+        currentSavedWorkbookId &&
+        selectedSavedWorkbookIds.includes(currentSavedWorkbookId);
+      await deleteRememberedWorkbooks(selectedSavedWorkbookIds);
+      if (deletingCurrentWorkbook) {
+        sessionClearedRef.current = true;
+        localStorage.removeItem(SESSION_KEY);
+        setCurrentSavedWorkbookId(null);
+      }
+      setSelectedSavedWorkbookIds([]);
+      setSavedWorkbooksMessage("Selected saved workbook data was removed.");
+      await refreshSavedWorkbooks();
+    } catch (storageError) {
+      console.error("Could not delete remembered workbooks:", storageError);
+      setSavedWorkbooksError(
+        storageError?.message || "Could not delete selected saved workbooks.",
+      );
+    } finally {
+      setSavedWorkbooksLoading(false);
+    }
+  };
 
   const clearSessionState = useCallback(async () => {
     sessionClearedRef.current = true;
@@ -1264,6 +1466,7 @@ const FullExcelFile = () => {
     }
 
     setFileName("");
+    setCurrentSavedWorkbookId(null);
     setNewColumnName("");
     setSheetNames([]);
     setSelectedSheet("");
@@ -2064,7 +2267,9 @@ const FullExcelFile = () => {
 
         const firstSheet = formattedSheets[0];
 
+        sessionClearedRef.current = false;
         setFileName(file.name);
+        setCurrentSavedWorkbookId(null);
         setExcelData(formattedSheets);
         setSheetNames(workbook.SheetNames);
         setSelectedSheet(firstSheet.sheetName);
@@ -2137,26 +2342,46 @@ const FullExcelFile = () => {
     generatedSheetConfigs.forEach((sheetConfig, sheetIdx) => {
       const combinedRows = [];
       const allRanges = [];
+      const selectedRowIndexes = Array.from(
+        new Set(sheetConfig.selectedRowIndexes || []),
+      )
+        .filter(
+          (index) =>
+            Number.isInteger(index) && index >= 0 && index < sheetRows.length,
+        )
+        .sort((a, b) => a - b);
 
-      (sheetConfig.ranges || []).forEach((rr, rangeIdx) => {
-        if (!rr.startRange) return;
-
-        const parsedRange = parseRange(rr.startRange, rr.endRange);
-        const rangeRows = parsedRange
-          ? sheetRows.slice(parsedRange[0], parsedRange[1] + 1)
-          : [];
-
-        if (rangeRows.length > 0) {
-          combinedRows.push(...rangeRows);
+      if (sheetConfig.selectionMode === "manual") {
+        combinedRows.push(...selectedRowIndexes.map((index) => sheetRows[index]));
+        if (selectedRowIndexes.length > 0) {
           allRanges.push({
-            name: rr.name || `Range ${rangeIdx + 1}`,
-            start: parsedRange[0],
-            end: parsedRange[1],
-            startDisplay: rr.startDisplay || "",
-            endDisplay: rr.endDisplay || "",
+            name: "Selected rows",
+            start: selectedRowIndexes[0],
+            end: selectedRowIndexes[selectedRowIndexes.length - 1],
+            selectedRowIndexes,
           });
         }
-      });
+      } else {
+        (sheetConfig.ranges || []).forEach((rr, rangeIdx) => {
+          if (!rr.startRange) return;
+
+          const parsedRange = parseRange(rr.startRange, rr.endRange);
+          const rangeRows = parsedRange
+            ? sheetRows.slice(parsedRange[0], parsedRange[1] + 1)
+            : [];
+
+          if (rangeRows.length > 0) {
+            combinedRows.push(...rangeRows);
+            allRanges.push({
+              name: rr.name || `Range ${rangeIdx + 1}`,
+              start: parsedRange[0],
+              end: parsedRange[1],
+              startDisplay: rr.startDisplay || "",
+              endDisplay: rr.endDisplay || "",
+            });
+          }
+        });
+      }
 
       if (!combinedRows.length) return;
 
@@ -2333,6 +2558,17 @@ const FullExcelFile = () => {
     }
     const finalName = normalizeSheetName(trimmed);
     const slicesForSubmit = buildTempSlices();
+    if (
+      !slicesForSubmit.length &&
+      generatedSheetConfigs.some(
+        (config) => config.selectionMode === "manual",
+      )
+    ) {
+      setError(
+        "Select at least one preview row, or switch back to date-range selection.",
+      );
+      return;
+    }
     const sourceSlices = slicesForSubmit.length
       ? slicesForSubmit
       : bifurcateSlices;
@@ -2532,6 +2768,26 @@ const FullExcelFile = () => {
       }),
     );
   };
+  const toggleGeneratedSheetRowSelection = (sheetIdx, rowIndex) => {
+    setGeneratedSheetConfigs((prev) =>
+      prev.map((sheetConfig, i) => {
+        if (i !== sheetIdx) return sheetConfig;
+        const selectedRowIndexes = sheetConfig.selectedRowIndexes || [];
+        return {
+          ...sheetConfig,
+          selectedRowIndexes: selectedRowIndexes.includes(rowIndex)
+            ? selectedRowIndexes.filter((index) => index !== rowIndex)
+            : [...selectedRowIndexes, rowIndex],
+        };
+      }),
+    );
+  };
+  const clearGeneratedSheetRowSelection = (sheetIdx) =>
+    setGeneratedSheetConfigs((prev) =>
+      prev.map((sheetConfig, i) =>
+        i === sheetIdx ? { ...sheetConfig, selectedRowIndexes: [] } : sheetConfig,
+      ),
+    );
 
   const getNumeric = useCallback((row, col) => {
     const n = Number(row[col]);
@@ -2749,6 +3005,18 @@ const FullExcelFile = () => {
 
   const getRowHighlightStyle = useCallback(
     (rowIndex) => {
+      for (let sheetIdx = 0; sheetIdx < generatedSheetConfigs.length; sheetIdx++) {
+        if (generatedSheetConfigs[sheetIdx].selectionMode !== "manual") continue;
+        const selectedRowIndexes =
+          generatedSheetConfigs[sheetIdx].selectedRowIndexes || [];
+        if (!selectedRowIndexes.includes(rowIndex)) continue;
+        const color = RANGE_COLORS[sheetIdx % RANGE_COLORS.length];
+        return {
+          backgroundColor: color.single,
+          borderLeft: `4px solid ${color.border}`,
+        };
+      }
+
       const currentRowNum = rowIndex + 1;
 
       for (let i = 0; i < rowRanges.length; i++) {
@@ -2783,7 +3051,7 @@ const FullExcelFile = () => {
 
       return {};
     },
-    [rowRanges],
+    [rowRanges, generatedSheetConfigs],
   );
 
   const getPreviewRowDate = (rowIndex) => {
@@ -2867,6 +3135,11 @@ const FullExcelFile = () => {
   // };
   const handlePreviewRowClick = (rowIndex) => {
     if (!activeTarget) return;
+
+    if (activeTarget.mode === "rows") {
+      toggleGeneratedSheetRowSelection(activeTarget.sheetIdx, rowIndex);
+      return;
+    }
 
     // NEW: header row selection
     if (activeTarget.mode === "header") {
@@ -3116,6 +3389,141 @@ const FullExcelFile = () => {
   /* ─── RENDER ─── */
   return (
     <div className="xf-root">
+      {showSavedWorkbooksModal && (
+        <div
+          className="xf-modal-overlay"
+          onClick={() => setShowSavedWorkbooksModal(false)}
+        >
+          <div
+            className="xf-file-modal"
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              width: "min(680px, 100%)",
+              maxWidth: "680px",
+              maxHeight: "85vh",
+              display: "flex",
+              flexDirection: "column",
+            }}
+          >
+            <div className="xf-file-modal-header">
+              <h2>Remembered Workbooks</h2>
+              <p>
+                Files saved here stay on this device until removed. This is
+                separate from the temporary 24-hour session restore. Load a
+                workbook or select saved items to remove.
+              </p>
+            </div>
+            <div
+              style={{
+                padding: "12px 16px",
+                overflowY: "auto",
+                flex: 1,
+                minHeight: 0,
+              }}
+            >
+              {savedWorkbooksLoading && savedWorkbooks.length === 0 ? (
+                <p style={{ color: "var(--ink-60)", fontSize: "0.84rem" }}>
+                  Loading remembered workbooks…
+                </p>
+              ) : savedWorkbooks.length === 0 ? (
+                <p style={{ color: "var(--ink-60)", fontSize: "0.84rem" }}>
+                  No workbooks have been remembered yet.
+                </p>
+              ) : (
+                <div style={{ display: "grid", gap: "8px" }}>
+                  {savedWorkbooks.map((workbook) => (
+                    <div
+                      key={workbook.id}
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        gap: "10px",
+                        padding: "10px 12px",
+                        border: "1px solid var(--ink-20)",
+                        borderRadius: "10px",
+                        background: "#fff",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedSavedWorkbookIds.includes(workbook.id)}
+                        aria-label={`Select ${workbook.fileName} for removal`}
+                        onChange={() =>
+                          setSelectedSavedWorkbookIds((selectedIds) =>
+                            selectedIds.includes(workbook.id)
+                              ? selectedIds.filter((id) => id !== workbook.id)
+                              : [...selectedIds, workbook.id],
+                          )
+                        }
+                      />
+                      <div style={{ flex: 1, minWidth: "180px" }}>
+                        <strong
+                          style={{
+                            display: "block",
+                            fontSize: "0.84rem",
+                            overflowWrap: "anywhere",
+                          }}
+                        >
+                          {workbook.fileName}
+                        </strong>
+                        <span
+                          style={{
+                            color: "var(--ink-60)",
+                            fontSize: "0.72rem",
+                          }}
+                        >
+                          {workbook.sheetCount} sheets · {workbook.rowCount}{" "}
+                          rows · Saved{" "}
+                          {new Date(workbook.savedAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <button
+                        className="xf-btn xf-btn-ghost xf-btn-sm"
+                        disabled={savedWorkbooksLoading}
+                        onClick={() => loadSavedWorkbook(workbook.id)}
+                      >
+                        Load
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {(savedWorkbooksError || savedWorkbooksMessage) && (
+                <p
+                  role="status"
+                  style={{
+                    color: savedWorkbooksError ? "var(--red)" : "var(--green)",
+                    fontSize: "0.78rem",
+                    marginBottom: 0,
+                  }}
+                >
+                  {savedWorkbooksError || savedWorkbooksMessage}
+                </p>
+              )}
+            </div>
+            <div className="xf-file-modal-footer">
+              <button
+                className="xf-btn xf-btn-danger xf-btn-sm"
+                disabled={
+                  savedWorkbooksLoading ||
+                  selectedSavedWorkbookIds.length === 0
+                }
+                onClick={deleteSelectedSavedWorkbooks}
+              >
+                Remove selected
+              </button>
+              <button
+                className="xf-btn xf-btn-ghost xf-btn-sm"
+                onClick={() => setShowSavedWorkbooksModal(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* File search modal */}
       {showFileSearchModal && (
         <div
@@ -3339,6 +3747,54 @@ const FullExcelFile = () => {
                           )}
                         </div>
 
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            alignItems: "center",
+                            gap: "8px",
+                            marginBottom: "12px",
+                          }}
+                        >
+                          <button
+                            className={`xf-btn xf-btn-sm ${sheetConfig.selectionMode === "dates" ? "xf-btn-gold" : "xf-btn-ghost"}`}
+                            onClick={() => {
+                              setGeneratedSheetConfigs((prev) =>
+                                prev.map((config, index) =>
+                                  index === sheetIdx
+                                    ? { ...config, selectionMode: "dates" }
+                                    : config,
+                                ),
+                              );
+                              if (
+                                activeTarget?.mode === "rows" &&
+                                activeTarget.sheetIdx === sheetIdx
+                              ) {
+                                setActiveTarget(null);
+                              }
+                            }}
+                          >
+                            Select by date range
+                          </button>
+                          <button
+                            className={`xf-btn xf-btn-sm ${sheetConfig.selectionMode === "manual" ? "xf-btn-gold" : "xf-btn-ghost"}`}
+                            onClick={() => {
+                              setGeneratedSheetConfigs((prev) =>
+                                prev.map((config, index) =>
+                                  index === sheetIdx
+                                    ? { ...config, selectionMode: "manual" }
+                                    : config,
+                                ),
+                              );
+                              setActiveTarget({ mode: "rows", sheetIdx });
+                            }}
+                          >
+                            Select rows manually
+                          </button>
+                        </div>
+
+                        {sheetConfig.selectionMode === "dates" ? (
+                          <>
                         <div
                           style={{
                             display: "flex",
@@ -3631,6 +4087,57 @@ const FullExcelFile = () => {
                         >
                           + Range
                         </button>
+                          </>
+                        ) : (
+                          <div
+                            style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              alignItems: "center",
+                              gap: "8px",
+                              padding: "10px",
+                              background: "var(--blue-pale)",
+                              borderRadius: "8px",
+                            }}
+                          >
+                            <span
+                              style={{
+                                flex: 1,
+                                color: "var(--blue)",
+                                fontSize: "0.75rem",
+                              }}
+                            >
+                              {activeTarget?.mode === "rows" &&
+                              activeTarget.sheetIdx === sheetIdx
+                                ? "Tap rows in the preview to add or remove them."
+                                : "Manual row selection is active."}{" "}
+                              {(sheetConfig.selectedRowIndexes || []).length}{" "}
+                              selected; these rows will be used instead of the
+                              date ranges.
+                            </span>
+                            {(sheetConfig.selectedRowIndexes || []).length >
+                              0 && (
+                              <button
+                                className="xf-btn xf-btn-danger xf-btn-sm"
+                                onClick={() => {
+                                  clearGeneratedSheetRowSelection(sheetIdx);
+                                  setActiveTarget({ mode: "rows", sheetIdx });
+                                }}
+                              >
+                                Clear rows
+                              </button>
+                            )}
+                            {activeTarget?.mode === "rows" &&
+                              activeTarget.sheetIdx === sheetIdx && (
+                                <button
+                                  className="xf-btn xf-btn-ghost xf-btn-sm"
+                                  onClick={() => setActiveTarget(null)}
+                                >
+                                  Done
+                                </button>
+                              )}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -3689,7 +4196,13 @@ const FullExcelFile = () => {
                   <span>
                     Preview — {copyFromSheet || selectedSheet || "No sheet"}
                   </span>
-                  <span className="badge">CLICK ROW = SET RANGE</span>
+                  <span className="badge">
+                    {activeTarget?.mode === "rows"
+                      ? "CLICK ROW = TOGGLE SELECTION"
+                      : activeTarget?.mode === "header"
+                        ? "CLICK ROW = SET HEADER"
+                        : "SELECT ROW MODE IN CONFIG"}
+                  </span>
                 </div>
                 <div style={{ flex: 1, overflow: "hidden" }}>
                   {previewSheetWithPending.sheetData?.length > 0 ? (
@@ -3867,40 +4380,93 @@ const FullExcelFile = () => {
               Upload, configure, and prepare your Excel data for analysis.
             </p>
           </div>
-          {fileName && (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-end",
+              gap: "8px",
+              maxWidth: "100%",
+            }}
+          >
+            {fileName && (
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: "8px",
+                  padding: "8px 16px",
+                  background: "var(--paper-2)",
+                  borderRadius: "100px",
+                  border: "1.5px solid var(--ink-20)",
+                  maxWidth: "100%",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: "0.7rem",
+                    fontWeight: 700,
+                    letterSpacing: "0.08em",
+                    textTransform: "uppercase",
+                    color: "var(--ink-60)",
+                  }}
+                >
+                  Active file
+                </span>
+                <span
+                  style={{
+                    fontSize: "0.82rem",
+                    fontWeight: 600,
+                    color: "var(--ink)",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {fileName}
+                </span>
+              </div>
+            )}
             <div
               style={{
                 display: "flex",
-                alignItems: "center",
+                flexWrap: "wrap",
+                justifyContent: "flex-end",
                 gap: "8px",
-                padding: "8px 16px",
-                background: "var(--paper-2)",
-                borderRadius: "100px",
-                border: "1.5px solid var(--ink-20)",
               }}
             >
-              <span
-                style={{
-                  fontSize: "0.7rem",
-                  fontWeight: 700,
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                  color: "var(--ink-60)",
-                }}
+              {fileName && (
+                <button
+                  className="xf-btn xf-btn-ghost xf-btn-sm"
+                  disabled={isRememberingWorkbook}
+                  onClick={rememberCurrentWorkbook}
+                >
+                  {isRememberingWorkbook
+                    ? "Remembering…"
+                    : currentSavedWorkbookId
+                      ? "Update remembered file"
+                      : "Remember this file"}
+                </button>
+              )}
+              <button
+                className="xf-btn xf-btn-ghost xf-btn-sm"
+                onClick={openSavedWorkbooksManager}
               >
-                Active file
-              </span>
-              <span
-                style={{
-                  fontSize: "0.82rem",
-                  fontWeight: 600,
-                  color: "var(--ink)",
-                }}
-              >
-                {fileName}
-              </span>
+                Manage remembered files
+              </button>
             </div>
-          )}
+            {(savedWorkbooksError || savedWorkbooksMessage) && (
+              <span
+                role="status"
+                style={{
+                  color: savedWorkbooksError ? "var(--red)" : "var(--green)",
+                  fontSize: "0.72rem",
+                  textAlign: "right",
+                }}
+              >
+                {savedWorkbooksError || savedWorkbooksMessage}
+              </span>
+            )}
+          </div>
         </div>
 
         <div
@@ -4140,127 +4706,128 @@ const FullExcelFile = () => {
                   >
                     <div
                       style={{
-                        padding: "6px 12px",
-                        background: "var(--blue-pale)",
-                        borderBottom: "1px solid var(--ink-20)",
-                      }}
-                    >
-                      <span
-                        style={{
-                          display: "block",
-                          paddingBottom: "4px",
-                          color: "var(--blue)",
-                          fontSize: "0.72rem",
-                          fontWeight: 600,
+                          padding: "6px 12px",
+                          background: "var(--blue-pale)",
+                          borderBottom: "1px solid var(--ink-20)",
                         }}
                       >
-                        Swipe or scroll to see all columns
-                      </span>
-                      <div
-                        ref={mainTableTopScrollbarRef}
-                        className="xf-horizontal-scroll"
-                        onScroll={() =>
-                          syncMainTableHorizontalScroll(mainTableTopScrollbarRef)
-                        }
-                        role="region"
-                        aria-label="Scroll selected sheet columns horizontally"
-                        tabIndex={0}
-                        style={{ height: "18px" }}
-                      >
-                        <div
+                        <span
                           style={{
-                            width: `${Math.max(mainTableScrollWidth, 1)}px`,
-                            height: "1px",
+                            display: "block",
+                            paddingBottom: "4px",
+                            color: "var(--blue)",
+                            fontSize: "0.72rem",
+                            fontWeight: 600,
                           }}
-                        />
+                        >
+                          Swipe or scroll to see all columns
+                        </span>
+                        <div
+                          ref={mainTableTopScrollbarRef}
+                          className="xf-horizontal-scroll"
+                          onScroll={() =>
+                            syncMainTableHorizontalScroll(mainTableTopScrollbarRef)
+                          }
+                          role="region"
+                          aria-label="Scroll selected sheet columns horizontally"
+                          tabIndex={0}
+                          style={{ height: "18px" }}
+                        >
+                          <div
+                            style={{
+                              width: `${Math.max(mainTableScrollWidth, 1)}px`,
+                              height: "1px",
+                            }}
+                          />
+                        </div>
                       </div>
-                    </div>
-                    <div
-                      ref={mainTableScrollRef}
-                      className="xf-horizontal-scroll xf-main-table-scroll"
-                      onScroll={() =>
-                        syncMainTableHorizontalScroll(mainTableScrollRef)
-                      }
-                      style={{
-                        overflowY: "auto",
-                        maxHeight: "450px",
-                        width: "100%",
-                      }}
-                    >
-                      <table
-                        ref={mainTableRef}
-                        className="xf-main-table"
+                      <div
+                        ref={mainTableScrollRef}
+                        className="xf-horizontal-scroll xf-main-table-scroll"
+                        onScroll={() =>
+                          syncMainTableHorizontalScroll(mainTableScrollRef)
+                        }
                         style={{
-                          "--xf-mobile-min-width": `${Object.keys(displayedSelectedSheetData[0]).length * 180}px`,
+                          overflowY: "auto",
+                          maxHeight: "450px",
+                          width: "100%",
                         }}
                       >
-                        <thead>
-                          <tr>
-                            {Object.keys(displayedSelectedSheetData[0]).map(
-                              (key) => (
-                                <th
-                                  key={key}
-                                  style={{
-                                    position: "sticky",
-                                    top: 0,
-                                    zIndex: 2,
-                                    padding: "10px 14px",
-                                    textAlign: "left",
-                                    fontFamily: "'Syne', sans-serif",
-                                    fontWeight: 600,
-                                    fontSize: "0.74rem",
-                                    letterSpacing: "0.04em",
-                                    textTransform: "uppercase",
-                                    whiteSpace: "nowrap",
-                                    background: "var(--ink)",
-                                    color: isColumnSelected(key)
-                                      ? "#86efac"
-                                      : "var(--gold-light)",
-                                    minWidth: "120px",
-                                  }}
-                                >
-                                  {key}
-                                </th>
-                              ),
-                            )}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {displayedSelectedSheetData.map((row, i) => (
-                            <tr
-                              key={i}
-                              style={{
-                                background:
-                                  i % 2 === 0 ? "#fff" : "var(--paper)",
-                              }}
-                            >
+                        <table
+                          ref={mainTableRef}
+                          className="xf-main-table"
+                          style={{
+                            "--xf-mobile-min-width": `${Object.keys(displayedSelectedSheetData[0]).length * 180}px`,
+                          }}
+                        >
+                          <thead>
+                            <tr>
                               {Object.keys(displayedSelectedSheetData[0]).map(
-                                (k, j) => (
-                                  <td
-                                    key={j}
+                                (key) => (
+                                  <th
+                                    key={key}
                                     style={{
-                                      padding: "9px 14px",
-                                      borderBottom: "1px solid var(--paper-2)",
-                                      color: isColumnSelected(k)
-                                        ? "var(--green)"
-                                        : "var(--ink)",
-                                      background: isColumnSelected(k)
-                                        ? "#f0fdf4"
-                                        : "transparent",
+                                      position: "sticky",
+                                      top: 0,
+                                      zIndex: 2,
+                                      padding: "10px 14px",
+                                      textAlign: "left",
+                                      fontFamily: "'Syne', sans-serif",
+                                      fontWeight: 600,
+                                      fontSize: "0.74rem",
+                                      letterSpacing: "0.04em",
+                                      textTransform: "uppercase",
                                       whiteSpace: "nowrap",
+                                      background: "var(--ink)",
+                                      color: isColumnSelected(key)
+                                        ? "#86efac"
+                                        : "var(--gold-light)",
                                       minWidth: "120px",
                                     }}
                                   >
-                                    {renderCellValue(row[k])}
-                                  </td>
+                                    {key}
+                                  </th>
                                 ),
                               )}
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody>
+                            {displayedSelectedSheetData.map((row, i) => (
+                              <tr
+                                key={i}
+                                style={{
+                                  background:
+                                    i % 2 === 0 ? "#fff" : "var(--paper)",
+                                }}
+                              >
+                                  {Object.keys(
+                                    displayedSelectedSheetData[0],
+                                  ).map((k, j) => (
+                                    <td
+                                      key={j}
+                                      style={{
+                                        padding: "9px 14px",
+                                        borderBottom:
+                                          "1px solid var(--paper-2)",
+                                        color: isColumnSelected(k)
+                                          ? "var(--green)"
+                                          : "var(--ink)",
+                                        background: isColumnSelected(k)
+                                          ? "#f0fdf4"
+                                          : "transparent",
+                                        whiteSpace: "nowrap",
+                                        minWidth: "120px",
+                                      }}
+                                    >
+                                      {renderCellValue(row[k])}
+                                    </td>
+                                  ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
-                  </div>
                 ) : (
                   <div className="xf-empty">
                     No data available for this sheet.
