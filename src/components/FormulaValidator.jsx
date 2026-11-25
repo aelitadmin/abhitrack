@@ -998,10 +998,10 @@ const getValidationConfig = (
             '#F1F5F9',
 
         iconColor:
-            '#64748B',
+            '#475569',
 
         titleColor:
-            '#475569',
+            '#334155',
 
         textColor:
             '#94A3B8',
@@ -1013,7 +1013,7 @@ const getValidationConfig = (
             '#F8FAFC',
 
         badgeColor:
-            '#64748B',
+            '#475569',
 
         badgeBorder:
             '#E2E8F0',

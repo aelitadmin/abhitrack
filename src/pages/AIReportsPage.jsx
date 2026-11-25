@@ -442,7 +442,7 @@ export default function AIReportsPage() {
         .air-page {
           --air-navy: #172b4d;
           --air-navy-dark: #10213d;
-          --air-blue: #2563eb;
+          --air-blue: #1D4ED8;
           --air-blue-dark: #1d4ed8;
           --air-blue-soft: #eff6ff;
           --air-text: #172033;
@@ -460,7 +460,7 @@ export default function AIReportsPage() {
           width: 100%;
           min-height: 100vh;
           background:
-            radial-gradient(circle at 5% 0%, rgba(37, 99, 235, 0.05), transparent 24rem),
+            radial-gradient(circle at 5% 0%, rgba(29, 78, 216, 0.05), transparent 24rem),
             var(--air-bg);
           color: var(--air-text);
           font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -647,7 +647,7 @@ export default function AIReportsPage() {
         .air-input:focus,
         .air-textarea:focus {
           border-color: var(--air-blue);
-          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.09);
+          box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.09);
         }
 
         .air-input-help {
@@ -741,7 +741,7 @@ export default function AIReportsPage() {
           border-radius: 12px;
           background: #ffffff;
           color: var(--air-blue);
-          box-shadow: 0 3px 8px rgba(37, 99, 235, 0.07);
+          box-shadow: 0 3px 8px rgba(29, 78, 216, 0.07);
         }
 
         .air-upload-title {

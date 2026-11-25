@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AbhiStat User Manual - Complete Guide v2.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            background: #fff;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 60px;
+            padding-bottom: 30px;
+            border-bottom: 3px solid #4c56c9;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            color: #0d0d12;
+            margin-bottom: 10px;
+        }
+
+        .header .subtitle {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .header .version {
+            font-size: 0.9em;
+            color: #4c56c9;
+            font-weight: 600;
+        }
+
+        .toc {
+            background: #f5f4f0;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 50px;
+            border-left: 4px solid #4c56c9;
+        }
+
+        .toc h2 {
+            color: #0d0d12;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .toc ul {
+            list-style: none;
+        }
+
+        .toc li {
+            margin-bottom: 10px;
+        }
+
+        .toc a {
+            color: #4c56c9;
+            text-decoration: none;
+            display: block;
+            padding: 5px 0;
+        }
+
+        .toc a:hover {
+            text-decoration: underline;
+        }
+
+        .toc .level-2 {
+            margin-left: 20px;
+            font-size: 0.95em;
+        }
+
+        .toc .level-3 {
+            margin-left: 40px;
+            font-size: 0.9em;
+        }
+
+        h1 {
+            font-size: 2em;
+            color: #0d0d12;
+            margin: 50px 0 20px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        h2 {
+            font-size: 1.5em;
+            color: #4c56c9;
+            margin: 40px 0 15px 0;
+        }
+
+        h3 {
+            font-size: 1.3em;
+            color: #0d0d12;
+            margin: 30px 0 10px 0;
+        }
+
+        h4 {
+            font-size: 1.1em;
+            color: #333;
+            margin: 20px 0 8px 0;
+        }
+
+        p {
+            margin-bottom: 15px;
+        }
+
+        ul, ol {
+            margin: 15px 0 15px 30px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        code {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        pre {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #4c56c9;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+
+        .new-feature {
+            background: #e8f4e8;
+            border-left: 4px solid #16a34a;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .new-feature::before {
+            content: "NEW";
+            font-weight: bold;
+            color: #16a34a;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .enhanced-feature {
+            background: #e8f0ff;
+            border-left: 4px solid #1D4ED8;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .enhanced-feature::before {
+            content: "ENHANCED";
+            font-weight: bold;
+            color: #1D4ED8;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .info-box {
+            background: #f0f7ff;
+            border: 1px solid #b3d7ff;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .step {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 3px solid #4c56c9;
+            border-radius: 5px;
+        }
+
+        .step-number {
+            display: inline-block;
+            background: #4c56c9;
+            color: white;
+            width: 25px;
+            height: 25px;
+            text-align: center;
+            line-height: 25px;
+            border-radius: 50%;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        .appendix {
+            background: #f5f4f0;
+            padding: 30px;
+            margin: 40px 0;
+            border-radius: 10px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 60px;
+            padding-top: 30px;
+            border-top: 2px solid #e0e0e0;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        @media print {
+            body {
+                padding: 0;
+            }
+            .toc {
+                page-break-after: always;
+            }
+            h1 {
+                page-break-before: always;
+            }
+        }
+
+        .print-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4c56c9;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+
+        .print-button:hover {
+            background: #3d45a8;
+        }
+
+        @media print {
+            .print-button {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="print-button" onclick="window.print()">📄 Print to PDF</button>
+
+    <div class="header">
+        <h1>AbhiStat User Manual</h1>
+        <p class="subtitle">Complete Guide</p>
+        <p class="version">Version 2.0 - Updated with New Workflow: Single File Analysis, Voice Assistant, and Enhanced Visualizations</p>
+    </div>
+
+    <div class="toc">
+        <h2>Table of Contents</h2>
+        <ul>
+            <li><a href="#1-getting-started">1. Getting Started</a>
+                <ul class="level-2">
+                    <li><a href="#11-authentication--account-creation">1.1 Authentication & Account Creation</a></li>
+                    <li><a href="#12-platform-overview">1.2 Platform Overview</a></li>
+                    <li><a href="#13-navigation-guide">1.3 Navigation Guide</a></li>
+                </ul>
+            </li>
+            <li><a href="#2-full-excel-file-analysis">2. Full Excel File Analysis</a>
+                <ul class="level-2">
+                    <li><a href="#21-file-upload-process">2.1 File Upload Process</a></li>
+                    <li><a href="#22-sheet-selection">2.2 Sheet Selection</a></li>
+                    <li><a href="#23-date-range-selection-prepost-product">2.3 Date Range Selection (Pre/Post Product)</a></li>
+                    <li><a href="#24-column-selection">2.4 Column Selection</a></li>
+                    <li><a href="#25-adding-new-sheets">2.5 Adding New Sheets</a></li>
+                    <li><a href="#26-formula-builder">2.6 Formula Builder</a></li>
+                    <li><a href="#27-recent-files-management-new">2.7 Recent Files Management (NEW)</a></li>
+                    <li><a href="#28-voice-enabled-operations-new">2.8 Voice-Enabled Operations (NEW)</a></li>
+                    <li><a href="#29-continue-to-analysis">2.9 Continue to Analysis</a></li>
+                </ul>
+            </li>
+            <li><a href="#3-voice-assistant-new">3. Voice Assistant (NEW)</a>
+                <ul class="level-2">
+                    <li><a href="#31-overview">3.1 Overview</a></li>
+                    <li><a href="#32-voice-commands">3.2 Voice Commands</a></li>
+                    <li><a href="#33-chat-interface">3.3 Chat Interface</a></li>
+                    <li><a href="#34-intent-recognition">3.4 Intent Recognition</a></li>
+                </ul>
+            </li>
+            <li><a href="#4-data-visualization">4. Data Visualization</a>
+                <ul class="level-2">
+                    <li><a href="#41-distribution-curves">4.1 Distribution Curves</a></li>
+                    <li><a href="#42-multi-variate-scatter-plots">4.2 Multi-Variate Scatter Plots</a></li>
+                    <li><a href="#43-bootstrapping">4.3 Bootstrapping</a></li>
+                    <li><a href="#44-correlation-analysis-new">4.4 Correlation Analysis (NEW)</a></li>
+                    <li><a href="#45-industrial-trend-view-new">4.5 Industrial Trend View (NEW)</a></li>
+                </ul>
+            </li>
+            <li><a href="#5-ai-reports-new">5. AI Reports (NEW)</a>
+                <ul class="level-2">
+                    <li><a href="#51-overview">5.1 Overview</a></li>
+                    <li><a href="#52-report-generation">5.2 Report Generation</a></li>
+                    <li><a href="#53-input-modes">5.3 Input Modes</a></li>
+                    <li><a href="#54-understanding-results">5.4 Understanding Results</a></li>
+                </ul>
+            </li>
+            <li><a href="#6-troubleshooting--best-practices">6. Troubleshooting & Best Practices</a>
+                <ul class="level-2">
+                    <li><a href="#61-common-issues">6.1 Common Issues</a></li>
+                    <li><a href="#62-performance-optimization">6.2 Performance Optimization</a></li>
+                    <li><a href="#63-data-preparation-guidelines">6.3 Data Preparation Guidelines</a></li>
+                </ul>
+            </li>
+            <li><a href="#7-technical-reference">7. Technical Reference</a>
+                <ul class="level-2">
+                    <li><a href="#71-system-architecture">7.1 System Architecture</a></li>
+                    <li><a href="#72-api-documentation">7.2 API Documentation</a></li>
+                    <li><a href="#73-session-management">7.3 Session Management</a></li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+
+    <h1 id="1-getting-started">1. Getting Started</h1>
+
+    <h2 id="11-authentication--account-creation">1.1 Authentication & Account Creation</h2>
+    <p>AbhiStat supports two types of users with different authentication methods:</p>
+
+    <h3>Internal Abhitech Users</h3>
+    <ul>
+        <li>Employees of Abhitech Energycon Limited</li>
+        <li>Use company email credentials</li>
+        <li>Direct access through internal authentication system</li>
+        <li>Access via the main login page</li>
+    </ul>
+
+    <h3>External Users</h3>
+    <ul>
+        <li>Clients, partners, and external collaborators</li>
+        <li>Require account registration</li>
+        <li>Support for Google OAuth login</li>
+        <li>Access via external user login page</li>
+    </ul>
+
+    <h3>Abhitech Employee Login Process</h3>
+    <div class="step">
+        <span class="step-number">1</span> <strong>Access the Login Page</strong> - Navigate to the AbhiStat application. URL: https://abhistat.com/login
+    </div>
+    <div class="step">
+        <span class="step-number">2</span> <strong>Enter Your Credentials</strong> - Email: Your @abhitechenergycon.com email address, Password: Your company account password
+    </div>
+    <div class="step">
+        <span class="step-number">3</span> <strong>Click "Log In As Abhitech Employee"</strong> - The blue gradient button authenticates you through the internal system
+    </div>
+    <div class="step">
+        <span class="step-number">4</span> <strong>Successful Login</strong> - Automatically redirected to the Full Excel File analysis page
+    </div>
+
+    <h3>External User Registration Process</h3>
+    <div class="step">
+        <span class="step-number">1</span> <strong>Access External User Registration</strong> - From the main login page, click "Login as external user"
+    </div>
+    <div class="step">
+        <span class="step-number">2</span> <strong>Navigate to Sign Up</strong> - Click "Sign Up" to create a new account
+    </div>
+    <div class="step">
+        <span class="step-number">3</span> <strong>Complete Registration Form</strong> - Name, Email, Phone Number, Password, Confirm Password
+    </div>
+    <div class="step">
+        <span class="step-number">4</span> <strong>Submit Registration</strong> - Click "Sign Up" to create your account
+    </div>
+
+    <h2 id="12-platform-overview">1.2 Platform Overview</h2>
+    <p>AbhiStat follows a streamlined two-step process for statistical analysis:</p>
+
+    <h3>Step 1: Full Excel File Analysis</h3>
+    <ul>
+        <li><strong>Upload a single Excel file</strong> containing all your data sheets</li>
+        <li><strong>Select the base sheet</strong> for analysis</li>
+        <li><strong>Define date ranges</strong> for pre-product and post-product periods</li>
+        <li><strong>Select columns</strong> to include in analysis</li>
+        <li><strong>Create calculated columns</strong> using the formula builder</li>
+        <li><strong>Add new sheets</strong> with derived data</li>
+        <li><strong>Voice-enabled operations</strong> for hands-free control</li>
+        <li><strong>Recent files tracking</strong> for quick access</li>
+    </ul>
+
+    <h3>Step 2: Data Visualization</h3>
+    <ul>
+        <li><strong>Distribution curves</strong> for data distribution analysis</li>
+        <li><strong>Multi-Variate Scatter Plots</strong> for relationship analysis</li>
+        <li><strong>Bootstrapping</strong> for robust statistical estimates</li>
+        <li><strong>Correlation Analysis</strong> for variable relationships</li>
+        <li><strong>Industrial Trend View</strong> for time-series analysis</li>
+        <li><strong>Voice commands</strong> for tab switching and column selection</li>
+    </ul>
+
+    <h2 id="13-navigation-guide">1.3 Navigation Guide</h2>
+    <h3>Main Navigation</h3>
+    <ul>
+        <li><strong>Navbar:</strong> Located at the top of every page</li>
+        <li><strong>Quick Links:</strong> Access Full Excel File and Visualize Data</li>
+        <li><strong>User Manual:</strong> Available via the /manual route</li>
+    </ul>
+
+    <h3>Voice Navigation</h3>
+    <ul>
+        <li>Use voice commands to switch between visualization tabs</li>
+        <li>Navigate using the voice assistant panel on the right side</li>
+        <li>Voice-enabled file selection and formula building</li>
+    </ul>
+
+    <h1 id="2-full-excel-file-analysis">2. Full Excel File Analysis</h1>
+
+    <h2 id="21-file-upload-process">2.1 File Upload Process</h2>
+    <p>AbhiStat now uses a streamlined approach with a single Excel file:</p>
+
+    <h3>Supported File Formats</h3>
+    <h4>Excel Files (.xlsx, .xls)</h4>
+    <ul>
+        <li>Best for: Structured data with multiple sheets</li>
+        <li>Support for multiple worksheets</li>
+        <li>Preserves data types and formatting</li>
+        <li>Interactive sheet selection</li>
+        <li><strong>Required format</strong> for the new workflow</li>
+    </ul>
+
+    <h3>Upload Steps</h3>
+    <div class="step">
+        <span class="step-number">1</span> <strong>Navigate to Full Excel File</strong> - From the AbhiStat dashboard, click on "Start Analysis" or navigate to /full-excel-file route
+    </div>
+    <div class="step">
+        <span class="step-number">2</span> <strong>Upload Excel File</strong> - Click on the upload area labeled "Upload Excel File" or drag and drop your Excel file
+    </div>
+    <div class="step">
+        <span class="step-number">3</span> <strong>File Processing</strong> - AbhiStat automatically processes the file, detects all available worksheets, parses data structure and columns
+    </div>
+
+    <h2 id="22-sheet-selection">2.2 Sheet Selection</h2>
+    <p>After uploading, select the sheet to analyze:</p>
+
+    <h3>Sheet Selection Interface</h3>
+    <ol>
+        <li><strong>Automatic Detection:</strong> AbhiStat detects all available worksheets</li>
+        <li><strong>Select Base Sheet:</strong> Click on the sheet you want to analyze</li>
+        <li><strong>Sheet Data Preview:</strong> View the first few rows of data, check column names and data types</li>
+    </ol>
+
+    <h2 id="23-date-range-selection-prepost-product">2.3 Date Range Selection (Pre/Post Product)</h2>
+    <p>Define the time periods for comparison:</p>
+
+    <h3>Understanding Pre/Post Product</h3>
+    <ul>
+        <li><strong>Pre-Product Period:</strong> Data before the product/intervention was applied</li>
+        <li><strong>Post-Product Period:</strong> Data after the product/intervention was applied</li>
+        <li>These ranges allow you to measure the impact of changes</li>
+    </ul>
+
+    <h3>Setting Date Ranges</h3>
+    <ol>
+        <li><strong>Open Row Range Selection:</strong> Click "Add Sheet" or "Configure Ranges"</li>
+        <li><strong>Set Pre-Product Range:</strong> Enter the start row and end row for pre-product period</li>
+        <li><strong>Set Post-Product Range:</strong> Enter the start row and end row for post-product period</li>
+        <li><strong>Visual Feedback:</strong> Rows are highlighted in different colors (green for pre-product, blue for post-product)</li>
+    </ol>
+
+    <h2 id="24-column-selection">2.4 Column Selection</h2>
+    <p>Choose which columns to include in your analysis:</p>
+
+    <h3>Column Selection Process</h3>
+    <ol>
+        <li><strong>View Available Columns:</strong> All columns from the selected sheet are displayed</li>
+        <li><strong>Select Key Columns:</strong> Choose columns that represent your key metrics</li>
+        <li><strong>Set X and Y Axes:</strong> X-axis for time or independent variable, Y-axis for dependent variable or measurement</li>
+    </ol>
+
+    <h2 id="25-adding-new-sheets">2.5 Adding New Sheets</h2>
+    <p>Create derived sheets with custom calculations:</p>
+
+    <h3>Add New Sheet Process</h3>
+    <ol>
+        <li><strong>Click "Add Sheet":</strong> Opens the add sheet modal</li>
+        <li><strong>Name the New Sheet:</strong> Enter a descriptive name</li>
+        <li><strong>Copy from Existing Sheet:</strong> Select a source sheet to copy data from</li>
+        <li><strong>Select Columns to Include:</strong> Choose which columns to copy to the new sheet</li>
+        <li><strong>Define Row Ranges:</strong> Specify which rows to include</li>
+    </ol>
+
+    <h2 id="26-formula-builder">2.6 Formula Builder</h2>
+    <p>Create calculated columns using Excel-like formulas:</p>
+
+    <h3>Formula Builder Interface</h3>
+    <ul>
+        <li><strong>Formula Input Field:</strong> Enter your formula using Excel-like syntax</li>
+        <li><strong>Column Reference:</strong> Select columns from dropdown or type column names</li>
+        <li><strong>Operator Buttons:</strong> Quick access to mathematical operators</li>
+        <li><strong>Function Library:</strong> Built-in mathematical and statistical functions</li>
+        <li><strong>Preview Panel:</strong> See calculated results in real-time</li>
+        <li><strong>Voice Support:</strong> Build formulas using voice commands</li>
+    </ul>
+
+    <h3>Available Functions & Operators</h3>
+    <h4>Basic Operators</h4>
+    <ul>
+        <li><code>+</code> Addition</li>
+        <li><code>-</code> Subtraction</li>
+        <li><code>*</code> Multiplication</li>
+        <li><code>/</code> Division</li>
+        <li><code>%</code> Modulo</li>
+        <li><code>^</code> Power</li>
+    </ul>
+
+    <h4>Mathematical Functions</h4>
+    <ul>
+        <li><code>ABS(x)</code> - Absolute value</li>
+        <li><code>SQRT(x)</code> - Square root</li>
+        <li><code>LOG(x)</code> - Natural logarithm</li>
+        <li><code>EXP(x)</code> - Exponential function</li>
+        <li><code>POWER(x, y)</code> - Power function (equivalent to x^y)</li>
+    </ul>
+
+    <h4>Column References</h4>
+    <p>Use column names in square brackets:</p>
+    <ul>
+        <li><code>[Column A]</code> - Reference Column A</li>
+        <li><code>[Temperature]</code> - Reference Temperature column</li>
+        <li><code>[Sales] * 1.1</code> - Multiply Sales by 1.1</li>
+    </ul>
+
+    <h3>Formula Examples</h3>
+    <pre><code>Simple Calculation:
+[Total] * 0.1
+
+Complex Formula:
+SQRT([Variance]^2 + [Error]^2)
+
+Conditional Logic:
+([Value] > 100) * 1.2 + ([Value] <= 100) * 1.0</code></pre>
+
+    <h3>Voice Commands for Formula Building</h3>
+    <ul>
+        <li>"Open formula builder" - Opens the formula builder</li>
+        <li>"Add formula column" - Starts creating a new calculated column</li>
+        <li>"Set column name to [name]" - Names the new column</li>
+        <li>"Add [column name]" - Adds a column to the formula</li>
+        <li>"Plus" / "Minus" / "Multiply" / "Divide" - Adds operators</li>
+        <li>"Clear formula" - Clears the current formula</li>
+        <li>"Submit column" - Saves the calculated column</li>
+    </ul>
+
+    <h2 id="27-recent-files-management-new">2.7 Recent Files Management (NEW)</h2>
+    <div class="new-feature">
+        <p>AbhiStat tracks your recently uploaded files for quick access:</p>
+        <h3>Features</h3>
+        <ul>
+            <li><strong>Automatic Tracking:</strong> Files are automatically saved to localStorage</li>
+            <li><strong>Quick Access:</strong> Recently used files appear in a searchable list</li>
+            <li><strong>Persistent Storage:</strong> Files remain available across browser sessions</li>
+            <li><strong>Voice Search:</strong> Use voice commands to search and select recent files</li>
+        </ul>
+        <h3>Accessing Recent Files</h3>
+        <ol>
+            <li><strong>Via Voice Command:</strong> Say "open recent files" or "show my files"</li>
+            <li><strong>Via File Search Modal:</strong> Click the file search icon in the voice assistant panel</li>
+        </ol>
+    </div>
+
+    <h2 id="28-voice-enabled-operations-new">2.8 Voice-Enabled Operations (NEW)</h2>
+    <div class="new-feature">
+        <p>The voice assistant can help you with all operations in Full Excel File:</p>
+        <h3>Voice Commands for File Operations</h3>
+        <ul>
+            <li>"Upload a file" - Opens the file picker</li>
+            <li>"Open my spreadsheet" - Triggers file selection</li>
+            <li>"Load excel" - Opens Excel file picker</li>
+            <li>"Show recent files" - Displays recent files modal</li>
+            <li>"Select [filename]" - Selects a specific recent file</li>
+        </ul>
+        <h3>Voice Commands for Sheet Operations</h3>
+        <ul>
+            <li>"Select base sheet" - Selects the base sheet for analysis</li>
+            <li>"Name new sheet as [name]" - Names a new sheet</li>
+            <li>"Create new sheet" - Opens the add sheet modal</li>
+        </ul>
+        <h3>Voice Commands for Formula Building</h3>
+        <ul>
+            <li>"Open formula builder" - Opens the calculated columns builder</li>
+            <li>"Add formula column" - Starts creating a new calculated column</li>
+            <li>"Set column name to [name]" - Names the new column</li>
+            <li>"Add [column name]" - Adds a column to the formula</li>
+            <li>"Plus" / "Minus" / "Multiply" / "Divide" - Adds operators</li>
+            <li>"Clear formula" - Clears the current formula</li>
+            <li>"Submit column" - Saves the calculated column</li>
+        </ul>
+        <h3>Voice Commands for Navigation</h3>
+        <ul>
+            <li>"Go to results" - Navigates to the visualization page</li>
+            <li>"Continue to analysis" - Proceeds to the next step</li>
+        </ul>
+    </div>
+
+    <h2 id="29-continue-to-analysis">2.9 Continue to Analysis</h2>
+    <p>Once you've configured your analysis:</p>
+    <ol>
+        <li><strong>Review Your Configuration:</strong> Verify sheet selection, check date ranges, confirm column selections, review calculated columns</li>
+        <li><strong>Click "Continue to Analysis":</strong> This button appears at the bottom of the page, navigates to the Visualize Data page, passes all configuration to the visualization step</li>
+    </ol>
+
+    <h1 id="3-voice-assistant-new">3. Voice Assistant (NEW)</h1>
+
+    <h2 id="31-overview">3.1 Overview</h2>
+    <div class="new-feature">
+        <p>The AbhiStat Voice Assistant is an AI-powered helper that enables hands-free interaction with the platform:</p>
+        <h3>Key Features</h3>
+        <ul>
+            <li><strong>Voice Commands:</strong> Control the platform using natural language</li>
+            <li><strong>Chat Interface:</strong> Type questions and receive intelligent responses</li>
+            <li><strong>Intent Recognition:</strong> Understands user intentions and suggests actions</li>
+            <li><strong>File Management:</strong> Voice-based file selection and recent files access</li>
+            <li><strong>Formula Building:</strong> Create formulas using voice commands</li>
+            <li><strong>Tab Navigation:</strong> Switch between visualization tabs by voice</li>
+            <li><strong>API Integration:</strong> Connects to backend for advanced intent prediction</li>
+        </ul>
+    </div>
+
+    <h2 id="32-voice-commands">3.2 Voice Commands</h2>
+    <h3>General Commands</h3>
+    <ul>
+        <li>"Upload a file" - Opens file picker</li>
+        <li>"Open my spreadsheet" - Triggers file selection</li>
+        <li>"Select base sheet" - Selects the base sheet for analysis</li>
+        <li>"Name new sheet as [name]" - Prompts to name a new sheet</li>
+        <li>"Open formula builder" - Opens the calculated columns builder</li>
+        <li>"Go to results" - Navigates to results page</li>
+        <li>"Continue to analysis" - Proceeds to visualization</li>
+    </ul>
+
+    <h3>Formula Building Commands</h3>
+    <ul>
+        <li>"Add formula column" - Starts creating a new calculated column</li>
+        <li>"Set column name to [name]" - Names the new column</li>
+        <li>"Add [column name]" - Adds a column to the formula</li>
+        <li>"Plus" - Adds addition operator</li>
+        <li>"Minus" - Adds subtraction operator</li>
+        <li>"Multiply" - Adds multiplication operator</li>
+        <li>"Divide" - Adds division operator</li>
+        <li>"Clear formula" - Clears the current formula</li>
+        <li>"Submit column" - Saves the calculated column</li>
+    </ul>
+
+    <h3>Visualization Tab Commands</h3>
+    <ul>
+        <li>"Switch to distribution" - Switches to Distribution Curve tab</li>
+        <li>"Switch to scatter" - Switches to Multi-Variate Scatter Plot tab</li>
+        <li>"Switch to multi" - Switches to Multi-Variate Scatter Plot tab</li>
+        <li>"Switch to bootstrapping" - Switches to Bootstrapping tab</li>
+        <li>"Switch to correlation" - Switches to Correlation Analysis tab</li>
+    </ul>
+
+    <h3>Column Selection Commands</h3>
+    <ul>
+        <li>"Set distribution column to [column name]" - Sets the column for distribution analysis</li>
+        <li>Example: "Set distribution column to Temperature"</li>
+    </ul>
+
+    <h2 id="33-chat-interface">3.3 Chat Interface</h2>
+    <p>The voice assistant also supports text-based interaction:</p>
+    <ol>
+        <li><strong>Open Assistant Panel:</strong> Click the assistant icon on the right side of the screen</li>
+        <li><strong>Type Your Command:</strong> Enter natural language commands in the text input</li>
+        <li><strong>View Responses:</strong> The assistant displays detected intents and suggested actions</li>
+    </ol>
+
+    <h2 id="34-intent-recognition">3.4 Intent Recognition</h2>
+    <p>The assistant uses both local inference and API-based intent prediction:</p>
+    <h3>Local Intent Inference</h3>
+    <ul>
+        <li>File upload intents</li>
+        <li>Sheet selection intents</li>
+        <li>Formula building intents</li>
+        <li>Operator commands (plus, minus, multiply, divide)</li>
+        <li>Navigation commands</li>
+    </ul>
+
+    <h3>API-Based Intent Prediction</h3>
+    <ul>
+        <li>Endpoint: <code>https://abhistatchatbot.onrender.com/predict-intent</code></li>
+        <li>Returns detected intents with confidence scores</li>
+        <li>Provides contextual responses</li>
+    </ul>
+
+    <h1 id="4-data-visualization">4. Data Visualization</h1>
+
+    <h2 id="41-distribution-curves">4.1 Distribution Curves</h2>
+    <p>Visualize the distribution of your data:</p>
+    <ul>
+        <li><strong>Histogram:</strong> Shows frequency distribution</li>
+        <li><strong>Density Curve:</strong> Smooth probability density</li>
+        <li><strong>Comparison:</strong> Compare pre/post product distributions</li>
+        <li><strong>Statistics:</strong> Mean, median, standard deviation</li>
+        <li><strong>Voice Control:</strong> "Set distribution column to [column name]"</li>
+    </ul>
+
+    <h2 id="42-multi-variate-scatter-plots">4.2 Multi-Variate Scatter Plots</h2>
+    <p>Analyze relationships between multiple variables:</p>
+    <ul>
+        <li><strong>Multiple Variables:</strong> Plot multiple variables simultaneously</li>
+        <li><strong>Color Coding:</strong> Differentiate data points by category</li>
+        <li><strong>Interactive Tooltips:</strong> Hover for detailed information</li>
+        <li><strong>Trend Lines:</strong> Visualize relationships</li>
+        <li><strong>Voice Control:</strong> "Switch to scatter" or "Switch to multi"</li>
+    </ul>
+
+    <h2 id="43-bootstrapping">4.3 Bootstrapping</h2>
+    <p>Statistical resampling for robust estimates:</p>
+    <ul>
+        <li><strong>Resampling:</strong> Generate multiple bootstrap samples</li>
+        <li><strong>Confidence Intervals:</strong> Calculate robust confidence intervals</li>
+        <li><strong>Distribution Visualization:</strong> See bootstrap distribution</li>
+        <li><strong>Percentile Method:</strong> Standard bootstrap approach</li>
+    </ul>
+
+    <h2 id="44-correlation-analysis-new">4.4 Correlation Analysis (NEW)</h2>
+    <div class="new-feature">
+        <p>Analyze correlations between variables:</p>
+        <h3>Features</h3>
+        <ul>
+            <li><strong>Correlation Matrix:</strong> View all pairwise correlations</li>
+            <li><strong>Heatmap Visualization:</strong> Color-coded correlation strengths</li>
+            <li><strong>Significance Testing:</strong> P-values for correlations</li>
+            <li><strong>Filtering:</strong> Focus on strong correlations</li>
+            <li><strong>Voice Control:</strong> "Switch to correlation"</li>
+        </ul>
+        <h3>Understanding Correlation Matrix</h3>
+        <ul>
+            <li><strong>Values range from -1 to 1</strong></li>
+            <li><strong>1:</strong> Perfect positive correlation</li>
+            <li><strong>-1:</strong> Perfect negative correlation</li>
+            <li><strong>0:</strong> No correlation</li>
+            <li><strong>Color intensity indicates strength</strong></li>
+        </ul>
+    </div>
+
+    <h2 id="45-industrial-trend-view-new">4.5 Industrial Trend View (NEW)</h2>
+    <div class="new-feature">
+        <p>Visualize industrial data trends over time:</p>
+        <h3>Features</h3>
+        <ul>
+            <li><strong>Time Series Plot:</strong> View data over time</li>
+            <li><strong>Trend Lines:</strong> Identify long-term trends</li>
+            <li><strong>Anomaly Detection:</strong> Highlight unusual patterns</li>
+            <li><strong>Multiple Series:</strong> Compare different metrics</li>
+            <li><strong>Industrial Context:</strong> Optimized for industrial data</li>
+        </ul>
+    </div>
+
+    <h1 id="5-ai-reports-new">5. AI Reports (NEW)</h1>
+
+    <h2 id="51-overview">5.1 Overview</h2>
+    <div class="new-feature">
+        <p>The AI Reports page generates machine learning-powered reports automatically:</p>
+        <h3>Capabilities</h3>
+        <ul>
+            <li><strong>Automatic Model Training:</strong> Trains ML models on your data</li>
+            <li><strong>Task Detection:</strong> Automatically identifies classification or regression tasks</li>
+            <li><strong>Report Generation:</strong> Creates narrative reports</li>
+            <li><strong>Predictions:</strong> Generates predictions for new data</li>
+            <li><strong>Metrics:</strong> Displays model performance metrics</li>
+        </ul>
+    </div>
+
+    <h2 id="52-report-generation">5.2 Report Generation</h2>
+    <ol>
+        <li><strong>Provide Data:</strong> Upload a file (CSV or JSON), paste data directly, or provide JSON data</li>
+        <li><strong>Run Analysis:</strong> Click "Run report" - the system trains a model, generates predictions, and creates a report</li>
+        <li><strong>View Results:</strong> Read the narrative report, review model metrics, examine predictions table</li>
+    </ol>
+
+    <h2 id="53-input-modes">5.3 Input Modes</h2>
+    <h3>JSON Mode</h3>
+    <pre><code>[
+  {"age": 30, "income": 50000, "response": 1},
+  {"age": 45, "income": 75000, "response": 0}
+]</code></pre>
+
+    <h3>CSV Mode</h3>
+    <pre><code>age,income,response
+30,50000,1
+45,75000,0</code></pre>
+
+    <h3>File Mode</h3>
+    <p>Upload a .csv or .json file directly</p>
+
+    <h2 id="54-understanding-results">5.4 Understanding Results</h2>
+    <h3>Report Section</h3>
+    <ul>
+        <li><strong>Narrative Description:</strong> Human-readable analysis</li>
+        <li><strong>Key Findings:</strong> Important insights from the data</li>
+        <li><strong>Recommendations:</strong> Suggested actions</li>
+    </ul>
+
+    <h3>Metrics Section</h3>
+    <ul>
+        <li><strong>Target Column:</strong> The variable being predicted</li>
+        <li><strong>Task Type:</strong> Classification or regression</li>
+        <li><strong>ROC-AUC:</strong> Model performance (for classification)</li>
+        <li><strong>R²:</strong> Model fit (for regression)</li>
+    </ul>
+
+    <h3>Predictions Table</h3>
+    <ul>
+        <li><strong>Row Number:</strong> Index of prediction</li>
+        <li><strong>Predicted Class:</strong> For classification (positive/negative)</li>
+        <li><strong>Probability:</strong> Confidence score (for classification)</li>
+        <li><strong>Predicted Value:</strong> For regression tasks</li>
+        <li><strong>Confidence Bar:</strong> Visual confidence indicator</li>
+    </ul>
+
+    <h1 id="6-troubleshooting--best-practices">6. Troubleshooting & Best Practices</h1>
+
+    <h2 id="61-common-issues">6.1 Common Issues</h2>
+    <h3>File Upload Issues</h3>
+    <p><strong>Problem:</strong> File upload fails</p>
+    <p><strong>Solutions:</strong></p>
+    <ul>
+        <li>Check file format (Excel .xlsx or .xls only)</li>
+        <li>Verify file size is within limits</li>
+        <li>Ensure stable internet connection</li>
+        <li>Try clearing browser cache</li>
+    </ul>
+
+    <h3>Voice Assistant Issues</h3>
+    <p><strong>Problem:</strong> Voice commands not recognized</p>
+    <p><strong>Solutions:</strong></p>
+    <ul>
+        <li>Ensure microphone permission is granted</li>
+        <li>Check browser compatibility (Chrome recommended)</li>
+        <li>Speak clearly and at moderate pace</li>
+        <li>Use text input as alternative</li>
+    </ul>
+
+    <h2 id="62-performance-optimization">6.2 Performance Optimization</h2>
+    <h3>Large Datasets</h3>
+    <ul>
+        <li>Use efficient Excel file structure</li>
+        <li>Reduce unnecessary columns before upload</li>
+        <li>Clear browser cache regularly</li>
+        <li>Use desktop browser for better performance</li>
+    </ul>
+
+    <h2 id="63-data-preparation-guidelines">6.3 Data Preparation Guidelines</h2>
+    <h3>File Structure</h3>
+    <ul>
+        <li>Use clear column headers</li>
+        <li>Avoid merged cells in Excel</li>
+        <li>Ensure consistent data types</li>
+        <li>Remove unnecessary formatting</li>
+        <li>Place data in the first few rows</li>
+    </ul>
+
+    <h1 id="7-technical-reference">7. Technical Reference</h1>
+
+    <h2 id="71-system-architecture">7.1 System Architecture</h2>
+    <h3>Frontend</h3>
+    <ul>
+        <li><strong>Framework:</strong> React</li>
+        <li><strong>Styling:</strong> Material-UI + Custom CSS</li>
+        <li><strong>Charts:</strong> Recharts, D3.js</li>
+        <li><strong>Voice:</strong> Web Speech API</li>
+    </ul>
+
+    <h3>Backend</h3>
+    <ul>
+        <li><strong>API:</strong> RESTful endpoints</li>
+        <li><strong>File Processing:</strong> Python (pandas, openpyxl)</li>
+        <li><strong>ML Models:</strong> scikit-learn</li>
+        <li><strong>Intent Recognition:</strong> Custom API</li>
+    </ul>
+
+    <h2 id="72-api-documentation">7.2 API Documentation</h2>
+    <h3>File Upload Endpoint</h3>
+    <pre><code>POST /api/upload
+Content-Type: multipart/form-data</code></pre>
+
+    <h3>Intent Prediction Endpoint</h3>
+    <pre><code>POST https://abhistatchatbot.onrender.com/predict-intent
+Content-Type: application/json
+Body: { "text": "user command" }</code></pre>
+
+    <h3>Report Generation Endpoint</h3>
+    <pre><code>POST /generate-report
+Content-Type: application/json
+Body: { "data": [...] }</code></pre>
+
+    <h2 id="73-session-management">7.3 Session Management</h2>
+    <h3>File Storage</h3>
+    <ul>
+        <li>Files are stored temporarily on server</li>
+        <li>Session-based file management</li>
+        <li>Automatic cleanup after expiration</li>
+        <li>Recent files stored in browser localStorage</li>
+    </ul>
+
+    <div class="appendix">
+        <h2>Appendix A: Voice Command Reference</h2>
+        <h3>File Management Commands</h3>
+        <ul>
+            <li>"Upload a file"</li>
+            <li>"Open my spreadsheet"</li>
+            <li>"Load excel"</li>
+            <li>"Show recent files"</li>
+            <li>"Select [filename]"</li>
+        </ul>
+
+        <h3>Sheet Operations Commands</h3>
+        <ul>
+            <li>"Select base sheet"</li>
+            <li>"Name new sheet as [name]"</li>
+            <li>"Create new sheet"</li>
+        </ul>
+
+        <h3>Formula Building Commands</h3>
+        <ul>
+            <li>"Open formula builder"</li>
+            <li>"Add formula column"</li>
+            <li>"Set column name to [name]"</li>
+            <li>"Add [column name]"</li>
+            <li>"Plus" / "Minus" / "Multiply" / "Divide"</li>
+            <li>"Clear formula"</li>
+            <li>"Submit column"</li>
+        </ul>
+
+        <h3>Navigation Commands</h3>
+        <ul>
+            <li>"Switch to distribution"</li>
+            <li>"Switch to scatter"</li>
+            <li>"Switch to multi"</li>
+            <li>"Switch to bootstrapping"</li>
+            <li>"Switch to correlation"</li>
+            <li>"Go to results"</li>
+            <li>"Continue to analysis"</li>
+        </ul>
+
+        <h3>Analysis Commands</h3>
+        <ul>
+            <li>"Set distribution column to [column name]"</li>
+        </ul>
+
+        <h2>Appendix B: Keyboard Shortcuts</h2>
+        <ul>
+            <li><code>Ctrl + S</code> - Save current work</li>
+            <li><code>Ctrl + Z</code> - Undo last action</li>
+            <li><code>Ctrl + F</code> - Search documentation</li>
+            <li><code>Esc</code> - Close modal dialogs</li>
+            <li><code>Tab</code> - Navigate between fields</li>
+        </ul>
+
+        <h2>Appendix C: Formula Reference</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Function</th>
+                    <th>Description</th>
+                    <th>Example</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>ABS(x)</code></td>
+                    <td>Absolute value</td>
+                    <td><code>ABS([Error])</code></td>
+                </tr>
+                <tr>
+                    <td><code>SQRT(x)</code></td>
+                    <td>Square root</td>
+                    <td><code>SQRT([Variance])</code></td>
+                </tr>
+                <tr>
+                    <td><code>LOG(x)</code></td>
+                    <td>Natural logarithm</td>
+                    <td><code>LOG([Concentration])</code></td>
+                </tr>
+                <tr>
+                    <td><code>EXP(x)</code></td>
+                    <td>Exponential function</td>
+                    <td><code>EXP([Log Value])</code></td>
+                </tr>
+                <tr>
+                    <td><code>x^y</code></td>
+                    <td>Power function</td>
+                    <td><code>[Base]^2</code></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="footer">
+        <p><strong>AbhiStat User Manual v2.0</strong></p>
+        <p>© Abhitech Energycon Limited</p>
+        <p>Last Updated: November 2026</p>
+    </div>
+</body>
+</html>

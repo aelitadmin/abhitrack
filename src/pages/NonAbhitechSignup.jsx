@@ -56,10 +56,10 @@ const GOOGLE_CLIENT_ID = config.GoogleClientId;
 ========================================================= */
 
 const COLORS = {
-  navy: "#0B1F33",
+  navy: "#090D16",
   navyLight: "#12314D",
 
-  blue: "#2563EB",
+  blue: "#1D4ED8",
   blueDark: "#1D4ED8",
   blueLight: "#60A5FA",
 
@@ -180,7 +180,7 @@ const Signup = () => {
       return {
         score: 65,
         label: "Good",
-        color: "#2563EB",
+        color: "#1D4ED8",
       };
     }
 
@@ -695,7 +695,7 @@ const Signup = () => {
 
                 radial-gradient(
                   circle at 10% 90%,
-                  rgba(37,99,235,0.16),
+                  rgba(29, 78, 216,0.16),
                   transparent 25rem
                 ),
 
@@ -1776,7 +1776,7 @@ const Signup = () => {
                     fontWeight: 750,
 
                     boxShadow:
-                      "0 8px 20px rgba(11,31,51,0.16)",
+                      "0 8px 20px rgba(9, 13, 22,0.16)",
 
                     "&:hover": {
                       bgcolor: COLORS.navyLight,
@@ -1785,7 +1785,7 @@ const Signup = () => {
                         "translateY(-1px)",
 
                       boxShadow:
-                        "0 12px 25px rgba(11,31,51,0.20)",
+                        "0 12px 25px rgba(9, 13, 22,0.20)",
                     },
 
                     "&.Mui-disabled": {

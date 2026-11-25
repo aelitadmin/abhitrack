@@ -42,7 +42,7 @@ const StatCard = ({
     label,
     value,
     helper,
-    color = '#2563EB'
+    color = '#1D4ED8'
 }) => {
     return (
         <Paper
@@ -705,7 +705,7 @@ function CalculatedColumnsBuilder() {
             <Box
                 sx={{
                     minHeight: '100vh',
-                    bgcolor: '#F6F8FB',
+                    bgcolor: '#F8FAFC',
                     position: 'relative',
 
                     '&::before': {
@@ -714,7 +714,7 @@ function CalculatedColumnsBuilder() {
                         inset: 0,
                         height: 300,
                         background:
-                            'linear-gradient(180deg, rgba(37,99,235,0.045) 0%, rgba(246,248,251,0) 100%)',
+                            'linear-gradient(180deg, rgba(29, 78, 216,0.045) 0%, rgba(248, 250, 252,0) 100%)',
                         pointerEvents: 'none'
                     }
                 }}
@@ -785,11 +785,11 @@ function CalculatedColumnsBuilder() {
                                                 '7px',
                                             bgcolor:
                                                 alpha(
-                                                    '#2563EB',
+                                                    '#1D4ED8',
                                                     0.08
                                                 ),
                                             color:
-                                                '#2563EB',
+                                                '#1D4ED8',
                                             fontWeight:
                                                 750,
                                             fontSize:
@@ -800,7 +800,7 @@ function CalculatedColumnsBuilder() {
                                             '& .MuiChip-icon':
                                                 {
                                                     color:
-                                                        '#2563EB'
+                                                        '#1D4ED8'
                                                 }
                                         }}
                                     />
@@ -875,13 +875,13 @@ function CalculatedColumnsBuilder() {
                                     bgcolor: '#FFFFFF',
                                     borderColor:
                                         '#E2E8F0',
-                                    color: '#475569',
+                                    color: '#334155',
                                     fontWeight: 600,
 
                                     '& .MuiChip-icon': {
                                         color: sessionId
                                             ? '#16A34A'
-                                            : '#64748B'
+                                            : '#475569'
                                     }
                                 }}
                             />
@@ -915,7 +915,7 @@ function CalculatedColumnsBuilder() {
                                     availableColumns.length
                                 }
                                 helper="Dataset columns"
-                                color="#2563EB"
+                                color="#1D4ED8"
                                 icon={
                                     <DataObjectRoundedIcon
                                         fontSize="small"
@@ -1012,7 +1012,7 @@ function CalculatedColumnsBuilder() {
                                 '& .MuiAlert-icon':
                                     {
                                         color:
-                                            '#2563EB'
+                                            '#1D4ED8'
                                     }
                             }}
                         >
@@ -1046,7 +1046,7 @@ function CalculatedColumnsBuilder() {
                                         'block',
                                     mt: 0.3,
                                     color:
-                                        '#475569'
+                                        '#334155'
                                 }}
                             >
                                 {
@@ -1236,11 +1236,11 @@ function CalculatedColumnsBuilder() {
                                                         'center',
                                                     bgcolor:
                                                         alpha(
-                                                            '#2563EB',
+                                                            '#1D4ED8',
                                                             0.08
                                                         ),
                                                     color:
-                                                        '#2563EB'
+                                                        '#1D4ED8'
                                                 }}
                                             >
                                                 <DataObjectRoundedIcon
@@ -1254,7 +1254,7 @@ function CalculatedColumnsBuilder() {
                                                         fontWeight:
                                                             700,
                                                         color:
-                                                            '#1E293B',
+                                                            '#0F172A',
                                                         fontSize:
                                                             '0.92rem'
                                                     }}
@@ -1289,15 +1289,15 @@ function CalculatedColumnsBuilder() {
                                                     calculatedColumns.length >
                                                     0
                                                         ? alpha(
-                                                              '#2563EB',
+                                                              '#1D4ED8',
                                                               0.09
                                                           )
                                                         : '#F1F5F9',
                                                 color:
                                                     calculatedColumns.length >
                                                     0
-                                                        ? '#2563EB'
-                                                        : '#64748B',
+                                                        ? '#1D4ED8'
+                                                        : '#475569',
                                                 fontWeight:
                                                     700
                                             }}
@@ -1430,7 +1430,7 @@ function CalculatedColumnsBuilder() {
                                                         fontWeight:
                                                             700,
                                                         color:
-                                                            '#1E293B',
+                                                            '#0F172A',
                                                         fontSize:
                                                             '0.92rem'
                                                     }}
@@ -1459,7 +1459,7 @@ function CalculatedColumnsBuilder() {
                                                 borderColor:
                                                     '#E2E8F0',
                                                 color:
-                                                    '#64748B',
+                                                    '#475569',
                                                 bgcolor:
                                                     '#FFFFFF',
                                                 fontSize:

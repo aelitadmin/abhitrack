@@ -1,699 +1,1360 @@
-import React from 'react';
+// import React from 'react';
+
+// import {
+//     Box,
+//     Container,
+//     Typography,
+//     IconButton,
+//     Tooltip,
+//     Divider,
+//     Link,
+// } from '@mui/material';
+
+// import {
+//     LinkedIn,
+//     PhoneRounded,
+//     MailRounded,
+//     LocationOnRounded,
+//     OpenInNewRounded,
+// } from '@mui/icons-material';
+
+// /* ============================================================================
+//    FOOTER
+// ============================================================================ */
+
+// const Footer = () => {
+//     const currentYear = new Date().getFullYear();
+
+//     /* ==========================================================================
+//        CONTACT DETAILS
+//     ========================================================================== */
+
+//     const contactItems = [
+//         {
+//             icon: <PhoneRounded />,
+//             label: 'Phone',
+//             value: '+91-(22) 28479999 / +91-(22) 28570616',
+//             href: 'tel:+912228479999',
+//         },
+//         {
+//             icon: <MailRounded />,
+//             label: 'Email',
+//             value: 'abhitech@abhitechenergycon.com',
+//             href: 'mailto:abhitech@abhitechenergycon.com',
+//         },
+//     ];
+
+//     /* ==========================================================================
+//        RENDER
+//     ========================================================================== */
+
+//     return (
+//         <Box
+//             component="footer"
+//             sx={{
+//                 position: 'relative',
+
+//                 overflow: 'hidden',
+
+//                 mt: {
+//                     xs: 6,
+//                     md: 8,
+//                 },
+
+//                 bgcolor: '#090D16',
+
+//                 color: '#FFFFFF',
+
+//                 borderTop:
+//                     '1px solid rgba(148, 163, 184, 0.12)',
+//             }}
+//         >
+//             {/* ================================================================
+//                 SUBTLE BACKGROUND DECORATION
+//             ================================================================= */}
+
+//             <Box
+//                 sx={{
+//                     position: 'absolute',
+
+//                     width: 420,
+//                     height: 420,
+
+//                     borderRadius: '50%',
+
+//                     right: -180,
+//                     top: -250,
+
+//                     background:
+//                         'radial-gradient(circle, rgba(29, 78, 216, 0.13) 0%, rgba(29, 78, 216, 0) 70%)',
+
+//                     pointerEvents: 'none',
+//                 }}
+//             />
+
+//             <Box
+//                 sx={{
+//                     position: 'absolute',
+
+//                     width: 300,
+//                     height: 300,
+
+//                     borderRadius: '50%',
+
+//                     left: -180,
+//                     bottom: -180,
+
+//                     background:
+//                         'radial-gradient(circle, rgba(14, 165, 233, 0.07) 0%, rgba(14, 165, 233, 0) 70%)',
+
+//                     pointerEvents: 'none',
+//                 }}
+//             />
+
+//             {/* ================================================================
+//                 MAIN FOOTER
+//             ================================================================= */}
+
+//             <Container
+//                 maxWidth="lg"
+//                 sx={{
+//                     position: 'relative',
+
+//                     pt: {
+//                         xs: 5,
+//                         md: 6,
+//                     },
+
+//                     pb: {
+//                         xs: 4,
+//                         md: 4.5,
+//                     },
+//                 }}
+//             >
+//                 <Box
+//                     sx={{
+//                         display: 'grid',
+
+//                         gridTemplateColumns: {
+//                             xs: '1fr',
+//                             md: 'minmax(0, 1.3fr) minmax(260px, 0.7fr)',
+//                         },
+
+//                         gap: {
+//                             xs: 5,
+//                             md: 8,
+//                         },
+
+//                         alignItems: 'start',
+//                     }}
+//                 >
+//                     {/* ========================================================
+//                         BRAND SECTION
+//                     ======================================================== */}
+
+//                     <Box>
+//                         {/* LOGO */}
+
+//                         <Box
+//                             sx={{
+//                                 display: 'inline-flex',
+
+//                                 alignItems: 'center',
+
+//                                 mb: 2.5,
+//                             }}
+//                         >
+//                             <Box
+//                                 component="img"
+//                                 src="/abhitech-logo.png"
+//                                 alt="Abhitech Energycon"
+//                                 sx={{
+//                                     display: 'block',
+
+//                                     maxWidth: {
+//                                         xs: 170,
+//                                         sm: 190,
+//                                     },
+
+//                                     height: 'auto',
+
+//                                     maxHeight: 48,
+
+//                                     objectFit: 'contain',
+//                                 }}
+//                             />
+//                         </Box>
+
+//                         {/* PRODUCT NAME */}
+
+//                         <Typography
+//                             variant="h5"
+//                             sx={{
+//                                 maxWidth: 580,
+
+//                                 color: '#F8FAFC',
+
+//                                 fontWeight: 800,
+
+//                                 fontSize: {
+//                                     xs: '1.25rem',
+//                                     sm: '1.4rem',
+//                                 },
+
+//                                 lineHeight: 1.3,
+
+//                                 letterSpacing: '-0.025em',
+//                             }}
+//                         >
+//                             Abhitech Statistical Analysis Tool
+//                         </Typography>
+
+//                         {/* DESCRIPTION */}
+
+//                         <Typography
+//                             variant="body2"
+//                             sx={{
+//                                 mt: 1.25,
+
+//                                 maxWidth: 560,
+
+//                                 color: '#94A3B8',
+
+//                                 fontSize: {
+//                                     xs: '0.8rem',
+//                                     sm: '0.84rem',
+//                                 },
+
+//                                 lineHeight: 1.75,
+//                             }}
+//                         >
+//                             Measure, compare, and validate the impact of
+//                             Abhitech&apos;s solutions on your operations through
+//                             structured statistical analysis and data
+//                             visualization.
+//                         </Typography>
+
+//                         {/* PRODUCT TAG */}
+
+//                         <Box
+//                             sx={{
+//                                 mt: 2.5,
+
+//                                 display: 'flex',
+
+//                                 alignItems: 'center',
+
+//                                 gap: 0.8,
+
+//                                 flexWrap: 'wrap',
+//                             }}
+//                         >
+//                             <FooterBadge>
+//                                 Statistical Analysis
+//                             </FooterBadge>
+
+//                             <FooterBadge>
+//                                 Data Visualization
+//                             </FooterBadge>
+
+//                             <FooterBadge>
+//                                 Industrial Analytics
+//                             </FooterBadge>
+//                         </Box>
+//                     </Box>
+
+//                     {/* ========================================================
+//                         CONTACT SECTION
+//                     ======================================================== */}
+
+//                     <Box>
+//                         <Typography
+//                             variant="overline"
+//                             sx={{
+//                                 display: 'block',
+
+//                                 mb: 1.75,
+
+//                                 color: '#475569',
+
+//                                 fontSize: '0.65rem',
+
+//                                 fontWeight: 800,
+
+//                                 letterSpacing: '0.11em',
+//                             }}
+//                         >
+//                             CONTACT
+//                         </Typography>
+
+//                         <Box
+//                             sx={{
+//                                 display: 'flex',
+
+//                                 flexDirection: 'column',
+
+//                                 gap: 1,
+//                             }}
+//                         >
+//                             {contactItems.map((item) => (
+//                                 <ContactItem
+//                                     key={item.label}
+//                                     {...item}
+//                                 />
+//                             ))}
+//                         </Box>
+
+//                         {/* ====================================================
+//                             SOCIAL
+//                         ==================================================== */}
+
+//                         <Box
+//                             sx={{
+//                                 mt: 3,
+//                             }}
+//                         >
+//                             <Typography
+//                                 variant="overline"
+//                                 sx={{
+//                                     display: 'block',
+
+//                                     mb: 1.25,
+
+//                                     color: '#475569',
+
+//                                     fontSize: '0.65rem',
+
+//                                     fontWeight: 800,
+
+//                                     letterSpacing: '0.11em',
+//                                 }}
+//                             >
+//                                 CONNECT
+//                             </Typography>
+
+//                             <Box
+//                                 sx={{
+//                                     display: 'flex',
+
+//                                     alignItems: 'center',
+
+//                                     gap: 1,
+//                                 }}
+//                             >
+//                                 <Tooltip
+//                                     title="Abhitech on LinkedIn"
+//                                     arrow
+//                                 >
+//                                     <IconButton
+//                                         component="a"
+//                                         href="https://www.linkedin.com/company/abhitech-energycon-limited/"
+//                                         target="_blank"
+//                                         rel="noopener noreferrer"
+//                                         aria-label="Visit Abhitech Energycon on LinkedIn"
+//                                         sx={{
+//                                             width: 38,
+//                                             height: 38,
+
+//                                             borderRadius: 1.75,
+
+//                                             color: '#CBD5E1',
+
+//                                             bgcolor:
+//                                                 'rgba(255,255,255,0.045)',
+
+//                                             border:
+//                                                 '1px solid rgba(255,255,255,0.08)',
+
+//                                             transition:
+//                                                 'all 160ms ease',
+
+//                                             '&:hover': {
+//                                                 color: '#FFFFFF',
+
+//                                                 bgcolor: '#1D4ED8',
+
+//                                                 borderColor: '#1D4ED8',
+
+//                                                 transform:
+//                                                     'translateY(-2px)',
+//                                             },
+//                                         }}
+//                                     >
+//                                         <LinkedIn
+//                                             sx={{
+//                                                 fontSize: 19,
+//                                             }}
+//                                         />
+//                                     </IconButton>
+//                                 </Tooltip>
+
+//                                 <Link
+//                                     href="https://www.linkedin.com/company/abhitech-energycon-limited/"
+//                                     target="_blank"
+//                                     rel="noopener noreferrer"
+//                                     underline="none"
+//                                     sx={{
+//                                         display: 'flex',
+
+//                                         alignItems: 'center',
+
+//                                         gap: 0.5,
+
+//                                         color: '#94A3B8',
+
+//                                         fontSize: '0.75rem',
+
+//                                         fontWeight: 650,
+
+//                                         transition:
+//                                             'color 150ms ease',
+
+//                                         '&:hover': {
+//                                             color: '#E2E8F0',
+//                                         },
+//                                     }}
+//                                 >
+//                                     LinkedIn
+
+//                                     <OpenInNewRounded
+//                                         sx={{
+//                                             fontSize: 13,
+//                                         }}
+//                                     />
+//                                 </Link>
+//                             </Box>
+//                         </Box>
+//                     </Box>
+//                 </Box>
+
+//                 {/* ============================================================
+//                     DIVIDER
+//                 ============================================================ */}
+
+//                 <Divider
+//                     sx={{
+//                         mt: {
+//                             xs: 5,
+//                             md: 5.5,
+//                         },
+
+//                         borderColor:
+//                             'rgba(148, 163, 184, 0.12)',
+//                     }}
+//                 />
+
+//                 {/* ============================================================
+//                     BOTTOM BAR
+//                 ============================================================ */}
+
+//                 <Box
+//                     sx={{
+//                         pt: 2.5,
+
+//                         display: 'flex',
+
+//                         flexDirection: {
+//                             xs: 'column',
+//                             sm: 'row',
+//                         },
+
+//                         alignItems: {
+//                             xs: 'flex-start',
+//                             sm: 'center',
+//                         },
+
+//                         justifyContent: 'space-between',
+
+//                         gap: 1.5,
+//                     }}
+//                 >
+//                     <Typography
+//                         variant="caption"
+//                         sx={{
+//                             color: '#475569',
+
+//                             fontSize: '0.68rem',
+
+//                             lineHeight: 1.6,
+//                         }}
+//                     >
+//                         © {currentYear} Abhitech Energycon Limited. All rights
+//                         reserved.
+//                     </Typography>
+
+//                     <Box
+//                         sx={{
+//                             display: 'flex',
+
+//                             alignItems: 'center',
+
+//                             gap: 0.65,
+
+//                             color: '#475569',
+//                         }}
+//                     >
+//                         <LocationOnRounded
+//                             sx={{
+//                                 fontSize: 14,
+//                             }}
+//                         />
+
+//                         <Typography
+//                             variant="caption"
+//                             sx={{
+//                                 color: '#475569',
+
+//                                 fontSize: '0.68rem',
+//                             }}
+//                         >
+//                             Mumbai, India
+//                         </Typography>
+//                     </Box>
+//                 </Box>
+//             </Container>
+//         </Box>
+//     );
+// };
+
+// /* ============================================================================
+//    CONTACT ITEM
+// ============================================================================ */
+
+// const ContactItem = ({
+//     icon,
+//     label,
+//     value,
+//     href,
+// }) => {
+//     return (
+//         <Box
+//             component="a"
+//             href={href}
+//             sx={{
+//                 display: 'flex',
+
+//                 alignItems: 'center',
+
+//                 gap: 1.25,
+
+//                 p: 1.25,
+
+//                 borderRadius: 2,
+
+//                 color: 'inherit',
+
+//                 textDecoration: 'none',
+
+//                 border:
+//                     '1px solid transparent',
+
+//                 transition:
+//                     'background-color 150ms ease, border-color 150ms ease',
+
+//                 '&:hover': {
+//                     bgcolor:
+//                         'rgba(255,255,255,0.04)',
+
+//                     borderColor:
+//                         'rgba(148,163,184,0.10)',
+
+//                     '& .contact-icon': {
+//                         bgcolor:
+//                             'rgba(29, 78, 216,0.16)',
+
+//                         color: '#60A5FA',
+//                     },
+
+//                     '& .contact-value': {
+//                         color: '#FFFFFF',
+//                     },
+//                 },
+//             }}
+//         >
+//             {/* ICON */}
+
+//             <Box
+//                 className="contact-icon"
+//                 sx={{
+//                     width: 36,
+//                     height: 36,
+
+//                     display: 'grid',
+
+//                     placeItems: 'center',
+
+//                     flexShrink: 0,
+
+//                     borderRadius: 1.6,
+
+//                     bgcolor:
+//                         'rgba(255,255,255,0.05)',
+
+//                     color: '#94A3B8',
+
+//                     transition:
+//                         'all 150ms ease',
+
+//                     '& svg': {
+//                         fontSize: 17,
+//                     },
+//                 }}
+//             >
+//                 {icon}
+//             </Box>
+
+//             {/* DETAILS */}
+
+//             <Box
+//                 sx={{
+//                     minWidth: 0,
+//                 }}
+//             >
+//                 <Typography
+//                     variant="caption"
+//                     sx={{
+//                         display: 'block',
+
+//                         mb: 0.15,
+
+//                         color: '#475569',
+
+//                         fontSize: '0.62rem',
+
+//                         fontWeight: 700,
+
+//                         textTransform: 'uppercase',
+
+//                         letterSpacing: '0.05em',
+//                     }}
+//                 >
+//                     {label}
+//                 </Typography>
+
+//                 <Typography
+//                     className="contact-value"
+//                     variant="body2"
+//                     sx={{
+//                         color: '#CBD5E1',
+
+//                         fontSize: '0.75rem',
+
+//                         fontWeight: 600,
+
+//                         lineHeight: 1.45,
+
+//                         overflowWrap: 'anywhere',
+
+//                         transition:
+//                             'color 150ms ease',
+//                     }}
+//                 >
+//                     {value}
+//                 </Typography>
+//             </Box>
+//         </Box>
+//     );
+// };
+
+// /* ============================================================================
+//    FOOTER BADGE
+// ============================================================================ */
+
+// const FooterBadge = ({
+//     children,
+// }) => {
+//     return (
+//         <Box
+//             component="span"
+//             sx={{
+//                 display: 'inline-flex',
+
+//                 alignItems: 'center',
+
+//                 px: 1,
+//                 py: 0.45,
+
+//                 borderRadius: 1.25,
+
+//                 bgcolor:
+//                     'rgba(148, 163, 184, 0.06)',
+
+//                 border:
+//                     '1px solid rgba(148, 163, 184, 0.10)',
+
+//                 color: '#94A3B8',
+
+//                 fontSize: '0.62rem',
+
+//                 fontWeight: 650,
+
+//                 whiteSpace: 'nowrap',
+//             }}
+//         >
+//             {children}
+//         </Box>
+//     );
+// };
+
+// export default Footer;
+
+import React from "react";
 
 import {
-    Box,
-    Container,
-    Typography,
-    IconButton,
-    Tooltip,
-    Divider,
-    Link,
-} from '@mui/material';
+  Box,
+  Container,
+  Typography,
+  IconButton,
+  Tooltip,
+  Divider,
+  Link,
+} from "@mui/material";
 
 import {
-    LinkedIn,
-    PhoneRounded,
-    MailRounded,
-    LocationOnRounded,
-    OpenInNewRounded,
-} from '@mui/icons-material';
+  LinkedIn,
+  PhoneRounded,
+  MailRounded,
+  LocationOnRounded,
+  OpenInNewRounded,
+} from "@mui/icons-material";
 
 /* ============================================================================
    FOOTER
 ============================================================================ */
 
 const Footer = () => {
-    const currentYear = new Date().getFullYear();
+  const currentYear = new Date().getFullYear();
 
-    /* ==========================================================================
+  /* ==========================================================================
        CONTACT DETAILS
     ========================================================================== */
 
-    const contactItems = [
-        {
-            icon: <PhoneRounded />,
-            label: 'Phone',
-            value: '+91-(22) 28479999 / +91-(22) 28570616',
-            href: 'tel:+912228479999',
-        },
-        {
-            icon: <MailRounded />,
-            label: 'Email',
-            value: 'abhitech@abhitechenergycon.com',
-            href: 'mailto:abhitech@abhitechenergycon.com',
-        },
-    ];
+  const contactItems = [
+    {
+      icon: <PhoneRounded />,
+      label: "Phone",
+      value: "+91-(22) 28479999 / +91-(22) 28570616",
+      href: "tel:+912228479999",
+    },
+    {
+      icon: <MailRounded />,
+      label: "Email",
+      value: "abhitech@abhitechenergycon.com",
+      href: "mailto:abhitech@abhitechenergycon.com",
+    },
+  ];
 
-    /* ==========================================================================
+  /* ==========================================================================
        RENDER
     ========================================================================== */
 
-    return (
-        <Box
-            component="footer"
-            sx={{
-                position: 'relative',
+  return (
+    <Box
+      component="footer"
+      sx={{
+        position: "relative",
 
-                overflow: 'hidden',
+        overflow: "hidden",
 
-                mt: {
-                    xs: 6,
-                    md: 8,
-                },
+        mt: {
+          xs: 6,
+          md: 8,
+        },
 
-                bgcolor: '#0B172A',
+        bgcolor: "#090D16",
 
-                color: '#FFFFFF',
+        color: "#FFFFFF",
 
-                borderTop:
-                    '1px solid rgba(148, 163, 184, 0.12)',
-            }}
-        >
-            {/* ================================================================
+        borderTop: "1px solid rgba(148, 163, 184, 0.14)",
+      }}
+    >
+      {/* ================================================================
                 SUBTLE BACKGROUND DECORATION
             ================================================================= */}
 
-            <Box
-                sx={{
-                    position: 'absolute',
+      <Box
+        sx={{
+          position: "absolute",
 
-                    width: 420,
-                    height: 420,
+          width: 420,
+          height: 420,
 
-                    borderRadius: '50%',
+          borderRadius: "50%",
 
-                    right: -180,
-                    top: -250,
+          right: -180,
+          top: -250,
 
-                    background:
-                        'radial-gradient(circle, rgba(37, 99, 235, 0.13) 0%, rgba(37, 99, 235, 0) 70%)',
+          background:
+            "radial-gradient(circle, rgba(29, 78, 216, 0.16) 0%, rgba(29, 78, 216, 0) 70%)",
 
-                    pointerEvents: 'none',
-                }}
-            />
+          pointerEvents: "none",
+        }}
+      />
 
-            <Box
-                sx={{
-                    position: 'absolute',
+      <Box
+        sx={{
+          position: "absolute",
 
-                    width: 300,
-                    height: 300,
+          width: 300,
+          height: 300,
 
-                    borderRadius: '50%',
+          borderRadius: "50%",
 
-                    left: -180,
-                    bottom: -180,
+          left: -180,
+          bottom: -180,
 
-                    background:
-                        'radial-gradient(circle, rgba(14, 165, 233, 0.07) 0%, rgba(14, 165, 233, 0) 70%)',
+          background:
+            "radial-gradient(circle, rgba(56, 189, 248, 0.08) 0%, rgba(56, 189, 248, 0) 70%)",
 
-                    pointerEvents: 'none',
-                }}
-            />
+          pointerEvents: "none",
+        }}
+      />
 
-            {/* ================================================================
+      {/* ================================================================
                 MAIN FOOTER
             ================================================================= */}
 
-            <Container
-                maxWidth="lg"
-                sx={{
-                    position: 'relative',
+      <Container
+        maxWidth="lg"
+        sx={{
+          position: "relative",
 
-                    pt: {
-                        xs: 5,
-                        md: 6,
-                    },
+          pt: {
+            xs: 5,
+            md: 6,
+          },
 
-                    pb: {
-                        xs: 4,
-                        md: 4.5,
-                    },
-                }}
-            >
-                <Box
-                    sx={{
-                        display: 'grid',
+          pb: {
+            xs: 4,
+            md: 4.5,
+          },
+        }}
+      >
+        <Box
+          sx={{
+            display: "grid",
 
-                        gridTemplateColumns: {
-                            xs: '1fr',
-                            md: 'minmax(0, 1.3fr) minmax(260px, 0.7fr)',
-                        },
+            gridTemplateColumns: {
+              xs: "1fr",
+              md: "minmax(0, 1.3fr) minmax(260px, 0.7fr)",
+            },
 
-                        gap: {
-                            xs: 5,
-                            md: 8,
-                        },
+            gap: {
+              xs: 5,
+              md: 8,
+            },
 
-                        alignItems: 'start',
-                    }}
-                >
-                    {/* ========================================================
+            alignItems: "start",
+          }}
+        >
+          {/* ========================================================
                         BRAND SECTION
                     ======================================================== */}
 
-                    <Box>
-                        {/* LOGO */}
+          <Box>
+            {/* LOGO */}
 
-                        <Box
-                            sx={{
-                                display: 'inline-flex',
+            <Box
+              sx={{
+                display: "inline-flex",
 
-                                alignItems: 'center',
+                alignItems: "center",
 
-                                mb: 2.5,
-                            }}
-                        >
-                            <Box
-                                component="img"
-                                src="/abhitech-logo.png"
-                                alt="Abhitech Energycon"
-                                sx={{
-                                    display: 'block',
+                mb: 2.5,
+              }}
+            >
+              <Box
+                component="img"
+                src="/abhitech-logo.png"
+                alt="Abhitech Energycon"
+                sx={{
+                  display: "block",
 
-                                    maxWidth: {
-                                        xs: 170,
-                                        sm: 190,
-                                    },
+                  maxWidth: {
+                    xs: 170,
+                    sm: 190,
+                  },
 
-                                    height: 'auto',
+                  height: "auto",
 
-                                    maxHeight: 48,
+                  maxHeight: 48,
 
-                                    objectFit: 'contain',
-                                }}
-                            />
-                        </Box>
+                  objectFit: "contain",
+                }}
+              />
+            </Box>
 
-                        {/* PRODUCT NAME */}
+            {/* PRODUCT NAME */}
 
-                        <Typography
-                            variant="h5"
-                            sx={{
-                                maxWidth: 580,
+            <Typography
+              variant="h5"
+              sx={{
+                maxWidth: 580,
 
-                                color: '#F8FAFC',
+                color: "#F8FAFC",
 
-                                fontWeight: 800,
+                fontWeight: 800,
 
-                                fontSize: {
-                                    xs: '1.25rem',
-                                    sm: '1.4rem',
-                                },
+                fontSize: {
+                  xs: "1.25rem",
+                  sm: "1.4rem",
+                },
 
-                                lineHeight: 1.3,
+                lineHeight: 1.3,
 
-                                letterSpacing: '-0.025em',
-                            }}
-                        >
-                            Abhitech Statistical Analysis Tool
-                        </Typography>
+                letterSpacing: "-0.025em",
+              }}
+            >
+              Abhitech Statistical Analysis Tool
+            </Typography>
 
-                        {/* DESCRIPTION */}
+            {/* DESCRIPTION */}
 
-                        <Typography
-                            variant="body2"
-                            sx={{
-                                mt: 1.25,
+            <Typography
+              variant="body2"
+              sx={{
+                mt: 1.25,
 
-                                maxWidth: 560,
+                maxWidth: 560,
 
-                                color: '#94A3B8',
+                color: "#94A3B8",
 
-                                fontSize: {
-                                    xs: '0.8rem',
-                                    sm: '0.84rem',
-                                },
+                fontSize: {
+                  xs: "0.8rem",
+                  sm: "0.84rem",
+                },
 
-                                lineHeight: 1.75,
-                            }}
-                        >
-                            Measure, compare, and validate the impact of
-                            Abhitech&apos;s solutions on your operations through
-                            structured statistical analysis and data
-                            visualization.
-                        </Typography>
+                lineHeight: 1.75,
+              }}
+            >
+              Measure, compare, and validate the impact of Abhitech&apos;s
+              solutions on your operations through structured statistical
+              analysis and data visualization.
+            </Typography>
 
-                        {/* PRODUCT TAG */}
+            {/* PRODUCT TAG */}
 
-                        <Box
-                            sx={{
-                                mt: 2.5,
+            <Box
+              sx={{
+                mt: 2.5,
 
-                                display: 'flex',
+                display: "flex",
 
-                                alignItems: 'center',
+                alignItems: "center",
 
-                                gap: 0.8,
+                gap: 0.8,
 
-                                flexWrap: 'wrap',
-                            }}
-                        >
-                            <FooterBadge>
-                                Statistical Analysis
-                            </FooterBadge>
+                flexWrap: "wrap",
+              }}
+            >
+              <FooterBadge>Statistical Analysis</FooterBadge>
 
-                            <FooterBadge>
-                                Data Visualization
-                            </FooterBadge>
+              <FooterBadge>Data Visualization</FooterBadge>
 
-                            <FooterBadge>
-                                Industrial Analytics
-                            </FooterBadge>
-                        </Box>
-                    </Box>
+              <FooterBadge>Industrial Analytics</FooterBadge>
+            </Box>
+          </Box>
 
-                    {/* ========================================================
+          {/* ========================================================
                         CONTACT SECTION
                     ======================================================== */}
 
-                    <Box>
-                        <Typography
-                            variant="overline"
-                            sx={{
-                                display: 'block',
+          <Box>
+            <Typography
+              variant="overline"
+              sx={{
+                display: "block",
 
-                                mb: 1.75,
+                mb: 1.75,
 
-                                color: '#64748B',
+                color: "#475569",
 
-                                fontSize: '0.65rem',
+                fontSize: "0.65rem",
 
-                                fontWeight: 800,
+                fontWeight: 800,
 
-                                letterSpacing: '0.11em',
-                            }}
-                        >
-                            CONTACT
-                        </Typography>
+                letterSpacing: "0.11em",
+              }}
+            >
+              CONTACT
+            </Typography>
 
-                        <Box
-                            sx={{
-                                display: 'flex',
+            <Box
+              sx={{
+                display: "flex",
 
-                                flexDirection: 'column',
+                flexDirection: "column",
 
-                                gap: 1,
-                            }}
-                        >
-                            {contactItems.map((item) => (
-                                <ContactItem
-                                    key={item.label}
-                                    {...item}
-                                />
-                            ))}
-                        </Box>
+                gap: 1,
+              }}
+            >
+              {contactItems.map((item) => (
+                <ContactItem key={item.label} {...item} />
+              ))}
+            </Box>
 
-                        {/* ====================================================
+            {/* ====================================================
                             SOCIAL
                         ==================================================== */}
 
-                        <Box
-                            sx={{
-                                mt: 3,
-                            }}
-                        >
-                            <Typography
-                                variant="overline"
-                                sx={{
-                                    display: 'block',
+            <Box
+              sx={{
+                mt: 3,
+              }}
+            >
+              <Typography
+                variant="overline"
+                sx={{
+                  display: "block",
 
-                                    mb: 1.25,
+                  mb: 1.25,
 
-                                    color: '#64748B',
+                  color: "#475569",
 
-                                    fontSize: '0.65rem',
+                  fontSize: "0.65rem",
 
-                                    fontWeight: 800,
+                  fontWeight: 800,
 
-                                    letterSpacing: '0.11em',
-                                }}
-                            >
-                                CONNECT
-                            </Typography>
+                  letterSpacing: "0.11em",
+                }}
+              >
+                CONNECT
+              </Typography>
 
-                            <Box
-                                sx={{
-                                    display: 'flex',
+              <Box
+                sx={{
+                  display: "flex",
 
-                                    alignItems: 'center',
+                  alignItems: "center",
 
-                                    gap: 1,
-                                }}
-                            >
-                                <Tooltip
-                                    title="Abhitech on LinkedIn"
-                                    arrow
-                                >
-                                    <IconButton
-                                        component="a"
-                                        href="https://www.linkedin.com/company/abhitech-energycon-limited/"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label="Visit Abhitech Energycon on LinkedIn"
-                                        sx={{
-                                            width: 38,
-                                            height: 38,
+                  gap: 1,
+                }}
+              >
+                <Tooltip title="Abhitech on LinkedIn" arrow>
+                  <IconButton
+                    component="a"
+                    href="https://www.linkedin.com/company/abhitech-energycon-limited/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Visit Abhitech Energycon on LinkedIn"
+                    sx={{
+                      width: 38,
+                      height: 38,
 
-                                            borderRadius: 1.75,
+                      borderRadius: 1.75,
 
-                                            color: '#CBD5E1',
+                      color: "#CBD5E1",
 
-                                            bgcolor:
-                                                'rgba(255,255,255,0.045)',
+                      bgcolor: "rgba(255,255,255,0.045)",
 
-                                            border:
-                                                '1px solid rgba(255,255,255,0.08)',
+                      border: "1px solid rgba(255,255,255,0.08)",
 
-                                            transition:
-                                                'all 160ms ease',
+                      transition: "all 160ms ease",
 
-                                            '&:hover': {
-                                                color: '#FFFFFF',
+                      "&:hover": {
+                        color: "#FFFFFF",
 
-                                                bgcolor: '#2563EB',
+                        bgcolor: "#1D4ED8",
 
-                                                borderColor: '#2563EB',
+                        borderColor: "#1D4ED8",
 
-                                                transform:
-                                                    'translateY(-2px)',
-                                            },
-                                        }}
-                                    >
-                                        <LinkedIn
-                                            sx={{
-                                                fontSize: 19,
-                                            }}
-                                        />
-                                    </IconButton>
-                                </Tooltip>
+                        transform: "translateY(-2px)",
+                      },
+                    }}
+                  >
+                    <LinkedIn
+                      sx={{
+                        fontSize: 19,
+                      }}
+                    />
+                  </IconButton>
+                </Tooltip>
 
-                                <Link
-                                    href="https://www.linkedin.com/company/abhitech-energycon-limited/"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    underline="none"
-                                    sx={{
-                                        display: 'flex',
+                <Link
+                  href="https://www.linkedin.com/company/abhitech-energycon-limited/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  underline="none"
+                  sx={{
+                    display: "flex",
 
-                                        alignItems: 'center',
+                    alignItems: "center",
 
-                                        gap: 0.5,
+                    gap: 0.5,
 
-                                        color: '#94A3B8',
+                    color: "#94A3B8",
 
-                                        fontSize: '0.75rem',
+                    fontSize: "0.75rem",
 
-                                        fontWeight: 650,
+                    fontWeight: 650,
 
-                                        transition:
-                                            'color 150ms ease',
+                    transition: "color 150ms ease",
 
-                                        '&:hover': {
-                                            color: '#E2E8F0',
-                                        },
-                                    }}
-                                >
-                                    LinkedIn
+                    "&:hover": {
+                      color: "#E2E8F0",
+                    },
+                  }}
+                >
+                  LinkedIn
+                  <OpenInNewRounded
+                    sx={{
+                      fontSize: 13,
+                    }}
+                  />
+                </Link>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
 
-                                    <OpenInNewRounded
-                                        sx={{
-                                            fontSize: 13,
-                                        }}
-                                    />
-                                </Link>
-                            </Box>
-                        </Box>
-                    </Box>
-                </Box>
-
-                {/* ============================================================
+        {/* ============================================================
                     DIVIDER
                 ============================================================ */}
 
-                <Divider
-                    sx={{
-                        mt: {
-                            xs: 5,
-                            md: 5.5,
-                        },
+        <Divider
+          sx={{
+            mt: {
+              xs: 5,
+              md: 5.5,
+            },
 
-                        borderColor:
-                            'rgba(148, 163, 184, 0.12)',
-                    }}
-                />
+            borderColor: "rgba(148, 163, 184, 0.12)",
+          }}
+        />
 
-                {/* ============================================================
+        {/* ============================================================
                     BOTTOM BAR
                 ============================================================ */}
 
-                <Box
-                    sx={{
-                        pt: 2.5,
+        <Box
+          sx={{
+            pt: 2.5,
 
-                        display: 'flex',
+            display: "flex",
 
-                        flexDirection: {
-                            xs: 'column',
-                            sm: 'row',
-                        },
+            flexDirection: {
+              xs: "column",
+              sm: "row",
+            },
 
-                        alignItems: {
-                            xs: 'flex-start',
-                            sm: 'center',
-                        },
+            alignItems: {
+              xs: "flex-start",
+              sm: "center",
+            },
 
-                        justifyContent: 'space-between',
+            justifyContent: "space-between",
 
-                        gap: 1.5,
-                    }}
-                >
-                    <Typography
-                        variant="caption"
-                        sx={{
-                            color: '#64748B',
+            gap: 1.5,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{
+              color: "#475569",
 
-                            fontSize: '0.68rem',
+              fontSize: "0.68rem",
 
-                            lineHeight: 1.6,
-                        }}
-                    >
-                        © {currentYear} Abhitech Energycon Limited. All rights
-                        reserved.
-                    </Typography>
+              lineHeight: 1.6,
+            }}
+          >
+            © {currentYear} Abhitech Energycon Limited. All rights reserved.
+          </Typography>
 
-                    <Box
-                        sx={{
-                            display: 'flex',
+          <Box
+            sx={{
+              display: "flex",
 
-                            alignItems: 'center',
+              alignItems: "center",
 
-                            gap: 0.65,
+              gap: 0.65,
 
-                            color: '#64748B',
-                        }}
-                    >
-                        <LocationOnRounded
-                            sx={{
-                                fontSize: 14,
-                            }}
-                        />
+              color: "#475569",
+            }}
+          >
+            <LocationOnRounded
+              sx={{
+                fontSize: 14,
+              }}
+            />
 
-                        <Typography
-                            variant="caption"
-                            sx={{
-                                color: '#64748B',
+            <Typography
+              variant="caption"
+              sx={{
+                color: "#475569",
 
-                                fontSize: '0.68rem',
-                            }}
-                        >
-                            Mumbai, India
-                        </Typography>
-                    </Box>
-                </Box>
-            </Container>
+                fontSize: "0.68rem",
+              }}
+            >
+              Mumbai, India
+            </Typography>
+          </Box>
         </Box>
-    );
+      </Container>
+    </Box>
+  );
 };
 
 /* ============================================================================
    CONTACT ITEM
 ============================================================================ */
 
-const ContactItem = ({
-    icon,
-    label,
-    value,
-    href,
-}) => {
-    return (
-        <Box
-            component="a"
-            href={href}
-            sx={{
-                display: 'flex',
+const ContactItem = ({ icon, label, value, href }) => {
+  return (
+    <Box
+      component="a"
+      href={href}
+      sx={{
+        display: "flex",
 
-                alignItems: 'center',
+        alignItems: "center",
 
-                gap: 1.25,
+        gap: 1.25,
 
-                p: 1.25,
+        p: 1.25,
 
-                borderRadius: 2,
+        borderRadius: 2,
 
-                color: 'inherit',
+        color: "inherit",
 
-                textDecoration: 'none',
+        textDecoration: "none",
 
-                border:
-                    '1px solid transparent',
+        border: "1px solid transparent",
 
-                transition:
-                    'background-color 150ms ease, border-color 150ms ease',
+        transition: "background-color 150ms ease, border-color 150ms ease",
 
-                '&:hover': {
-                    bgcolor:
-                        'rgba(255,255,255,0.04)',
+        "&:hover": {
+          bgcolor: "rgba(255,255,255,0.04)",
 
-                    borderColor:
-                        'rgba(148,163,184,0.10)',
+          borderColor: "rgba(148,163,184,0.10)",
 
-                    '& .contact-icon': {
-                        bgcolor:
-                            'rgba(37,99,235,0.16)',
+          "& .contact-icon": {
+            bgcolor: "rgba(29, 78, 216, 0.22)",
 
-                        color: '#60A5FA',
-                    },
+            color: "#60A5FA",
+          },
 
-                    '& .contact-value': {
-                        color: '#FFFFFF',
-                    },
-                },
-            }}
+          "& .contact-value": {
+            color: "#FFFFFF",
+          },
+        },
+      }}
+    >
+      {/* ICON */}
+
+      <Box
+        className="contact-icon"
+        sx={{
+          width: 36,
+          height: 36,
+
+          display: "grid",
+
+          placeItems: "center",
+
+          flexShrink: 0,
+
+          borderRadius: 1.6,
+
+          bgcolor: "rgba(255,255,255,0.05)",
+
+          color: "#94A3B8",
+
+          transition: "all 150ms ease",
+
+          "& svg": {
+            fontSize: 17,
+          },
+        }}
+      >
+        {icon}
+      </Box>
+
+      {/* DETAILS */}
+
+      <Box
+        sx={{
+          minWidth: 0,
+        }}
+      >
+        <Typography
+          variant="caption"
+          sx={{
+            display: "block",
+
+            mb: 0.15,
+
+            color: "#475569",
+
+            fontSize: "0.62rem",
+
+            fontWeight: 700,
+
+            textTransform: "uppercase",
+
+            letterSpacing: "0.05em",
+          }}
         >
-            {/* ICON */}
+          {label}
+        </Typography>
 
-            <Box
-                className="contact-icon"
-                sx={{
-                    width: 36,
-                    height: 36,
+        <Typography
+          className="contact-value"
+          variant="body2"
+          sx={{
+            color: "#CBD5E1",
 
-                    display: 'grid',
+            fontSize: "0.75rem",
 
-                    placeItems: 'center',
+            fontWeight: 600,
 
-                    flexShrink: 0,
+            lineHeight: 1.45,
 
-                    borderRadius: 1.6,
+            overflowWrap: "anywhere",
 
-                    bgcolor:
-                        'rgba(255,255,255,0.05)',
-
-                    color: '#94A3B8',
-
-                    transition:
-                        'all 150ms ease',
-
-                    '& svg': {
-                        fontSize: 17,
-                    },
-                }}
-            >
-                {icon}
-            </Box>
-
-            {/* DETAILS */}
-
-            <Box
-                sx={{
-                    minWidth: 0,
-                }}
-            >
-                <Typography
-                    variant="caption"
-                    sx={{
-                        display: 'block',
-
-                        mb: 0.15,
-
-                        color: '#64748B',
-
-                        fontSize: '0.62rem',
-
-                        fontWeight: 700,
-
-                        textTransform: 'uppercase',
-
-                        letterSpacing: '0.05em',
-                    }}
-                >
-                    {label}
-                </Typography>
-
-                <Typography
-                    className="contact-value"
-                    variant="body2"
-                    sx={{
-                        color: '#CBD5E1',
-
-                        fontSize: '0.75rem',
-
-                        fontWeight: 600,
-
-                        lineHeight: 1.45,
-
-                        overflowWrap: 'anywhere',
-
-                        transition:
-                            'color 150ms ease',
-                    }}
-                >
-                    {value}
-                </Typography>
-            </Box>
-        </Box>
-    );
+            transition: "color 150ms ease",
+          }}
+        >
+          {value}
+        </Typography>
+      </Box>
+    </Box>
+  );
 };
 
 /* ============================================================================
    FOOTER BADGE
 ============================================================================ */
 
-const FooterBadge = ({
-    children,
-}) => {
-    return (
-        <Box
-            component="span"
-            sx={{
-                display: 'inline-flex',
+const FooterBadge = ({ children }) => {
+  return (
+    <Box
+      component="span"
+      sx={{
+        display: "inline-flex",
 
-                alignItems: 'center',
+        alignItems: "center",
 
-                px: 1,
-                py: 0.45,
+        px: 1,
+        py: 0.45,
 
-                borderRadius: 1.25,
+        borderRadius: 1.25,
 
-                bgcolor:
-                    'rgba(148, 163, 184, 0.06)',
+        bgcolor: "#111827",
 
-                border:
-                    '1px solid rgba(148, 163, 184, 0.10)',
+        border: "1px solid rgba(148, 163, 184, 0.10)",
 
-                color: '#94A3B8',
+        color: "#94A3B8",
 
-                fontSize: '0.62rem',
+        fontSize: "0.62rem",
 
-                fontWeight: 650,
+        fontWeight: 650,
 
-                whiteSpace: 'nowrap',
-            }}
-        >
-            {children}
-        </Box>
-    );
+        whiteSpace: "nowrap",
+      }}
+    >
+      {children}
+    </Box>
+  );
 };
 
 export default Footer;

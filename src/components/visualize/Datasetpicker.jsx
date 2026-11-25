@@ -82,7 +82,7 @@ const DatasetPicker = ({ datasets = EMPTY, pair }) => {
     >
       <Typography
         variant="body2"
-        sx={{ fontWeight: 650, color: "#475569", mb: 1.5 }}
+        sx={{ fontWeight: 650, color: "#334155", mb: 1.5 }}
       >
         Choose the two datasets to compare
       </Typography>

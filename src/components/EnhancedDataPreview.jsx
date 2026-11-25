@@ -439,7 +439,7 @@ const EnhancedDataPreview = React.memo(({
                             borderRadius: 1.75,
 
                             bgcolor: '#EFF6FF',
-                            color: '#2563EB',
+                            color: '#1D4ED8',
 
                             border:
                                 '1px solid #DBEAFE',
@@ -462,7 +462,7 @@ const EnhancedDataPreview = React.memo(({
                             title={title}
                             sx={{
                                 color:
-                                    '#1E293B',
+                                    '#0F172A',
 
                                 fontWeight: 800,
 
@@ -535,7 +535,7 @@ const EnhancedDataPreview = React.memo(({
                                 '#F1F5F9',
 
                             color:
-                                '#475569',
+                                '#334155',
 
                             fontSize:
                                 '0.68rem',
@@ -545,7 +545,7 @@ const EnhancedDataPreview = React.memo(({
                             '& .MuiChip-icon':
                                 {
                                     color:
-                                        '#64748B',
+                                        '#475569',
 
                                     fontSize:
                                         '15px !important',
@@ -978,7 +978,7 @@ const EnhancedDataPreview = React.memo(({
                                                                     py: 1.2,
 
                                                                     color:
-                                                                        '#475569',
+                                                                        '#334155',
 
                                                                     fontSize:
                                                                         '0.79rem',
@@ -1191,7 +1191,7 @@ const EnhancedDataPreview = React.memo(({
                                     '#FFFFFF',
 
                                 color:
-                                    '#475569',
+                                    '#334155',
 
                                 fontFamily:
                                     'inherit',
@@ -1307,7 +1307,7 @@ const EnhancedDataPreview = React.memo(({
                     sx={{
                         ml: 'auto',
 
-                        color: '#64748B',
+                        color: '#475569',
 
                         border: 0,
 
@@ -1329,7 +1329,7 @@ const EnhancedDataPreview = React.memo(({
                                 fontWeight: 650,
 
                                 color:
-                                    '#64748B',
+                                    '#475569',
                             },
 
                         '& .MuiTablePagination-actions':
@@ -1345,14 +1345,14 @@ const EnhancedDataPreview = React.memo(({
                                 borderRadius: 1.5,
 
                                 color:
-                                    '#64748B',
+                                    '#475569',
 
                                 '&:hover': {
                                     bgcolor:
                                         '#F1F5F9',
 
                                     color:
-                                        '#1E293B',
+                                        '#0F172A',
                                 },
 
                                 '&.Mui-disabled':

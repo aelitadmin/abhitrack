@@ -69,7 +69,7 @@ function FormulaDisplay({
             default:
                 return {
                     background: '#F8FAFC',
-                    color: '#475569',
+                    color: '#334155',
                     border: '#E2E8F0',
                     icon: <FunctionsRounded />,
                     label: 'Expression',
@@ -135,14 +135,14 @@ function FormulaDisplay({
                         sx={{
                             fontSize: 15,
 
-                            color: '#64748B',
+                            color: '#475569',
                         }}
                     />
 
                     <Typography
                         variant="caption"
                         sx={{
-                            color: '#475569',
+                            color: '#334155',
 
                             fontSize: '0.66rem',
 
@@ -554,7 +554,7 @@ const EmptyFormula = () => {
                 <Typography
                     variant="body2"
                     sx={{
-                        color: '#64748B',
+                        color: '#475569',
 
                         fontSize: '0.72rem',
 

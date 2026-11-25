@@ -1,7 +1,7 @@
 
 :root {
     --primary-color: #1e3a8a;       
-    --secondary-color: #2563eb;    
+    --secondary-color: #1D4ED8;    
     --accent-color: #3b82f6;        
     --background-color: #ffffff;    
     --text-color: #1f2937;          
@@ -117,7 +117,7 @@ body {
     outline: none;
     border-color: var(--secondary-color);
     background-color: var(--background-color);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
 }
 
 .search-container::before {
@@ -589,7 +589,7 @@ pre[data-language]::before {
 
 .code-keyword { color: #be123c; font-weight: 600; }
 .code-string  { color: #0369a1; }
-.code-comment { color: #64748b; font-style: italic; }
+.code-comment { color: #475569; font-style: italic; }
 .code-number  { color: #7c3aed; }
 .code-function{ color: #6d28d9; }
 .code-variable{ color: #c2410c; }
@@ -952,7 +952,7 @@ img:hover {
 }
 
 .breadcrumb-link:hover {
-    background-color: rgba(37, 99, 235, 0.1);
+    background-color: rgba(29, 78, 216, 0.1);
     color: var(--primary-color);
     text-decoration: none;
     transform: translateY(-1px);
@@ -1094,7 +1094,7 @@ img:hover {
 .badge-success   { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
 .badge-warning   { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #fff; }
 .badge-danger    { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
-.badge-info       { background: linear-gradient(135deg, var(--secondary-color) 0%, #2563eb 100%); }
+.badge-info       { background: linear-gradient(135deg, var(--secondary-color) 0%, #1D4ED8 100%); }
 
 
 blockquote {
@@ -2740,7 +2740,7 @@ article header h1 {
 }
 
 .tooltip-term:hover {
-    background-color: rgba(37, 99, 235, 0.08);
+    background-color: rgba(29, 78, 216, 0.08);
     border-bottom-style: solid;
 }
 

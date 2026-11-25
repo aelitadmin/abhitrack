@@ -267,7 +267,7 @@
 
     .code-keyword { color: #b91c1c; font-weight: 600; }
     .code-string  { color: #0369a1; }
-    .code-comment { color: #64748b; font-style: italic; }
+    .code-comment { color: #475569; font-style: italic; }
     .code-number  { color: #7c3aed; }
     .code-function{ color: #6d28d9; }
     .code-variable{ color: #c2410c; }

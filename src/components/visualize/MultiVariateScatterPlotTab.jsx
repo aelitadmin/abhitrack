@@ -32,6 +32,7 @@ import {
   Checkbox,
   Chip,
   Select,
+  Menu,
   MenuItem,
   FormHelperText,
 } from "@mui/material";
@@ -54,12 +55,13 @@ import * as d3 from "d3";
 import { v4 as uuidv4 } from "uuid";
 import logo from "../../assets/abhitech-logo.png";
 import html2canvas from "html2canvas";
+import { downloadCanvas } from "../../utils/exportCanvas";
 import ChartSettingsModal from "../ChartSettingsModal";
 import SaveVisualizationButton from "../SaveVisualizationButton";
 import Draggable from "react-draggable";
 
 const BASE_COLORS = [
-  "#2563EB",
+  "#1D4ED8",
   "#DC2626",
   "#059669",
   "#D97706",
@@ -72,7 +74,7 @@ const BASE_COLORS = [
 ];
 
 const UNIQUE_SERIES_COLORS = [
-  "#2563EB",
+  "#1D4ED8",
   "#DC2626",
   "#059669",
   "#D97706",
@@ -80,7 +82,7 @@ const UNIQUE_SERIES_COLORS = [
   "#DB2777",
   "#0891B2",
   "#EA580C",
-  "#4F46E5",
+  "#1D4ED8",
   "#0D9488",
   "#65A30D",
   "#C026D3",
@@ -210,14 +212,14 @@ const CustomSlider = ({
           mb: 1,
         }}
       >
-        <Typography variant="body2" sx={{ fontWeight: 700, color: "#475569" }}>
+        <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155" }}>
           {label}
         </Typography>
         <Typography
           variant="body2"
           sx={{
             fontWeight: 600,
-            color: "#2563EB",
+            color: "#1D4ED8",
             backgroundColor: "#EFF6FF",
             padding: "2px 8px",
             borderRadius: "12px",
@@ -244,7 +246,7 @@ const CustomSlider = ({
             left: 0,
             top: 0,
             height: "100%",
-            backgroundColor: "#2563EB",
+            backgroundColor: "#1D4ED8",
             borderRadius: "3px",
             width: `${((tempValue - min) / (max - min)) * 100}%`,
             transition: isDragging ? "none" : "width 0.2s ease",
@@ -375,6 +377,9 @@ const MultiVariateScatterPlotTab = ({
   });
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const pageRef = useRef(null);
+  const [exportMenuAnchor, setExportMenuAnchor] = useState(null);
+  const [isExportingPage, setIsExportingPage] = useState(false);
+  const [exportPageError, setExportPageError] = useState("");
 
   const [showLines, setShowLines] = useState(false);
   const [showArea, setShowArea] = useState(false);
@@ -1580,7 +1585,7 @@ const MultiVariateScatterPlotTab = ({
           ".x-axis, .y-axis, .y-axis-left, .y-axis-right, [class*='y-axis-']",
         )
         .selectAll(".tick text")
-        .style("fill", "#64748B")
+        .style("fill", "#475569")
         .style("font-size", width < 600 ? "9px" : "11px")
         .style("font-family", "Inter, ui-sans-serif, system-ui, sans-serif");
       plotGroup
@@ -2970,28 +2975,41 @@ const MultiVariateScatterPlotTab = ({
     });
   };
 
-  const downloadPageAsPNG = async () => {
+  const exportPage = async (format) => {
+    setExportMenuAnchor(null);
     if (!pageRef.current) return;
     const origSummary = showSummaryCards;
     const origInsights = showInsights;
+    setIsExportingPage(true);
+    setExportPageError("");
     setShowSummaryCards(true);
     setShowInsights(true);
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    const element = pageRef.current;
-    const canvas = await html2canvas(element, {
-      useCORS: true,
-      backgroundColor: "#fff",
-      scale: 2,
-      logging: false,
-      windowWidth: element.scrollWidth,
-      windowHeight: element.scrollHeight,
-    });
-    setShowSummaryCards(origSummary);
-    setShowInsights(origInsights);
-    const link = document.createElement("a");
-    link.download = `${generateFileName("MultiVariateScatterPlot_Page")}.png`;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const element = pageRef.current;
+      const canvas = await html2canvas(element, {
+        useCORS: true,
+        backgroundColor: "#fff",
+        scale: 2,
+        logging: false,
+        windowWidth: element.scrollWidth,
+        windowHeight: element.scrollHeight,
+      });
+      await downloadCanvas(
+        canvas,
+        `${generateFileName("MultiVariateScatterPlot_Page")}.${format}`,
+        format,
+      );
+    } catch (error) {
+      console.error(`Could not export page as ${format.toUpperCase()}:`, error);
+      setExportPageError(
+        `Could not export as ${format.toUpperCase()}. Please try again.`,
+      );
+    } finally {
+      setShowSummaryCards(origSummary);
+      setShowInsights(origInsights);
+      setIsExportingPage(false);
+    }
   };
 
   const getDefaultDatasetColors = useCallback(() => {
@@ -3911,7 +3929,7 @@ const MultiVariateScatterPlotTab = ({
           <Typography
             component="span"
             variant="caption"
-            sx={{ color: "#64748B", fontWeight: 400, ml: 1 }}
+            sx={{ color: "#475569", fontWeight: 400, ml: 1 }}
           >
             (click a dataset name to edit)
           </Typography>
@@ -3941,7 +3959,7 @@ const MultiVariateScatterPlotTab = ({
                 }}
                 sx={{
                   p: 0.5,
-                  color: "#64748B",
+                  color: "#475569",
                   "&.Mui-checked": { color: "#6366F1" },
                 }}
               />
@@ -4184,7 +4202,7 @@ const MultiVariateScatterPlotTab = ({
                     fontSize: "0.875rem",
                     px: 2.5,
                     py: 1,
-                    color: "#64748B",
+                    color: "#475569",
                     "&.Mui-selected": {
                       bgcolor: "#fff",
                       color: "#0F172A",
@@ -4205,7 +4223,7 @@ const MultiVariateScatterPlotTab = ({
                     fontSize: "0.875rem",
                     px: 2.5,
                     py: 1,
-                    color: "#64748B",
+                    color: "#475569",
                     "&.Mui-selected": {
                       bgcolor: "#fff",
                       color: "#0F172A",
@@ -4225,7 +4243,7 @@ const MultiVariateScatterPlotTab = ({
                 sx={{
                   display: "block",
                   mt: 2,
-                  color: "#64748B",
+                  color: "#475569",
                   lineHeight: 1.6,
                   maxWidth: 340,
                   fontSize: "0.8rem",
@@ -4347,7 +4365,7 @@ const MultiVariateScatterPlotTab = ({
                     display: "flex",
                     alignItems: "center",
                     gap: 0.75,
-                    color: "#64748B",
+                    color: "#475569",
                   }}
                 >
                   <FilterAltIcon sx={{ fontSize: 16 }} />
@@ -4431,7 +4449,7 @@ const MultiVariateScatterPlotTab = ({
                     borderRadius: 2,
                     minHeight: 40,
                     borderColor: "#E2E8F0",
-                    color: "#64748B",
+                    color: "#475569",
                     "&:hover": { borderColor: "#CBD5E1", bgcolor: "#F8FAFC" },
                   }}
                 >
@@ -4462,7 +4480,7 @@ const MultiVariateScatterPlotTab = ({
             inset: "0 0 auto",
             height: 3,
             background:
-              "linear-gradient(90deg, #4F46E5 0%, #7C3AED 55%, #2563EB 100%)",
+              "linear-gradient(90deg, #1D4ED8 0%, #7C3AED 55%, #1D4ED8 100%)",
           }}
         />
         <CardContent
@@ -4553,7 +4571,7 @@ const MultiVariateScatterPlotTab = ({
                             ? "Single-pair scale"
                             : "Per-variable scale",
                       bgcolor: "#F8FAFC",
-                      color: "#475569",
+                      color: "#334155",
                       borderColor: "#E2E8F0",
                     },
                   ].map((chip) => (
@@ -4575,7 +4593,7 @@ const MultiVariateScatterPlotTab = ({
                 <Typography
                   variant="body2"
                   sx={{
-                    color: "#64748B",
+                    color: "#475569",
                     mt: 0.25,
                     maxWidth: 720,
                     lineHeight: 1.35,
@@ -4598,9 +4616,11 @@ const MultiVariateScatterPlotTab = ({
                 flexShrink: 0,
               }}
             >
-              <MuiTooltip title="Download entire page as PNG">
+              <MuiTooltip title="Export the entire page as PNG or PDF">
                 <Button
-                  onClick={downloadPageAsPNG}
+                  onClick={(event) => setExportMenuAnchor(event.currentTarget)}
+                  disabled={isExportingPage}
+                  aria-haspopup="menu"
                   variant="contained"
                   startIcon={<DownloadIcon />}
                   sx={{
@@ -4616,15 +4636,28 @@ const MultiVariateScatterPlotTab = ({
                     fontSize: "0.78rem",
                     "&:hover": {
                       background:
-                        "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)",
+                        "linear-gradient(135deg, #1D4ED8 0%, #7c3aed 100%)",
                       boxShadow: "0 6px 16px rgba(99, 102, 241, 0.35)",
                     },
                   }}
                 >
-                  Export Page
+                  {isExportingPage ? "Exporting…" : "Export Page"}
                 </Button>
               </MuiTooltip>
+              <Menu
+                anchorEl={exportMenuAnchor}
+                open={Boolean(exportMenuAnchor)}
+                onClose={() => setExportMenuAnchor(null)}
+              >
+                <MenuItem onClick={() => exportPage("png")}>PNG image</MenuItem>
+                <MenuItem onClick={() => exportPage("pdf")}>PDF document</MenuItem>
+              </Menu>
             </Box>
+            {exportPageError && (
+              <Alert severity="error" sx={{ mt: 1 }} data-html2canvas-ignore>
+                {exportPageError}
+              </Alert>
+            )}
           </Box>
         </CardContent>
       </Card>
@@ -4681,7 +4714,7 @@ const MultiVariateScatterPlotTab = ({
                       minWidth: 34,
                       px: 0.75,
                       borderColor: "#E2E8F0",
-                      color: "#475569",
+                      color: "#334155",
                     },
                   }}
                 >
@@ -4720,7 +4753,7 @@ const MultiVariateScatterPlotTab = ({
                       height: 34,
                       borderRadius: 2,
                       borderColor: "#C7D2FE",
-                      color: "#4F46E5",
+                      color: "#1D4ED8",
                       bgcolor: "#F5F7FF",
                     }}
                   >
@@ -4738,7 +4771,7 @@ const MultiVariateScatterPlotTab = ({
                     height: 34,
                     borderRadius: 2,
                     borderColor: "#E2E8F0",
-                    color: "#475569",
+                    color: "#334155",
                   }}
                 >
                   Chart Settings
@@ -4757,7 +4790,7 @@ const MultiVariateScatterPlotTab = ({
                 bgcolor: "#F8FAFC",
                 border: "1px solid #E8EDF5",
                 borderRadius: 2,
-                color: "#64748B",
+                color: "#475569",
               }}
             >
               <PanToolIcon sx={{ fontSize: 15, color: "#6366F1" }} />
@@ -5088,7 +5121,7 @@ const MultiVariateScatterPlotTab = ({
                           >
                             <Typography
                               variant="body2"
-                              sx={{ fontSize: "0.85rem", color: "#475569" }}
+                              sx={{ fontSize: "0.85rem", color: "#334155" }}
                             >
                               <span
                                 style={{ fontWeight: 600, color: "#0F172A" }}
@@ -5102,7 +5135,7 @@ const MultiVariateScatterPlotTab = ({
                             </Typography>
                             <Typography
                               variant="body2"
-                              sx={{ fontSize: "0.85rem", color: "#475569" }}
+                              sx={{ fontSize: "0.85rem", color: "#334155" }}
                             >
                               <span
                                 style={{ fontWeight: 600, color: "#0F172A" }}

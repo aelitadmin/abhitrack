@@ -474,7 +474,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
             helper: correlationSummary.strongestWith?.variable || 'No comparable variable',
             icon: <TrendingUpRoundedIcon />,
             iconBg: '#EFF6FF',
-            iconColor: '#2563EB',
+            iconColor: '#1D4ED8',
         },
         {
             label: 'Strongest without product',
@@ -547,7 +547,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                                 >
                                     Correlation Analysis
                                 </Typography>
-                                <Typography variant="body2" sx={{ color: '#64748B', mt: 0.25 }}>
+                                <Typography variant="body2" sx={{ color: '#475569', mt: 0.25 }}>
                                     Compare how each variable relates to the selected parameter with and without product.
                                 </Typography>
                             </Box>
@@ -578,7 +578,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                 <Grid container spacing={2} alignItems="center">
                     <Grid item xs={12} md={7}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                            <TuneRoundedIcon sx={{ color: '#64748B', fontSize: 19 }} />
+                            <TuneRoundedIcon sx={{ color: '#475569', fontSize: 19 }} />
                             <Typography variant="body2" sx={{ fontWeight: 750, color: '#334155' }}>
                                 Analysis variable
                             </Typography>
@@ -625,7 +625,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                             <Typography variant="body2" sx={{ color: '#334155', fontWeight: 650, mt: 0.5 }}>
                                 Pearson correlation · With Product vs Without Product
                             </Typography>
-                            <Typography variant="caption" sx={{ color: '#64748B', mt: 0.4 }}>
+                            <Typography variant="caption" sx={{ color: '#475569', mt: 0.4 }}>
                                 {correlationSummary.comparedCount} comparable variables
                             </Typography>
                         </Box>
@@ -639,7 +639,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                         <Paper elevation={0} sx={{ ...ui.surface, p: 2.25, height: '100%' }}>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}>
                                 <Box sx={{ minWidth: 0 }}>
-                                    <Typography variant="body2" sx={{ color: '#64748B', fontWeight: 650 }}>
+                                    <Typography variant="body2" sx={{ color: '#475569', fontWeight: 650 }}>
                                         {metric.label}
                                     </Typography>
                                     <Typography
@@ -657,7 +657,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                                         variant="caption"
                                         title={metric.helper}
                                         sx={{
-                                            color: '#64748B',
+                                            color: '#475569',
                                             display: 'block',
                                             mt: 0.75,
                                             overflow: 'hidden',
@@ -707,7 +707,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                                     height: 38,
                                     borderRadius: 2,
                                     bgcolor: '#EFF6FF',
-                                    color: '#2563EB',
+                                    color: '#1D4ED8',
                                     display: 'grid',
                                     placeItems: 'center',
                                 }}
@@ -718,7 +718,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                                 <Typography variant="h6" sx={{ fontWeight: 800, color: '#172B4D', lineHeight: 1.2 }}>
                                     Correlation Heatmap
                                 </Typography>
-                                <Typography variant="caption" sx={{ color: '#64748B' }}>
+                                <Typography variant="caption" sx={{ color: '#475569' }}>
                                     Values range from -1 to +1. Stronger absolute values indicate stronger relationships.
                                 </Typography>
                             </Box>
@@ -759,7 +759,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                             alignItems: 'center',
                             flexWrap: 'wrap',
                             gap: 1.5,
-                            color: '#64748B',
+                            color: '#475569',
                         }}
                     >
                         <Typography variant="caption" sx={{ fontWeight: 700 }}>Correlation strength:</Typography>
@@ -797,7 +797,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                             <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#172B4D' }}>
                                 Highest Correlations
                             </Typography>
-                            <Typography variant="caption" sx={{ color: '#64748B' }}>
+                            <Typography variant="caption" sx={{ color: '#475569' }}>
                                 Top {correlationData.topWithProduct.length} variables ranked by absolute With Product correlation
                             </Typography>
                         </Box>
@@ -809,7 +809,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                                 placeItems: 'center',
                                 borderRadius: 2,
                                 bgcolor: '#F1F5F9',
-                                color: '#475569',
+                                color: '#334155',
                             }}
                         >
                             <ExpandMoreIcon
@@ -827,11 +827,11 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                                 <Table stickyHeader size="small">
                                     <TableHead>
                                         <TableRow>
-                                            <TableCell sx={{ fontWeight: 750, bgcolor: '#F8FAFC', color: '#64748B', width: 55 }}>#</TableCell>
+                                            <TableCell sx={{ fontWeight: 750, bgcolor: '#F8FAFC', color: '#475569', width: 55 }}>#</TableCell>
                                             <TableCell sx={{ fontWeight: 750, bgcolor: '#F8FAFC', color: '#334155' }}>Variable</TableCell>
-                                            <TableCell align="right" sx={{ fontWeight: 750, bgcolor: '#F8FAFC', color: '#2563EB' }}>With Product</TableCell>
+                                            <TableCell align="right" sx={{ fontWeight: 750, bgcolor: '#F8FAFC', color: '#1D4ED8' }}>With Product</TableCell>
                                             <TableCell align="right" sx={{ fontWeight: 750, bgcolor: '#F8FAFC', color: '#EA580C' }}>Without Product</TableCell>
-                                            <TableCell align="right" sx={{ fontWeight: 750, bgcolor: '#F8FAFC', color: '#64748B' }}>Strength</TableCell>
+                                            <TableCell align="right" sx={{ fontWeight: 750, bgcolor: '#F8FAFC', color: '#475569' }}>Strength</TableCell>
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
@@ -848,7 +848,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                                                     <TableCell sx={{ color: '#94A3B8', fontWeight: 650 }}>{index + 1}</TableCell>
                                                     <TableCell sx={{ fontWeight: 650, color: '#334155' }}>{item.variable}</TableCell>
                                                     <TableCell align="right">
-                                                        <Box component="span" sx={{ fontWeight: 800, color: '#2563EB' }}>
+                                                        <Box component="span" sx={{ fontWeight: 800, color: '#1D4ED8' }}>
                                                             {formatCorrelation(item.correlation)}
                                                         </Box>
                                                     </TableCell>
@@ -866,7 +866,7 @@ const CorrelationAnalysisTab = ({ availableColumns, withProductData, withoutProd
                                                                 py: 0.35,
                                                                 borderRadius: 10,
                                                                 bgcolor: '#F1F5F9',
-                                                                color: '#475569',
+                                                                color: '#334155',
                                                                 fontSize: '0.72rem',
                                                                 fontWeight: 750,
                                                             }}

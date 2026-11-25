@@ -27,9 +27,9 @@ import {
 import customTheme from "../theme/customTheme";
 
 const COLORS = {
-  navy: "#0B1F33",
+  navy: "#090D16",
   navyLight: "#12314D",
-  blue: "#2563EB",
+  blue: "#1D4ED8",
   blueLight: "#60A5FA",
   cyan: "#38BDF8",
   text: "#172033",
@@ -85,7 +85,7 @@ const NoMatch = () => {
             background: `
               radial-gradient(
                 circle at 10% 10%,
-                rgba(37, 99, 235, 0.07),
+                rgba(29, 78, 216, 0.07),
                 transparent 30rem
               ),
               radial-gradient(
@@ -108,12 +108,12 @@ const NoMatch = () => {
 
             backgroundImage: `
               linear-gradient(
-                rgba(11, 31, 51, 0.025) 1px,
+                rgba(9, 13, 22, 0.025) 1px,
                 transparent 1px
               ),
               linear-gradient(
                 90deg,
-                rgba(11, 31, 51, 0.025) 1px,
+                rgba(9, 13, 22, 0.025) 1px,
                 transparent 1px
               )
             `,
@@ -592,7 +592,7 @@ const NoMatch = () => {
                             fontSize: "0.85rem",
 
                             boxShadow:
-                              "0 8px 18px rgba(11,31,51,0.15)",
+                              "0 8px 18px rgba(9, 13, 22,0.15)",
 
                             "&:hover": {
                               bgcolor: COLORS.navyLight,
@@ -600,7 +600,7 @@ const NoMatch = () => {
                               transform: "translateY(-1px)",
 
                               boxShadow:
-                                "0 12px 22px rgba(11,31,51,0.18)",
+                                "0 12px 22px rgba(9, 13, 22,0.18)",
                             },
 
                             transition: "all 0.2s ease",

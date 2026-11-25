@@ -389,7 +389,7 @@ function FileUploader({
                         <InsertDriveFileRounded
                             sx={{
                                 fontSize: 17,
-                                color: '#64748B',
+                                color: '#475569',
                             }}
                         />
 
@@ -501,7 +501,7 @@ function FileUploader({
                     borderColor: error
                         ? '#FCA5A5'
                         : dragOver
-                        ? '#2563EB'
+                        ? '#1D4ED8'
                         : hasFile
                         ? '#BFDBFE'
                         : '#CBD5E1',
@@ -545,10 +545,10 @@ function FileUploader({
 
                     '&:focus-visible': {
                         borderColor:
-                            '#2563EB',
+                            '#1D4ED8',
 
                         boxShadow:
-                            '0 0 0 4px rgba(37, 99, 235, 0.10)',
+                            '0 0 0 4px rgba(29, 78, 216, 0.10)',
                     },
 
                     ...(dragOver && {
@@ -556,7 +556,7 @@ function FileUploader({
                             'translateY(-1px)',
 
                         boxShadow:
-                            '0 12px 28px rgba(37, 99, 235, 0.10)',
+                            '0 12px 28px rgba(29, 78, 216, 0.10)',
                     }),
                 }}
             >
@@ -580,7 +580,7 @@ function FileUploader({
 
                         bgcolor:
                             dragOver
-                                ? 'rgba(37, 99, 235, 0.08)'
+                                ? 'rgba(29, 78, 216, 0.08)'
                                 : 'rgba(148, 163, 184, 0.05)',
 
                         pointerEvents:
@@ -663,10 +663,10 @@ function FileUploader({
                             color: error
                                 ? '#DC2626'
                                 : dragOver
-                                ? '#2563EB'
+                                ? '#1D4ED8'
                                 : hasFile
-                                ? '#2563EB'
-                                : '#64748B',
+                                ? '#1D4ED8'
+                                : '#475569',
 
                             border:
                                 '1px solid',
@@ -692,7 +692,7 @@ function FileUploader({
                                 }
                                 sx={{
                                     color:
-                                        '#2563EB',
+                                        '#1D4ED8',
                                 }}
                             />
                         ) : hasFile ? (
@@ -720,7 +720,7 @@ function FileUploader({
                         variant="body2"
                         sx={{
                             color:
-                                '#1E293B',
+                                '#0F172A',
 
                             fontSize:
                                 '0.88rem',
@@ -750,7 +750,7 @@ function FileUploader({
                                 mt: 0.45,
 
                                 color:
-                                    '#64748B',
+                                    '#475569',
 
                                 fontSize:
                                     '0.72rem',
@@ -817,7 +817,7 @@ function FileUploader({
                                                 16,
 
                                             color:
-                                                '#2563EB',
+                                                '#1D4ED8',
                                         }}
                                     />
 
@@ -868,7 +868,7 @@ function FileUploader({
                                                     '#EFF6FF',
 
                                                 color:
-                                                    '#2563EB',
+                                                    '#1D4ED8',
 
                                                 fontSize:
                                                     '0.58rem',
@@ -929,12 +929,12 @@ function FileUploader({
                                 boxShadow:
                                     hasFile
                                         ? 'none'
-                                        : '0 5px 12px rgba(37, 99, 235, 0.18)',
+                                        : '0 5px 12px rgba(29, 78, 216, 0.18)',
 
                                 ...(hasFile
                                     ? {
                                           color:
-                                              '#2563EB',
+                                              '#1D4ED8',
 
                                           borderColor:
                                               '#BFDBFE',
@@ -953,7 +953,7 @@ function FileUploader({
                                       }
                                     : {
                                           bgcolor:
-                                              '#2563EB',
+                                              '#1D4ED8',
 
                                           '&:hover':
                                               {
@@ -961,7 +961,7 @@ function FileUploader({
                                                       '#1D4ED8',
 
                                                   boxShadow:
-                                                      '0 6px 15px rgba(37, 99, 235, 0.22)',
+                                                      '0 6px 15px rgba(29, 78, 216, 0.22)',
                                               },
                                       }),
                             }}
@@ -1021,7 +1021,7 @@ function FileUploader({
                                                     '#F8FAFC',
 
                                                 color:
-                                                    '#64748B',
+                                                    '#475569',
 
                                                 border:
                                                     '1px solid #E2E8F0',
@@ -1128,7 +1128,7 @@ function FileUploader({
                                         '#EFF6FF',
 
                                     color:
-                                        '#2563EB',
+                                        '#1D4ED8',
 
                                     border:
                                         '1px solid #DBEAFE',
@@ -1147,7 +1147,7 @@ function FileUploader({
                                     variant="body2"
                                     sx={{
                                         color:
-                                            '#1E293B',
+                                            '#0F172A',
 
                                         fontWeight:
                                             800,
@@ -1169,7 +1169,7 @@ function FileUploader({
                                         mt: 0.15,
 
                                         color:
-                                            '#64748B',
+                                            '#475569',
 
                                         fontSize:
                                             '0.66rem',

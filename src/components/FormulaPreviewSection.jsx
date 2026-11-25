@@ -731,7 +731,7 @@ const FormulaPreviewSection = React.memo(
                                         '#EFF6FF',
 
                                     color:
-                                        '#2563EB',
+                                        '#1D4ED8',
 
                                     border:
                                         '1px solid #DBEAFE',
@@ -752,7 +752,7 @@ const FormulaPreviewSection = React.memo(
                                     variant="body2"
                                     sx={{
                                         color:
-                                            '#1E293B',
+                                            '#0F172A',
 
                                         fontSize:
                                             '0.82rem',
@@ -777,7 +777,7 @@ const FormulaPreviewSection = React.memo(
                                         mt: 0.2,
 
                                         color:
-                                            '#64748B',
+                                            '#475569',
 
                                         fontSize:
                                             '0.65rem',
@@ -928,12 +928,12 @@ const FormulaPreviewSection = React.memo(
 
                         bgcolor: '#F8FBFF',
 
-                        color: '#475569',
+                        color: '#334155',
 
                         '& .MuiAlert-icon':
                             {
                                 color:
-                                    '#2563EB',
+                                    '#1D4ED8',
                             },
 
                         '& .MuiAlert-message':
@@ -976,7 +976,7 @@ const FormulaPreviewSection = React.memo(
                         sx={{
                             fontSize: 17,
 
-                            color: '#64748B',
+                            color: '#475569',
                         }}
                     />
 
@@ -1289,7 +1289,7 @@ const DatasetPreviewCard = ({
                                 '#F1F5F9',
 
                             color:
-                                '#64748B',
+                                '#475569',
                         }}
                     >
                         <TableRowsRounded
@@ -1320,7 +1320,7 @@ const DatasetPreviewCard = ({
                                 variant="body2"
                                 sx={{
                                     color:
-                                        '#1E293B',
+                                        '#0F172A',
 
                                     fontSize:
                                         '0.76rem',
@@ -1343,7 +1343,7 @@ const DatasetPreviewCard = ({
                                         '#F1F5F9',
 
                                     color:
-                                        '#64748B',
+                                        '#475569',
 
                                     border:
                                         '1px solid #E2E8F0',
@@ -1401,7 +1401,7 @@ const DatasetPreviewCard = ({
                             '#FFFFFF',
 
                         color:
-                            '#64748B',
+                            '#475569',
 
                         border:
                             '1px solid #E2E8F0',

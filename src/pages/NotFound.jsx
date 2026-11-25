@@ -29,10 +29,10 @@ const NotFound = () => {
   ========================================================= */
 
   const COLORS = {
-    navy: "#0B1F33",
+    navy: "#090D16",
     navyLight: "#12314D",
 
-    blue: "#2563EB",
+    blue: "#1D4ED8",
     blueDark: "#1D4ED8",
     cyan: "#38BDF8",
 
@@ -263,7 +263,7 @@ const NotFound = () => {
 
                   radial-gradient(
                     circle at 80% 90%,
-                    rgba(37,99,235,0.18),
+                    rgba(29, 78, 216,0.18),
                     transparent 20rem
                   ),
 
@@ -648,7 +648,7 @@ const NotFound = () => {
                     fontWeight: 750,
 
                     boxShadow:
-                      "0 8px 20px rgba(11,31,51,0.16)",
+                      "0 8px 20px rgba(9, 13, 22,0.16)",
 
                     "&:hover": {
                       bgcolor: COLORS.navyLight,
@@ -657,7 +657,7 @@ const NotFound = () => {
                         "translateY(-1px)",
 
                       boxShadow:
-                        "0 12px 25px rgba(11,31,51,0.20)",
+                        "0 12px 25px rgba(9, 13, 22,0.20)",
                     },
 
                     transition:

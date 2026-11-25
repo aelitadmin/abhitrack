@@ -54,10 +54,10 @@ const loadRazorpay = () =>
 ========================================================= */
 
 const COLORS = {
-  navy: "#0B1F33",
+  navy: "#090D16",
   navyLight: "#12314D",
 
-  blue: "#2563EB",
+  blue: "#1D4ED8",
   blueDark: "#1D4ED8",
   blueSoft: "#EFF6FF",
 
@@ -793,7 +793,7 @@ const Payment = () => {
                   fontWeight: 750,
 
                   boxShadow:
-                    "0 8px 20px rgba(11,31,51,0.16)",
+                    "0 8px 20px rgba(9, 13, 22,0.16)",
 
                   "&:hover": {
                     bgcolor: COLORS.navyLight,
@@ -802,7 +802,7 @@ const Payment = () => {
                       "translateY(-1px)",
 
                     boxShadow:
-                      "0 12px 25px rgba(11,31,51,0.2)",
+                      "0 12px 25px rgba(9, 13, 22,0.2)",
                   },
 
                   "&.Mui-disabled": {

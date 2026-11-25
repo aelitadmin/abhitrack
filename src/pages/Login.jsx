@@ -35,9 +35,9 @@ import { useAuth } from "../hooks/useAuth";
 import { clearAuthData, isAuthenticated } from "../utils/authUtils";
 
 const COLORS = {
-  navy: "#0B1F33",
+  navy: "#090D16",
   navyLight: "#12314D",
-  blue: "#2563EB",
+  blue: "#1D4ED8",
   blueLight: "#60A5FA",
   cyan: "#38BDF8",
   text: "#172033",
@@ -237,7 +237,7 @@ const Login = () => {
               ),
               radial-gradient(
                 circle at 15% 90%,
-                rgba(37, 99, 235, 0.14),
+                rgba(29, 78, 216, 0.14),
                 transparent 24rem
               ),
               linear-gradient(
@@ -893,14 +893,14 @@ const Login = () => {
                   fontSize: "0.92rem",
                   fontWeight: 750,
 
-                  boxShadow: "0 8px 20px rgba(11,31,51,0.16)",
+                  boxShadow: "0 8px 20px rgba(9, 13, 22,0.16)",
 
                   "&:hover": {
                     bgcolor: COLORS.navyLight,
 
                     transform: "translateY(-1px)",
 
-                    boxShadow: "0 12px 25px rgba(11,31,51,0.20)",
+                    boxShadow: "0 12px 25px rgba(9, 13, 22,0.20)",
                   },
 
                   "&.Mui-disabled": {

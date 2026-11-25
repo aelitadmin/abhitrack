@@ -289,7 +289,7 @@ function ColumnSelector({
                 label: 'Numeric',
                 icon: <NumbersRounded sx={{ fontSize: 15 }} />,
                 bgcolor: '#EFF6FF',
-                color: '#2563EB',
+                color: '#1D4ED8',
             };
         }
 
@@ -306,7 +306,7 @@ function ColumnSelector({
             label: 'Column',
             icon: <ViewColumnRounded sx={{ fontSize: 15 }} />,
             bgcolor: '#F1F5F9',
-            color: '#64748B',
+            color: '#475569',
         };
     };
 
@@ -456,7 +456,7 @@ function ColumnSelector({
 
                                     mt: 0.3,
 
-                                    color: '#64748B',
+                                    color: '#475569',
 
                                     lineHeight: 1.4,
                                 }}
@@ -480,7 +480,7 @@ function ColumnSelector({
                             height: 27,
 
                             bgcolor: '#F1F5F9',
-                            color: '#475569',
+                            color: '#334155',
 
                             fontSize: '0.7rem',
                             fontWeight: 750,
@@ -554,12 +554,12 @@ function ColumnSelector({
                                 bgcolor: '#FFFFFF',
 
                                 boxShadow:
-                                    '0 0 0 4px rgba(37, 99, 235, 0.07)',
+                                    '0 0 0 4px rgba(29, 78, 216, 0.07)',
                             },
 
                             '&.Mui-focused fieldset': {
                                 borderColor:
-                                    '#2563EB',
+                                    '#1D4ED8',
 
                                 borderWidth:
                                     '1.5px',
@@ -637,7 +637,7 @@ function ColumnSelector({
 
                                     color: active
                                         ? '#1D4ED8'
-                                        : '#64748B',
+                                        : '#475569',
 
                                     fontWeight: active
                                         ? 750
@@ -651,7 +651,7 @@ function ColumnSelector({
 
                                     '& .MuiChip-icon': {
                                         color: active
-                                            ? '#2563EB'
+                                            ? '#1D4ED8'
                                             : '#94A3B8',
                                     },
 
@@ -730,7 +730,7 @@ function ColumnSelector({
                                 bgcolor:
                                     'transparent',
 
-                                color: '#2563EB',
+                                color: '#1D4ED8',
 
                                 fontFamily:
                                     'inherit',
@@ -818,7 +818,7 @@ function ColumnSelector({
                                         variant="caption"
                                         sx={{
                                             color:
-                                                '#64748B',
+                                                '#475569',
 
                                             fontWeight:
                                                 700,
@@ -1152,7 +1152,7 @@ function ColumnSelector({
                                                 '#FFFFFF',
 
                                             color:
-                                                '#475569',
+                                                '#334155',
 
                                             fontFamily:
                                                 'inherit',
@@ -1207,7 +1207,7 @@ const MuiClearButton = ({ onClick }) => {
 
                     '&:hover': {
                         bgcolor: '#F1F5F9',
-                        color: '#475569',
+                        color: '#334155',
                     },
                 }}
             >

@@ -3,7 +3,7 @@ import {
     Box, Typography, Card, CardContent, Grid, Alert, TextField, Autocomplete,
     IconButton, Tooltip as MuiTooltip, ToggleButton, ToggleButtonGroup,
     useTheme, useMediaQuery, Button, Switch, FormControlLabel, Collapse,
-    List, ListItem, ListItemText, ListItemIcon, Slider, Divider, Chip
+    List, ListItem, ListItemText, ListItemIcon, Slider, Divider, Chip, Menu, MenuItem
 } from '@mui/material';
 import DebouncedTextField from '../DebouncedTextField';
 import {
@@ -21,6 +21,7 @@ import BarChartIcon from '@mui/icons-material/BarChart';
 import * as d3 from 'd3';
 import logo from "../../assets/abhitech-logo.png";
 import html2canvas from "html2canvas";
+import { downloadCanvas } from "../../utils/exportCanvas";
 import ChartSettingsModal from '../ChartSettingsModal';
 import SaveVisualizationButton from '../SaveVisualizationButton';
 
@@ -58,7 +59,7 @@ const DATASET_COLORS = [
     { area: '#7C3AED', bar: '#DDD6FE' },  
     { area: '#DB2777', bar: '#FBCFE8' },  
     { area: '#D97706', bar: '#FDE68A' },  
-    { area: '#64748B', bar: '#D6D3D1' },  
+    { area: '#475569', bar: '#D6D3D1' },  
 ];
 
 const DEFAULT_COMBINED_COLOR_OPTIONS = [
@@ -293,6 +294,9 @@ const DistributionCurveTab = ({
     const withoutProductChartRef = useRef(null);
     const withProductChartRef = useRef(null);
     const pageRef = useRef(null);
+    const [exportMenuAnchor, setExportMenuAnchor] = useState(null);
+    const [isExportingPage, setIsExportingPage] = useState(false);
+    const [exportPageError, setExportPageError] = useState("");
 
     const isValidDateValue = (value) => {
         if (value instanceof Date && !isNaN(value.getTime())) return true;
@@ -896,14 +900,26 @@ const DistributionCurveTab = ({
         });
     };
 
-    const downloadPageAsPNG = async () => {
+    const exportPage = async (format) => {
+        setExportMenuAnchor(null);
         if (!pageRef.current) return;
         const o1 = showSummaryCards; const o2 = showInsights;
+        setIsExportingPage(true);
+        setExportPageError("");
         setShowSummaryCards(true); setShowInsights(true);
-        await new Promise(r => setTimeout(r, 400));
-        const canvas = await html2canvas(pageRef.current, { useCORS: true, backgroundColor: '#fff', scale: 2, logging: false, windowWidth: pageRef.current.scrollWidth, windowHeight: pageRef.current.scrollHeight });
-        setShowSummaryCards(o1); setShowInsights(o2);
-        const link = document.createElement('a'); link.download = `${generateFileName('DistributionCurve_Page')}.png`; link.href = canvas.toDataURL('image/png'); link.click();
+        try {
+            await new Promise(r => setTimeout(r, 400));
+            const element = pageRef.current;
+            const canvas = await html2canvas(element, { useCORS: true, backgroundColor: '#fff', scale: 2, logging: false, windowWidth: element.scrollWidth, windowHeight: element.scrollHeight });
+            await downloadCanvas(canvas, `${generateFileName('DistributionCurve_Page')}.${format}`, format);
+        } catch (error) {
+            console.error(`Could not export page as ${format.toUpperCase()}:`, error);
+            setExportPageError(`Could not export as ${format.toUpperCase()}. Please try again.`);
+        } finally {
+            setShowSummaryCards(o1);
+            setShowInsights(o2);
+            setIsExportingPage(false);
+        }
     };
 
     
@@ -1149,7 +1165,7 @@ const DistributionCurveTab = ({
                                                 label={option} 
                                                 {...getTagProps({ index })} 
                                                 size="small"
-                                                sx={{ bgcolor: columnColorMap[option]?.with || '#2563EB', color: 'white', fontWeight: 'bold' }} 
+                                                sx={{ bgcolor: columnColorMap[option]?.with || '#1D4ED8', color: 'white', fontWeight: 'bold' }} 
                                             />
                                         ))
                                     }
@@ -1512,15 +1528,15 @@ const DistributionCurveTab = ({
                                 {showGrid && <CartesianGrid strokeDasharray="3 5" stroke="#DCE5F0" vertical={false} />}
                                 <XAxis dataKey="binMiddle"
                                     label={{ value: effectiveXAxisLabel, position: 'insideBottom', offset: isMobile ? -30 : -20, style: { fontSize: isMobile ? '12px' : '13px', fill: '#555' } }}
-                                    minTickGap={isMobile ? 16 : 5} tick={{ fontSize: isMobile ? 10 : 12, fill: '#64748B' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={{ stroke: '#CBD5E1' }} domain={xAxisDomain} type="number"
+                                    minTickGap={isMobile ? 16 : 5} tick={{ fontSize: isMobile ? 10 : 12, fill: '#475569' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={{ stroke: '#CBD5E1' }} domain={xAxisDomain} type="number"
                                     tickFormatter={activeXAxisIsDate ? formatDateValue : undefined} />
                                 <YAxis yAxisId="left"
-                                    label={{ value: displayedYAxisLabel, angle: -90, position: 'insideLeft', offset: -5, style: { fontSize: isMobile ? '12px' : '13px', fill: '#475569', fontWeight: 600 } }}
-                                    tick={{ fontSize: isMobile ? 10 : 12, fill: '#64748B' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} domain={yAxisDomain}
+                                    label={{ value: displayedYAxisLabel, angle: -90, position: 'insideLeft', offset: -5, style: { fontSize: isMobile ? '12px' : '13px', fill: '#334155', fontWeight: 600 } }}
+                                    tick={{ fontSize: isMobile ? 10 : 12, fill: '#475569' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} domain={yAxisDomain}
                                     tickFormatter={!normalizeToPeak && activeYAxisIsDate ? formatDateValue : undefined} />
                                 <YAxis yAxisId="right" orientation="right"
-                                    label={{ value: normalizeToPeak ? 'Count (% of peak)' : 'Count', angle: 90, position: 'insideRight', offset: -5, style: { fontSize: isMobile ? '12px' : '13px', fill: '#475569', fontWeight: 600 } }}
-                                    tick={{ fontSize: isMobile ? 10 : 12, fill: '#64748B' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} domain={countAxisDomain} />
+                                    label={{ value: normalizeToPeak ? 'Count (% of peak)' : 'Count', angle: 90, position: 'insideRight', offset: -5, style: { fontSize: isMobile ? '12px' : '13px', fill: '#334155', fontWeight: 600 } }}
+                                    tick={{ fontSize: isMobile ? 10 : 12, fill: '#475569' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} domain={countAxisDomain} />
                                 <Tooltip
                                     formatter={(value, name, item) => {
                                         if (normalizeToPeak) {
@@ -1811,7 +1827,7 @@ const DistributionCurveTab = ({
                                 >
                                     Distribution Curve
                                 </Typography>
-                                <Typography variant="body2" sx={{ color: '#64748B', mt: 0.3, maxWidth: 680 }}>
+                                <Typography variant="body2" sx={{ color: '#475569', mt: 0.3, maxWidth: 680 }}>
                                     Explore variable distributions across datasets, compare patterns, and tune the visualization without losing analytical context.
                                 </Typography>
                             </Box>
@@ -1843,7 +1859,9 @@ const DistributionCurveTab = ({
                             <Button
                                 variant="contained"
                                 startIcon={<DownloadIcon />}
-                                onClick={downloadPageAsPNG}
+                                onClick={(event) => setExportMenuAnchor(event.currentTarget)}
+                                disabled={isExportingPage}
+                                aria-haspopup="menu"
                                 sx={{
                                     borderRadius: 2,
                                     textTransform: 'none',
@@ -1853,9 +1871,22 @@ const DistributionCurveTab = ({
                                     '&:hover': { bgcolor: '#223A61', boxShadow: 'none' },
                                 }}
                             >
-                                Export Page
+                                {isExportingPage ? 'Exporting…' : 'Export Page'}
                             </Button>
+                            <Menu
+                                anchorEl={exportMenuAnchor}
+                                open={Boolean(exportMenuAnchor)}
+                                onClose={() => setExportMenuAnchor(null)}
+                            >
+                                <MenuItem onClick={() => exportPage('png')}>PNG image</MenuItem>
+                                <MenuItem onClick={() => exportPage('pdf')}>PDF document</MenuItem>
+                            </Menu>
                         </Box>
+                        {exportPageError && (
+                            <Alert severity="error" sx={{ mt: 1 }} data-html2canvas-ignore>
+                                {exportPageError}
+                            </Alert>
+                        )}
                     </Box>
 
                     <Box
@@ -1869,12 +1900,12 @@ const DistributionCurveTab = ({
                         <Chip
                             size="small"
                             label={`${allDatasets.length} dataset${allDatasets.length === 1 ? '' : 's'}`}
-                            sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 700 }}
+                            sx={{ bgcolor: '#F1F5F9', color: '#334155', fontWeight: 700 }}
                         />
                         <Chip
                             size="small"
                             label={`${selectedColumns.length} X variable${selectedColumns.length === 1 ? '' : 's'} selected`}
-                            sx={{ bgcolor: '#EFF6FF', color: '#2563EB', fontWeight: 700 }}
+                            sx={{ bgcolor: '#EFF6FF', color: '#1D4ED8', fontWeight: 700 }}
                         />
                         <Chip
                             size="small"
@@ -1917,7 +1948,7 @@ const DistributionCurveTab = ({
                                         borderRadius: '7px !important',
                                         textTransform: 'none',
                                         fontWeight: 700,
-                                        color: '#64748B',
+                                        color: '#475569',
                                         py: 0.8,
                                     },
                                     '& .Mui-selected': {
@@ -1981,7 +2012,7 @@ const DistributionCurveTab = ({
                                 <Grid item xs={12} md={6}>
                                     <Box sx={{ px: 0.5 }}>
                                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                                            <Typography variant="body2" sx={{ color: '#475569', fontWeight: 650 }}>
+                                            <Typography variant="body2" sx={{ color: '#334155', fontWeight: 650 }}>
                                                 Histogram resolution
                                             </Typography>
                                             <Typography variant="body2" sx={{ color: '#172B4D', fontWeight: 800 }}>
@@ -2001,7 +2032,7 @@ const DistributionCurveTab = ({
                                                 { value: 35, label: '35' },
                                                 { value: 50, label: '50' },
                                             ]}
-                                            sx={{ color: '#2563EB' }}
+                                            sx={{ color: '#1D4ED8' }}
                                         />
                                     </Box>
                                 </Grid>
@@ -2028,7 +2059,7 @@ const DistributionCurveTab = ({
                                                         bgcolor: checked ? '#F8FBFF' : '#FAFBFD',
                                                     }}
                                                 >
-                                                    <Typography variant="caption" sx={{ color: '#475569', fontWeight: 650 }}>
+                                                    <Typography variant="caption" sx={{ color: '#334155', fontWeight: 650 }}>
                                                         {label}
                                                     </Typography>
                                                     <Switch

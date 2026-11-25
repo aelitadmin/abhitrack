@@ -116,7 +116,7 @@ function CalculatedColumnsList({
                         <Typography
                             variant="body2"
                             sx={{
-                                color: '#1E293B',
+                                color: '#0F172A',
                                 fontWeight: 700,
                                 fontSize: { xs: '0.85rem', sm: '0.9rem' },
                                 overflow: 'hidden',
@@ -135,7 +135,7 @@ function CalculatedColumnsList({
                             sx={{
                                 display: 'block',
                                 mt: 0.35,
-                                color: '#64748B',
+                                color: '#475569',
                                 fontFamily:
                                     '"SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace',
                                 fontSize: { xs: '0.7rem', sm: '0.74rem' },
@@ -240,7 +240,7 @@ function CalculatedColumnsList({
                                     variant="caption"
                                     sx={{
                                         display: 'block',
-                                        color: '#64748B',
+                                        color: '#475569',
                                         mt: 0.35,
                                         lineHeight: 1.45
                                     }}
@@ -257,7 +257,7 @@ function CalculatedColumnsList({
                                 flexShrink: 0,
                                 height: 27,
                                 bgcolor: '#F1F5F9',
-                                color: '#475569',
+                                color: '#334155',
                                 fontWeight: 700,
                                 fontSize: '0.7rem',
                                 '& .MuiChip-label': { px: 1.1 }
@@ -383,7 +383,7 @@ function CalculatedColumnsList({
                                     placeItems: 'center',
                                     borderRadius: 2.5,
                                     bgcolor: '#F1F5F9',
-                                    color: '#64748B'
+                                    color: '#475569'
                                 }}
                             >
                                 <AddRounded sx={{ fontSize: 29 }} />

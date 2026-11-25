@@ -272,7 +272,7 @@ const DifferencePlot = ({ draws, ciLower, ciUpper }) => {
             y={padT + plotH - h}
             width={Math.max(barW - 1, 1)}
             height={h}
-            fill={inside ? "#2563EB" : "#BFD3F8"}
+            fill={inside ? "#1D4ED8" : "#BFD3F8"}
           />
         );
       })}
@@ -311,7 +311,7 @@ const DifferencePlot = ({ draws, ciLower, ciUpper }) => {
           y={padT + plotH + 16}
           textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"}
           fontSize="11"
-          fill="#64748B"
+          fill="#475569"
         >
           {Number(t.toPrecision(3))}
         </text>
@@ -472,7 +472,7 @@ const BayesianTab = ({
       "Columns analyzed",
       results.length,
       "Numeric columns with enough data",
-      "#2563EB",
+      "#1D4ED8",
     ],
     ["Likely increase", counts.increase, `Higher in ${labelWith}`, "#D97706"],
     ["Likely decrease", counts.decrease, `Lower in ${labelWith}`, "#0284C7"],
@@ -480,7 +480,7 @@ const BayesianTab = ({
       "No clear change",
       counts.uncertain,
       "Not enough evidence either way",
-      "#64748B",
+      "#475569",
     ],
   ];
 
@@ -500,7 +500,7 @@ const BayesianTab = ({
         >
           Bayesian Analysis
         </Typography>
-        <Typography variant="body2" sx={{ color: "#64748B", mt: 0.5 }}>
+        <Typography variant="body2" sx={{ color: "#475569", mt: 0.5 }}>
           For each column, how likely is it that the average changed between{" "}
           {labelWith} and {labelWithout}, and by how much?
         </Typography>
@@ -522,7 +522,7 @@ const BayesianTab = ({
             >
               <Typography
                 variant="body2"
-                sx={{ color: "#64748B", fontWeight: 650 }}
+                sx={{ color: "#475569", fontWeight: 650 }}
               >
                 {label}
               </Typography>
@@ -672,7 +672,7 @@ const BayesianTab = ({
                         ["Effect size", fmt(selected.effectSize, 2)],
                       ].map(([label, value]) => (
                         <TableRow key={label}>
-                          <TableCell sx={{ color: "#475569" }}>
+                          <TableCell sx={{ color: "#334155" }}>
                             {label}
                           </TableCell>
                           <TableCell align="right" sx={{ fontWeight: 600 }}>
@@ -687,7 +687,7 @@ const BayesianTab = ({
               <Grid item xs={12} md={7}>
                 <Typography
                   variant="body2"
-                  sx={{ fontWeight: 650, color: "#475569", mb: 0.5 }}
+                  sx={{ fontWeight: 650, color: "#334155", mb: 0.5 }}
                 >
                   Likely values of the difference
                 </Typography>
@@ -765,7 +765,7 @@ const BayesianTab = ({
             }}
           >
             <Table size="small">
-              <TableHead sx={{ backgroundColor: "#F6F8FB" }}>
+              <TableHead sx={{ backgroundColor: "#F8FAFC" }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 700 }}>Column</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 700 }}>

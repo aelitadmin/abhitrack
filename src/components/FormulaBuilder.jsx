@@ -1223,7 +1223,7 @@ function FormulaBuilder({
 
                 mt: 0.25,
 
-                color: '#64748B',
+                color: '#475569',
 
                 fontSize: '0.7rem',
               }}
@@ -1364,7 +1364,7 @@ function FormulaBuilder({
 
                   borderRadius: 1.5,
 
-                  color: '#64748B',
+                  color: '#475569',
 
                   textTransform: 'none',
 
@@ -1380,7 +1380,7 @@ function FormulaBuilder({
                   bgcolor: '#FFFFFF',
 
                   color:
-                    '#2563EB !important',
+                    '#1D4ED8 !important',
 
                   boxShadow:
                     '0 2px 7px rgba(15, 23, 42, 0.08)',
@@ -1577,7 +1577,7 @@ function FormulaBuilder({
                                     '#93C5FD',
 
                                   color:
-                                    '#2563EB',
+                                    '#1D4ED8',
                                 },
                             }}
                           >
@@ -1654,7 +1654,7 @@ function FormulaBuilder({
                                 }
                                 sx={{
                                   color:
-                                    '#2563EB',
+                                    '#1D4ED8',
                                 }}
                               >
                                 <AddRounded />
@@ -1684,7 +1684,7 @@ function FormulaBuilder({
 
                   mb: 1,
 
-                  color: '#64748B',
+                  color: '#475569',
 
                   fontWeight: 700,
                 }}
@@ -1878,7 +1878,7 @@ function FormulaBuilder({
                           '#EFF6FF',
 
                         color:
-                          '#2563EB',
+                          '#1D4ED8',
                       }}
                     >
                       <TuneRounded
@@ -1894,7 +1894,7 @@ function FormulaBuilder({
                         variant="body2"
                         sx={{
                           color:
-                            '#1E293B',
+                            '#0F172A',
 
                           fontWeight:
                             800,
@@ -1916,7 +1916,7 @@ function FormulaBuilder({
                             'block',
 
                           color:
-                            '#64748B',
+                            '#475569',
 
                           fontSize:
                             '0.65rem',
@@ -2236,7 +2236,7 @@ function FormulaBuilder({
                           1.75,
 
                         bgcolor:
-                          '#2563EB',
+                          '#1D4ED8',
 
                         textTransform:
                           'none',
@@ -2248,7 +2248,7 @@ function FormulaBuilder({
                           750,
 
                         boxShadow:
-                          '0 4px 10px rgba(37,99,235,0.18)',
+                          '0 4px 10px rgba(29, 78, 216,0.18)',
 
                         '&:hover':
                           {
@@ -2373,7 +2373,7 @@ function FormulaBuilder({
               sx={{
                 ...secondaryButtonSx,
 
-                color: '#475569',
+                color: '#334155',
 
                 borderColor:
                   '#DCE3EC',
@@ -2400,7 +2400,7 @@ function FormulaBuilder({
                     sm: 'auto',
                   },
 
-                  color: '#2563EB',
+                  color: '#1D4ED8',
 
                   borderColor:
                     '#BFDBFE',
@@ -2467,7 +2467,7 @@ function FormulaBuilder({
 
                   bgcolor: '#EFF6FF',
 
-                  color: '#2563EB',
+                  color: '#1D4ED8',
                 }}
               >
                 <TableChartOutlined
@@ -2481,7 +2481,7 @@ function FormulaBuilder({
                 <Typography
                   variant="body2"
                   sx={{
-                    color: '#1E293B',
+                    color: '#0F172A',
 
                     fontWeight: 800,
 
@@ -2495,7 +2495,7 @@ function FormulaBuilder({
                 <Typography
                   variant="caption"
                   sx={{
-                    color: '#64748B',
+                    color: '#475569',
 
                     fontSize:
                       '0.66rem',
@@ -2688,7 +2688,7 @@ const SectionCard = ({
 
             bgcolor: '#EFF6FF',
 
-            color: '#2563EB',
+            color: '#1D4ED8',
 
             border:
               '1px solid #DBEAFE',
@@ -2705,7 +2705,7 @@ const SectionCard = ({
           <Typography
             variant="body2"
             sx={{
-              color: '#1E293B',
+              color: '#0F172A',
 
               fontWeight: 800,
 
@@ -2790,7 +2790,7 @@ const BuilderBlock = ({
 
             bgcolor: '#FFFFFF',
 
-            color: '#64748B',
+            color: '#475569',
 
             border:
               '1px solid #E2E8F0',
@@ -2864,7 +2864,7 @@ const StatusChip = ({
 
         color: success
           ? '#047857'
-          : '#475569',
+          : '#334155',
 
         border: '1px solid',
 
@@ -2879,7 +2879,7 @@ const StatusChip = ({
         '& .MuiChip-icon': {
           color: success
             ? '#059669'
-            : '#64748B',
+            : '#475569',
 
           fontSize:
             '14px !important',
@@ -2914,11 +2914,11 @@ const fieldSx = {
 
     '&.Mui-focused': {
       boxShadow:
-        '0 0 0 3px rgba(37,99,235,0.07)',
+        '0 0 0 3px rgba(29, 78, 216,0.07)',
     },
 
     '&.Mui-focused fieldset': {
-      borderColor: '#2563EB',
+      borderColor: '#1D4ED8',
     },
   },
 

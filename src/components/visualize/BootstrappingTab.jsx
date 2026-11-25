@@ -607,10 +607,10 @@ const BootstrappingTab = ({
             overflowX: "auto",
             border: "1px solid #E5EAF2",
             borderRadius: 2.5,
-            "& .MuiTableHead-root": { backgroundColor: "#F6F8FB" },
+            "& .MuiTableHead-root": { backgroundColor: "#F8FAFC" },
             "& .MuiTableCell-head": {
-              backgroundColor: "#F6F8FB",
-              color: "#475569",
+              backgroundColor: "#F8FAFC",
+              color: "#334155",
               fontWeight: 700,
             },
             "& .MuiTableBody-root .MuiTableRow-root:hover": {
@@ -722,7 +722,7 @@ const BootstrappingTab = ({
         totalAnalyzed,
         "Numeric variables processed",
         <ScienceOutlinedIcon />,
-        "#2563EB",
+        "#1D4ED8",
         "#EFF6FF",
       ],
       [
@@ -760,7 +760,7 @@ const BootstrappingTab = ({
                 <Box>
                   <Typography
                     variant="body2"
-                    sx={{ color: "#64748B", fontWeight: 650 }}
+                    sx={{ color: "#475569", fontWeight: 650 }}
                   >
                     {label}
                   </Typography>
@@ -1191,7 +1191,7 @@ const BootstrappingTab = ({
               >
                 Bootstrap Analysis
               </Typography>
-              <Typography variant="body2" sx={{ color: "#64748B", mt: 0.25 }}>
+              <Typography variant="body2" sx={{ color: "#475569", mt: 0.25 }}>
                 Compare two datasets and identify statistically meaningful
                 shifts.
               </Typography>
@@ -1248,7 +1248,7 @@ const BootstrappingTab = ({
           <Grid item xs={12} md={5}>
             <Typography
               variant="caption"
-              sx={{ color: "#64748B", display: "block" }}
+              sx={{ color: "#475569", display: "block" }}
             >
               Method
             </Typography>

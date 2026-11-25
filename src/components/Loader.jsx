@@ -132,7 +132,7 @@ const Loader = ({
                 sx={{
                   position: "absolute",
 
-                  color: "#2563EB",
+                  color: "#1D4ED8",
 
                   animationDuration: "900ms",
 
@@ -151,7 +151,7 @@ const Loader = ({
                 sx={{
                   fontSize: size * 0.36,
 
-                  color: "#64748B",
+                  color: "#475569",
                 }}
               />
 
@@ -260,7 +260,7 @@ const Loader = ({
 
                   borderRadius: "50%",
 
-                  bgcolor: "#2563EB",
+                  bgcolor: "#1D4ED8",
                 }}
               />
 
@@ -283,7 +283,7 @@ const Loader = ({
                 component="span"
                 variant="caption"
                 sx={{
-                  color: "#64748B",
+                  color: "#475569",
 
                   fontSize: "0.55rem",
 

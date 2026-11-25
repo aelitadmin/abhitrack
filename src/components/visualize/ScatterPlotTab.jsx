@@ -17,6 +17,8 @@ import {
   Tooltip as MuiTooltip,
   Button,
   ButtonGroup,
+  Menu,
+  MenuItem,
   Switch,
   FormControlLabel,
   Collapse,
@@ -43,6 +45,7 @@ import FilterAltIcon from "@mui/icons-material/FilterAlt"
 import * as d3 from "d3"
 import logo from "../../assets/abhitech-logo.png"
 import html2canvas from "html2canvas"
+import { downloadCanvas } from "../../utils/exportCanvas"
 import ChartSettingsModal from '../ChartSettingsModal'
 import SaveVisualizationButton from '../SaveVisualizationButton'
 
@@ -75,6 +78,9 @@ const ScatterPlotTab = ({ withProductData, withoutProductData, clientName = '', 
   const [settingsModalOpen, setSettingsModalOpen] = useState(false)
   const [showInsights, setShowInsights] = useState(false)
   const [showSummaryCards, setShowSummaryCards] = useState(false)
+  const [exportMenuAnchor, setExportMenuAnchor] = useState(null)
+  const [isExportingPage, setIsExportingPage] = useState(false)
+  const [exportPageError, setExportPageError] = useState("")
 
   const [customXRange, setCustomXRange] = useState({ min: "", max: "", auto: true })
   const [customYRange, setCustomYRange] = useState({ min: "", max: "", auto: true })
@@ -1626,14 +1632,14 @@ const ScatterPlotTab = ({ withProductData, withoutProductData, clientName = '', 
     return (
       <Box sx={{ width: '100%', p: 1.5, border: '1px solid #E7ECF3', borderRadius: 2, bgcolor: '#FAFBFD' }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-          <Typography variant="body2" sx={{ fontWeight: 700, color: '#475569' }}>
+          <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155' }}>
             {label}
           </Typography>
           <Typography
             variant="body2"
             sx={{
               fontWeight: 600,
-              color: '#2563EB',
+              color: '#1D4ED8',
               backgroundColor: '#EFF6FF',
               padding: '2px 8px',
               borderRadius: '12px',
@@ -1660,7 +1666,7 @@ const ScatterPlotTab = ({ withProductData, withoutProductData, clientName = '', 
               left: 0,
               top: 0,
               height: '100%',
-              backgroundColor: '#2563EB',
+              backgroundColor: '#1D4ED8',
               borderRadius: '3px',
               width: `${((tempValue - min) / (max - min)) * 100}%`,
               transition: isDragging ? 'none' : 'width 0.2s ease'
@@ -1866,35 +1872,39 @@ const ScatterPlotTab = ({ withProductData, withoutProductData, clientName = '', 
     );
   }
 
-  const downloadPageAsPNG = async () => {
+  const exportPage = async (format) => {
+    setExportMenuAnchor(null)
     if (!pageRef.current) return
-    
+
     const originalShowSummaryCards = showSummaryCards
     const originalShowInsights = showInsights
-    
+    setIsExportingPage(true)
+    setExportPageError("")
     setShowSummaryCards(true)
     setShowInsights(true)
-    
-    await new Promise(resolve => setTimeout(resolve, 400))
-    
-    const element = pageRef.current
-    const canvas = await html2canvas(element, {
-      useCORS: true,
-      backgroundColor: '#fff',
-      scale: 2,
-      logging: false,
-      windowWidth: element.scrollWidth,
-      windowHeight: element.scrollHeight,
-    })
-    
-    setShowSummaryCards(originalShowSummaryCards)
-    setShowInsights(originalShowInsights)
-    
-    const link = document.createElement('a')
-    const filename = generateFileName(`ScatterPlot_Page_${selectedDependentVar}`)
-    link.download = `${filename}.png`
-    link.href = canvas.toDataURL('image/png')
-    link.click()
+
+    try {
+      await new Promise(resolve => setTimeout(resolve, 400))
+      const element = pageRef.current
+      const canvas = await html2canvas(element, {
+        useCORS: true,
+        backgroundColor: '#fff',
+        scale: 2,
+        logging: false,
+        windowWidth: element.scrollWidth,
+        windowHeight: element.scrollHeight,
+      })
+
+      const filename = generateFileName(`ScatterPlot_Page_${selectedDependentVar}`)
+      await downloadCanvas(canvas, `${filename}.${format}`, format)
+    } catch (error) {
+      console.error(`Could not export page as ${format.toUpperCase()}:`, error)
+      setExportPageError(`Could not export as ${format.toUpperCase()}. Please try again.`)
+    } finally {
+      setShowSummaryCards(originalShowSummaryCards)
+      setShowInsights(originalShowInsights)
+      setIsExportingPage(false)
+    }
   }
 
   return (
@@ -2036,20 +2046,35 @@ const ScatterPlotTab = ({ withProductData, withoutProductData, clientName = '', 
         <Card elevation={0} sx={{ mb: 3, borderRadius: 3, border: '1px solid #E5EAF2', boxShadow: '0 8px 28px rgba(15,23,42,.055)', backgroundImage: 'none' }}>
           <CardContent sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', mb: 2 }}>
-              <MuiTooltip title="Download entire page as PNG">
+              <MuiTooltip title="Export the entire page as PNG or PDF">
                 <Button
                   id='scatter-btn'
                   color="primary"
-                  onClick={downloadPageAsPNG}
+                  onClick={(event) => setExportMenuAnchor(event.currentTarget)}
+                  disabled={isExportingPage}
+                  aria-haspopup="menu"
                   variant="outlined"
                   size="small"
                   startIcon={<DownloadIcon />}
                   sx={{ textTransform: 'none', fontWeight: 500 }}
                 >
-                  Download Page
+                  {isExportingPage ? "Exporting…" : "Export Page"}
                 </Button>
               </MuiTooltip>
+              <Menu
+                anchorEl={exportMenuAnchor}
+                open={Boolean(exportMenuAnchor)}
+                onClose={() => setExportMenuAnchor(null)}
+              >
+                <MenuItem onClick={() => exportPage("png")}>PNG image</MenuItem>
+                <MenuItem onClick={() => exportPage("pdf")}>PDF document</MenuItem>
+              </Menu>
             </Box>
+            {exportPageError && (
+              <Alert severity="error" sx={{ mb: 2 }} data-html2canvas-ignore>
+                {exportPageError}
+              </Alert>
+            )}
 
             <Box sx={{ 
               display: "flex", 

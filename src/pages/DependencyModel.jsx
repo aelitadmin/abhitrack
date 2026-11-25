@@ -76,7 +76,7 @@ const API_BASE_URL = 'https://abhistat.com/api';
 
 const COLUMN_CONFIG = {
     independentVariables: {
-        color: '#2563EB',
+        color: '#1D4ED8',
         softColor: '#EFF6FF',
         borderColor: '#BFDBFE',
         icon: FunctionsIcon,
@@ -86,7 +86,7 @@ const COLUMN_CONFIG = {
     },
 
     fieldsNotUsed: {
-        color: '#64748B',
+        color: '#475569',
         softColor: '#F8FAFC',
         borderColor: '#E2E8F0',
         icon: UnusedIcon,
@@ -283,7 +283,7 @@ const SortableItem = ({
                         cursor: 'grab',
 
                         '&:hover': {
-                            color: '#475569',
+                            color: '#334155',
                             bgcolor: '#F1F5F9'
                         },
 
@@ -322,11 +322,11 @@ const SortableItem = ({
 
                             borderRadius: '7px',
 
-                            color: '#64748B',
+                            color: '#475569',
 
                             '&:hover': {
                                 bgcolor: '#EFF6FF',
-                                color: '#2563EB'
+                                color: '#1D4ED8'
                             }
                         }}
                     >
@@ -382,11 +382,11 @@ const SortableItem = ({
 
                             borderRadius: '7px',
 
-                            color: '#64748B',
+                            color: '#475569',
 
                             '&:hover': {
                                 bgcolor: '#EFF6FF',
-                                color: '#2563EB'
+                                color: '#1D4ED8'
                             }
                         }}
                     >
@@ -556,7 +556,7 @@ const Column = ({
 
                             <Typography
                                 sx={{
-                                    color: '#1E293B',
+                                    color: '#0F172A',
 
                                     fontSize: '0.96rem',
                                     fontWeight: 750,
@@ -856,7 +856,7 @@ const Column = ({
 
                         <Typography
                             sx={{
-                                color: '#475569',
+                                color: '#334155',
 
                                 fontSize: '0.82rem',
                                 fontWeight: 700,
@@ -1929,10 +1929,10 @@ const DependencyModel = () => {
                 sx={{
                     minHeight: '100vh',
 
-                    bgcolor: '#F6F8FB',
+                    bgcolor: '#F8FAFC',
 
                     backgroundImage:
-                        'radial-gradient(circle at top right, rgba(37,99,235,0.035), transparent 30%)'
+                        'radial-gradient(circle at top right, rgba(29, 78, 216,0.035), transparent 30%)'
                 }}
             >
 
@@ -2026,7 +2026,7 @@ const DependencyModel = () => {
                                                 '#EFF6FF',
 
                                             color:
-                                                '#2563EB'
+                                                '#1D4ED8'
                                         }}
                                     >
                                         <TuneIcon fontSize="small" />
@@ -2036,7 +2036,7 @@ const DependencyModel = () => {
                                     <Typography
                                         sx={{
                                             color:
-                                                '#2563EB',
+                                                '#1D4ED8',
 
                                             fontSize:
                                                 '0.73rem',
@@ -2081,7 +2081,7 @@ const DependencyModel = () => {
                                     sx={{
                                         maxWidth: 720,
 
-                                        color: '#64748B',
+                                        color: '#475569',
 
                                         fontSize:
                                             '0.88rem',
@@ -2105,7 +2105,7 @@ const DependencyModel = () => {
 
                                     bgcolor: '#F8FAFC',
 
-                                    color: '#475569',
+                                    color: '#334155',
 
                                     border:
                                         '1px solid #E2E8F0',
@@ -2148,13 +2148,13 @@ const DependencyModel = () => {
                             <DragIcon
                                 sx={{
                                     fontSize: 19,
-                                    color: '#64748B'
+                                    color: '#475569'
                                 }}
                             />
 
                             <Typography
                                 sx={{
-                                    color: '#64748B',
+                                    color: '#475569',
 
                                     fontSize:
                                         '0.78rem',
@@ -2328,7 +2328,7 @@ const DependencyModel = () => {
                                                 '1px solid #93C5FD',
 
                                             borderLeft:
-                                                '3px solid #2563EB',
+                                                '3px solid #1D4ED8',
 
                                             boxShadow:
                                                 '0 18px 40px rgba(15,23,42,0.18)'

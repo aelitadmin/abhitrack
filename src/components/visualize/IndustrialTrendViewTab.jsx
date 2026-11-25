@@ -214,7 +214,7 @@ const MetricCard = ({
   helper,
   icon,
   iconBackground = "#eff6ff",
-  iconColor = "#2563eb",
+  iconColor = "#1D4ED8",
 }) => {
   return (
     <div
@@ -238,7 +238,7 @@ const MetricCard = ({
           <div
             style={{
               fontSize: "12px",
-              color: "#64748b",
+              color: "#475569",
               fontWeight: 600,
               marginBottom: "7px",
             }}
@@ -439,7 +439,7 @@ const IndustrialTrendViewTab = ({
 
     label: {
       display: "block",
-      color: "#475569",
+      color: "#334155",
       fontSize: "12px",
       fontWeight: 700,
       marginBottom: "7px",
@@ -465,7 +465,7 @@ const IndustrialTrendViewTab = ({
       padding: "8px 12px",
       fontSize: "12px",
       fontWeight: 700,
-      color: "#475569",
+      color: "#334155",
       cursor: "pointer",
     },
   };
@@ -547,7 +547,7 @@ const IndustrialTrendViewTab = ({
               <p
                 style={{
                   margin: "4px 0 0",
-                  color: "#64748b",
+                  color: "#475569",
                   fontSize: "12px",
                 }}
               >
@@ -566,7 +566,7 @@ const IndustrialTrendViewTab = ({
             <span
               style={{
                 background: "#eff6ff",
-                color: "#2563eb",
+                color: "#1D4ED8",
                 borderRadius: "20px",
                 padding: "6px 10px",
                 fontSize: "11px",
@@ -579,7 +579,7 @@ const IndustrialTrendViewTab = ({
             <span
               style={{
                 background: "#f1f5f9",
-                color: "#475569",
+                color: "#334155",
                 borderRadius: "20px",
                 padding: "6px 10px",
                 fontSize: "11px",
@@ -609,7 +609,7 @@ const IndustrialTrendViewTab = ({
             marginBottom: "17px",
           }}
         >
-          <div style={{ color: "#64748b" }}>
+          <div style={{ color: "#475569" }}>
             <SettingsIcon />
           </div>
 
@@ -736,7 +736,7 @@ const IndustrialTrendViewTab = ({
           }
           icon={<TrendIcon />}
           iconBackground="#eff6ff"
-          iconColor="#2563eb"
+          iconColor="#1D4ED8"
         />
 
         <MetricCard
@@ -824,7 +824,7 @@ const IndustrialTrendViewTab = ({
 
             <div
               style={{
-                color: "#64748b",
+                color: "#475569",
                 fontSize: "11px",
                 marginTop: "3px",
               }}
@@ -847,7 +847,7 @@ const IndustrialTrendViewTab = ({
                 ...styles.button,
                 background: showRaw ? "#eff6ff" : "#ffffff",
                 borderColor: showRaw ? "#bfdbfe" : "#d8e0ec",
-                color: showRaw ? "#1d4ed8" : "#64748b",
+                color: showRaw ? "#1d4ed8" : "#475569",
               }}
               onClick={() => setShowRaw((prev) => !prev)}
             >
@@ -860,7 +860,7 @@ const IndustrialTrendViewTab = ({
                 ...styles.button,
                 background: showTrend ? "#f5f3ff" : "#ffffff",
                 borderColor: showTrend ? "#ddd6fe" : "#d8e0ec",
-                color: showTrend ? "#6d28d9" : "#64748b",
+                color: showTrend ? "#6d28d9" : "#475569",
               }}
               onClick={() => setShowTrend((prev) => !prev)}
             >
@@ -884,7 +884,7 @@ const IndustrialTrendViewTab = ({
                 ...styles.button,
                 background: showReference ? "#fef2f2" : "#ffffff",
                 borderColor: showReference ? "#fecaca" : "#d8e0ec",
-                color: showReference ? "#b91c1c" : "#64748b",
+                color: showReference ? "#b91c1c" : "#475569",
               }}
               onClick={() => setShowReference((prev) => !prev)}
             >
@@ -907,7 +907,7 @@ const IndustrialTrendViewTab = ({
             marginBottom: "12px",
           }}
         >
-          <LegendItem color="#2563eb" label="With Product" />
+          <LegendItem color="#1D4ED8" label="With Product" />
 
           <LegendItem color="#334155" label="Without Product" />
 
@@ -948,7 +948,7 @@ const IndustrialTrendViewTab = ({
                 justifyContent: "center",
                 flexDirection: "column",
                 gap: "8px",
-                color: "#64748b",
+                color: "#475569",
               }}
             >
               <div
@@ -960,7 +960,7 @@ const IndustrialTrendViewTab = ({
                   justifyContent: "center",
                   borderRadius: "11px",
                   background: "#f1f5f9",
-                  color: "#64748b",
+                  color: "#475569",
                 }}
               >
                 <TrendIcon />
@@ -986,7 +986,7 @@ const IndustrialTrendViewTab = ({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                color: "#64748b",
+                color: "#475569",
                 fontSize: "13px",
               }}
             >
@@ -1014,7 +1014,7 @@ const IndustrialTrendViewTab = ({
                 <XAxis
                   dataKey="xValue"
                   tick={{
-                    fill: "#64748b",
+                    fill: "#475569",
                     fontSize: 11,
                   }}
                   tickLine={false}
@@ -1025,7 +1025,7 @@ const IndustrialTrendViewTab = ({
                     value: xAxis,
                     position: "insideBottom",
                     offset: -20,
-                    fill: "#475569",
+                    fill: "#334155",
                     fontSize: 12,
                     fontWeight: 600,
                   }}
@@ -1033,7 +1033,7 @@ const IndustrialTrendViewTab = ({
 
                 <YAxis
                   tick={{
-                    fill: "#64748b",
+                    fill: "#475569",
                     fontSize: 11,
                   }}
                   tickLine={false}
@@ -1043,7 +1043,7 @@ const IndustrialTrendViewTab = ({
                     value: yAxis,
                     angle: -90,
                     position: "insideLeft",
-                    fill: "#475569",
+                    fill: "#334155",
                     fontSize: 12,
                     fontWeight: 600,
                   }}
@@ -1100,17 +1100,17 @@ const IndustrialTrendViewTab = ({
                   <Line
                     type="linear"
                     dataKey="withVal"
-                    stroke="#2563eb"
+                    stroke="#1D4ED8"
                     strokeWidth={2.25}
                     dot={{
                       r: 2.5,
-                      fill: "#2563eb",
+                      fill: "#1D4ED8",
                       stroke: "#ffffff",
                       strokeWidth: 1,
                     }}
                     activeDot={{
                       r: 5,
-                      fill: "#2563eb",
+                      fill: "#1D4ED8",
                       stroke: "#ffffff",
                       strokeWidth: 2,
                     }}
@@ -1204,7 +1204,7 @@ const LegendItem = ({
 
       <span
         style={{
-          color: "#475569",
+          color: "#334155",
           fontSize: "11px",
           fontWeight: 600,
         }}

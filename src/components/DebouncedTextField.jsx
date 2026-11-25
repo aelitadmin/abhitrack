@@ -173,7 +173,7 @@ const DebouncedTextField = ({
   const defaultSx = {
     
     '& .MuiInputLabel-root': {
-      color: '#64748B',
+      color: '#475569',
 
       fontSize: '0.875rem',
       fontWeight: 500,

@@ -44,7 +44,7 @@ const ColumnSelectionForm = ({
         },
 
         '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: '#2563EB',
+            borderColor: '#1D4ED8',
             borderWidth: '1.5px',
         },
 
@@ -166,7 +166,7 @@ const ColumnSelectionForm = ({
                             sx={{
                                 display: 'block',
                                 mt: 0.3,
-                                color: '#64748B',
+                                color: '#475569',
                                 lineHeight: 1.4,
                             }}
                         >
@@ -187,7 +187,7 @@ const ColumnSelectionForm = ({
                         height: 27,
 
                         bgcolor: '#F1F5F9',
-                        color: '#475569',
+                        color: '#334155',
 
                         fontSize: '0.7rem',
                         fontWeight: 700,
@@ -274,7 +274,7 @@ const ColumnSelectionForm = ({
                                     borderRadius: 1.5,
 
                                     bgcolor: '#EFF6FF',
-                                    color: '#2563EB',
+                                    color: '#1D4ED8',
                                 }}
                             >
                                 <FunctionsRoundedIcon
@@ -647,7 +647,7 @@ const ColumnSelectionForm = ({
                         <Typography
                             variant="caption"
                             sx={{
-                                color: '#64748B',
+                                color: '#475569',
                                 fontWeight: 600,
                             }}
                         >
@@ -674,7 +674,7 @@ const ColumnSelectionForm = ({
                         <Typography
                             variant="caption"
                             sx={{
-                                color: '#2563EB',
+                                color: '#1D4ED8',
                                 fontWeight: 800,
                             }}
                         >

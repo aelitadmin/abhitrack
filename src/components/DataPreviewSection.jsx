@@ -218,7 +218,7 @@ const DataPreviewSection = React.memo(
                                     sx={{
                                         mt: 0.35,
 
-                                        color: '#64748B',
+                                        color: '#475569',
 
                                         fontSize: {
                                             xs: '0.75rem',
@@ -253,7 +253,7 @@ const DataPreviewSection = React.memo(
                                     height: 28,
 
                                     bgcolor: '#F1F5F9',
-                                    color: '#475569',
+                                    color: '#334155',
 
                                     fontWeight: 750,
                                     fontSize: '0.7rem',
@@ -279,13 +279,13 @@ const DataPreviewSection = React.memo(
                                     height: 28,
 
                                     bgcolor: '#EFF6FF',
-                                    color: '#2563EB',
+                                    color: '#1D4ED8',
 
                                     fontWeight: 750,
                                     fontSize: '0.7rem',
 
                                     '& .MuiChip-icon': {
-                                        color: '#2563EB',
+                                        color: '#1D4ED8',
                                     },
 
                                     '& .MuiChip-label': {
@@ -366,7 +366,7 @@ const DataPreviewSection = React.memo(
                                 border:
                                     '1px solid #E2E8F0',
 
-                                color: '#64748B',
+                                color: '#475569',
 
                                 fontWeight: 700,
                                 fontSize: '0.68rem',
@@ -528,7 +528,7 @@ const DatasetPreviewCard = ({
                         <Typography
                             variant="body2"
                             sx={{
-                                color: '#1E293B',
+                                color: '#0F172A',
 
                                 fontWeight: 800,
 

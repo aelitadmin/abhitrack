@@ -144,24 +144,24 @@
     background:
         linear-gradient(
             90deg,
-            rgba(37, 99, 235, 0.075),
-            rgba(37, 99, 235, 0.02)
+            rgba(29, 78, 216, 0.075),
+            rgba(29, 78, 216, 0.02)
         );
 
-    border-bottom-color: rgba(37, 99, 235, 0.12);
+    border-bottom-color: rgba(29, 78, 216, 0.12);
 }
 
 
 /* Unused column */
 
 .fieldsNotUsed .column-title {
-    color: #475569;
+    color: #334155;
 
     background:
         linear-gradient(
             90deg,
-            rgba(100, 116, 139, 0.07),
-            rgba(100, 116, 139, 0.015)
+            rgba(71, 85, 99, 0.07),
+            rgba(71, 85, 99, 0.015)
         );
 }
 
@@ -214,7 +214,7 @@
 
 
 .search-container:focus-within .search-icon {
-    color: #2563eb;
+    color: #1D4ED8;
 }
 
 
@@ -264,7 +264,7 @@
     border-color: #3b82f6;
 
     box-shadow:
-        0 0 0 3px rgba(37, 99, 235, 0.09);
+        0 0 0 3px rgba(29, 78, 216, 0.09);
 }
 
 
@@ -433,7 +433,7 @@
 
 .dependentVariables .item:hover {
     border-color: #93c5fd;
-    border-left-color: #2563eb;
+    border-left-color: #1D4ED8;
 }
 
 
@@ -517,7 +517,7 @@
 
 
 .drag-handle:hover {
-    color: #475569;
+    color: #334155;
 
     background: #f1f5f9;
 }
@@ -571,7 +571,7 @@
 
     background: #f8fafc;
 
-    color: #64748b;
+    color: #475569;
 
     border: 1px solid #e2e8f0;
     border-radius: 7px;
@@ -587,7 +587,7 @@
 
 
 .arrow-button:hover {
-    color: #2563eb;
+    color: #1D4ED8;
 
     background: #eff6ff;
 
@@ -647,7 +647,7 @@
 
 
 .column-content.drop-active .empty-column-message {
-    color: #2563eb;
+    color: #1D4ED8;
 
     border-color: #60a5fa;
 

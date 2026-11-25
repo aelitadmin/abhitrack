@@ -123,7 +123,7 @@ const ChartSettingsModal = ({
               <Typography
                 variant="subtitle1"
                 sx={{
-                  color: "#1E293B",
+                  color: "#0F172A",
                   fontWeight: 800,
                   lineHeight: 1.25,
                   letterSpacing: "-0.01em",
@@ -139,7 +139,7 @@ const ChartSettingsModal = ({
                 variant="caption"
                 sx={{
                   display: "block",
-                  color: "#64748B",
+                  color: "#475569",
                   mt: 0.25,
                 }}
               >
@@ -158,7 +158,7 @@ const ChartSettingsModal = ({
                 flexShrink: 0,
                 height: 27,
                 bgcolor: "#F1F5F9",
-                color: "#475569",
+                color: "#334155",
                 fontSize: "0.7rem",
                 fontWeight: 750,
                 "& .MuiChip-label": {
@@ -203,7 +203,7 @@ const ChartSettingsModal = ({
                   placeItems: "center",
                   borderRadius: 2.5,
                   bgcolor: "#F1F5F9",
-                  color: "#64748B",
+                  color: "#475569",
                   mb: 1.5,
                 }}
               >
@@ -283,7 +283,7 @@ const ChartSettingsModal = ({
                             display: "grid",
                             placeItems: "center",
                             bgcolor: "#EFF6FF",
-                            color: "#2563EB",
+                            color: "#1D4ED8",
                             fontSize: "0.68rem",
                             fontWeight: 800,
                             flexShrink: 0,
@@ -329,7 +329,7 @@ const ChartSettingsModal = ({
                             sx={{
                               display: "block",
                               mb: 0.7,
-                              color: "#64748B",
+                              color: "#475569",
                               fontWeight: 700,
                             }}
                           >
@@ -353,7 +353,7 @@ const ChartSettingsModal = ({
                             sx={{
                               display: "block",
                               mb: 0.7,
-                              color: "#64748B",
+                              color: "#475569",
                               fontWeight: 700,
                             }}
                           >
@@ -537,7 +537,7 @@ const ChartSettingsModal = ({
                 <Typography
                   variant="body2"
                   sx={{
-                    color: "#64748B",
+                    color: "#475569",
                     fontSize: {
                       xs: "0.75rem",
                       sm: "0.82rem",
@@ -568,7 +568,7 @@ const ChartSettingsModal = ({
                     border: "1px solid #E2E8F0",
                     borderRadius: 2,
                     bgcolor: "#FFFFFF",
-                    color: "#64748B",
+                    color: "#475569",
 
                     "&:hover": {
                       bgcolor: "#FFF7ED",
@@ -589,7 +589,7 @@ const ChartSettingsModal = ({
                     width: 38,
                     height: 38,
                     borderRadius: 2,
-                    color: "#64748B",
+                    color: "#475569",
 
                     "&:hover": {
                       bgcolor: "#F1F5F9",
@@ -655,14 +655,14 @@ const ChartSettingsModal = ({
                 <TuneRoundedIcon
                   sx={{
                     fontSize: 17,
-                    color: "#64748B",
+                    color: "#475569",
                   }}
                 />
 
                 <Typography
                   variant="overline"
                   sx={{
-                    color: "#64748B",
+                    color: "#475569",
                     fontWeight: 800,
                     fontSize: "0.68rem",
                     letterSpacing: "0.09em",
@@ -678,7 +678,7 @@ const ChartSettingsModal = ({
                   sx={{
                     height: 21,
                     bgcolor: "#E2E8F0",
-                    color: "#475569",
+                    color: "#334155",
                     fontWeight: 800,
                     fontSize: "0.65rem",
                   }}
@@ -781,7 +781,7 @@ const ChartSettingsModal = ({
             },
             minHeight: 40,
             px: 1.5,
-            color: "#64748B",
+            color: "#475569",
             borderRadius: 2,
             textTransform: "none",
             fontSize: "0.8rem",
@@ -823,7 +823,7 @@ const ChartSettingsModal = ({
               px: 2,
               borderRadius: 2,
               borderColor: "#D8E0EA",
-              color: "#475569",
+              color: "#334155",
               bgcolor: "#FFFFFF",
               textTransform: "none",
               fontWeight: 700,

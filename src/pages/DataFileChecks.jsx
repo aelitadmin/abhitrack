@@ -56,7 +56,7 @@ const StatusCard = ({
     title,
     value,
     helper,
-    color = '#2563EB'
+    color = '#1D4ED8'
 }) => {
     return (
         <Paper
@@ -149,7 +149,7 @@ const SectionHeader = ({
     icon,
     title,
     description,
-    color = '#2563EB',
+    color = '#1D4ED8',
     action = null
 }) => {
     return (
@@ -189,7 +189,7 @@ const SectionHeader = ({
                     <Typography
                         sx={{
                             fontWeight: 700,
-                            color: '#1E293B',
+                            color: '#0F172A',
                             fontSize: '0.95rem'
                         }}
                     >
@@ -925,7 +925,7 @@ const DataFileChecks = () => {
             <Box
                 sx={{
                     minHeight: '100vh',
-                    bgcolor: '#F6F8FB',
+                    bgcolor: '#F8FAFC',
                     position: 'relative',
 
                     '&::before': {
@@ -936,7 +936,7 @@ const DataFileChecks = () => {
                         right: 0,
                         height: 320,
                         background:
-                            'linear-gradient(180deg, rgba(37,99,235,0.045) 0%, rgba(246,248,251,0) 100%)',
+                            'linear-gradient(180deg, rgba(29, 78, 216,0.045) 0%, rgba(248, 250, 252,0) 100%)',
                         pointerEvents: 'none'
                     }
                 }}
@@ -998,10 +998,10 @@ const DataFileChecks = () => {
                                             height: 27,
                                             borderRadius: '7px',
                                             bgcolor: alpha(
-                                                '#2563EB',
+                                                '#1D4ED8',
                                                 0.08
                                             ),
-                                            color: '#2563EB',
+                                            color: '#1D4ED8',
                                             fontWeight: 750,
                                             fontSize: '0.7rem',
                                             letterSpacing:
@@ -1010,7 +1010,7 @@ const DataFileChecks = () => {
                                             '& .MuiChip-icon':
                                                 {
                                                     color:
-                                                        '#2563EB'
+                                                        '#1D4ED8'
                                                 }
                                         }}
                                     />
@@ -1138,7 +1138,7 @@ const DataFileChecks = () => {
                                 color={
                                     withoutProductData
                                         ? '#059669'
-                                        : '#64748B'
+                                        : '#475569'
                                 }
                                 icon={
                                     withoutProductData ? (
@@ -1172,8 +1172,8 @@ const DataFileChecks = () => {
                                 }
                                 color={
                                     withProductData
-                                        ? '#2563EB'
-                                        : '#64748B'
+                                        ? '#1D4ED8'
+                                        : '#475569'
                                 }
                                 icon={
                                     withProductData ? (
@@ -1280,7 +1280,7 @@ const DataFileChecks = () => {
                                 }
                                 title="Project Information"
                                 description="Optional details used to identify this analysis"
-                                color="#2563EB"
+                                color="#1D4ED8"
                                 action={
                                     <Chip
                                         label="Optional"
@@ -1290,7 +1290,7 @@ const DataFileChecks = () => {
                                             borderColor:
                                                 '#E2E8F0',
                                             color:
-                                                '#64748B',
+                                                '#475569',
                                             bgcolor:
                                                 '#FFFFFF',
                                             fontSize:
@@ -1492,7 +1492,7 @@ const DataFileChecks = () => {
                                             bgcolor:
                                                 '#F8FAFC',
                                             color:
-                                                '#64748B',
+                                                '#475569',
                                             fontWeight:
                                                 650,
                                             fontSize:
@@ -1585,7 +1585,7 @@ const DataFileChecks = () => {
                                                     bgcolor:
                                                         '#F1F5F9',
                                                     color:
-                                                        '#64748B'
+                                                        '#475569'
                                                 }}
                                             />
                                         </Stack>
@@ -1648,7 +1648,7 @@ const DataFileChecks = () => {
                                                         '50%',
                                                     bgcolor:
                                                         withProductData
-                                                            ? '#2563EB'
+                                                            ? '#1D4ED8'
                                                             : '#94A3B8'
                                                 }}
                                             />
@@ -1678,7 +1678,7 @@ const DataFileChecks = () => {
                                                     bgcolor:
                                                         '#EFF6FF',
                                                     color:
-                                                        '#2563EB'
+                                                        '#1D4ED8'
                                                 }}
                                             />
                                         </Stack>
@@ -1828,7 +1828,7 @@ const DataFileChecks = () => {
                                 variant="caption"
                                 sx={{
                                     color:
-                                        '#475569'
+                                        '#334155'
                                 }}
                             >
                                 Review the file
@@ -1962,7 +1962,7 @@ const DataFileChecks = () => {
                                         }
                                         title="Data Preview"
                                         description="Inspect the processed datasets before continuing"
-                                        color="#2563EB"
+                                        color="#1D4ED8"
                                     />
                                 </Box>
 
@@ -2078,7 +2078,7 @@ const DataFileChecks = () => {
                                         color:
                                             canProceedToNextStep
                                                 ? '#067647'
-                                                : '#64748B',
+                                                : '#475569',
 
                                         fontWeight:
                                             650,

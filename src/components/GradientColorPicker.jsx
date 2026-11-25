@@ -1600,7 +1600,7 @@ const GradientColorPicker = ({
                       "#EFF6FF",
 
                     color:
-                      "#2563EB",
+                      "#1D4ED8",
                   }}
                 >
                   <ColorLensRounded
@@ -1616,7 +1616,7 @@ const GradientColorPicker = ({
                     variant="body2"
                     sx={{
                       color:
-                        "#1E293B",
+                        "#0F172A",
 
                       fontSize:
                         "0.78rem",
@@ -1659,7 +1659,7 @@ const GradientColorPicker = ({
                   }
                   sx={{
                     color:
-                      "#64748B",
+                      "#475569",
 
                     "&:hover":
                       {
@@ -1756,7 +1756,7 @@ const GradientColorPicker = ({
                         "6px !important",
 
                       color:
-                        "#64748B",
+                        "#475569",
 
                       textTransform:
                         "none",
@@ -1773,7 +1773,7 @@ const GradientColorPicker = ({
                             "#FFFFFF",
 
                           color:
-                            "#2563EB",
+                            "#1D4ED8",
 
                           boxShadow:
                             "0 2px 5px rgba(15,23,42,0.08)",
@@ -1919,7 +1919,7 @@ const GradientColorPicker = ({
 
                               border:
                                 selected
-                                  ? "2px solid #2563EB"
+                                  ? "2px solid #1D4ED8"
                                   : "2px solid #FFFFFF",
 
                               outline:
@@ -1974,7 +1974,7 @@ const GradientColorPicker = ({
                     variant="caption"
                     sx={{
                       color:
-                        "#64748B",
+                        "#475569",
 
                       fontSize:
                         "0.62rem",
@@ -2006,7 +2006,7 @@ const GradientColorPicker = ({
                         "#F1F5F9",
 
                       color:
-                        "#475569",
+                        "#334155",
 
                       fontSize:
                         "0.58rem",
@@ -2228,7 +2228,7 @@ const GradientColorPicker = ({
                   mb: 1.5,
 
                   color:
-                    "#2563EB",
+                    "#1D4ED8",
 
                   "& .MuiSlider-thumb":
                     {
@@ -2238,7 +2238,7 @@ const GradientColorPicker = ({
                         16,
 
                       boxShadow:
-                        "0 2px 5px rgba(37,99,235,0.25)",
+                        "0 2px 5px rgba(29, 78, 216,0.25)",
                     },
 
                   "& .MuiSlider-track":
@@ -2310,7 +2310,7 @@ const GradientColorPicker = ({
                       mb: 1,
 
                       color:
-                        "#2563EB",
+                        "#1D4ED8",
 
                       "& .MuiSlider-thumb":
                         {
@@ -2484,7 +2484,7 @@ const GradientColorPicker = ({
 
                                 border:
                                   selected
-                                    ? "2px solid #2563EB"
+                                    ? "2px solid #1D4ED8"
                                     : "1px solid rgba(15,23,42,0.12)",
 
                                 outline:
@@ -2610,7 +2610,7 @@ const GradientColorPicker = ({
                       1.5,
 
                     color:
-                      "#64748B",
+                      "#475569",
 
                     textTransform:
                       "none",
@@ -2644,7 +2644,7 @@ const GradientColorPicker = ({
                       1.5,
 
                     bgcolor:
-                      "#2563EB",
+                      "#1D4ED8",
 
                     textTransform:
                       "none",
@@ -2656,7 +2656,7 @@ const GradientColorPicker = ({
                       750,
 
                     boxShadow:
-                      "0 4px 10px rgba(37,99,235,0.18)",
+                      "0 4px 10px rgba(29, 78, 216,0.18)",
 
                     "&:hover":
                       {
@@ -2739,7 +2739,7 @@ const SectionLabel = ({
           variant="caption"
           sx={{
             color:
-              "#475569",
+              "#334155",
 
             fontSize:
               "0.63rem",
@@ -2758,7 +2758,7 @@ const SectionLabel = ({
           variant="caption"
           sx={{
             color:
-              "#64748B",
+              "#475569",
 
             fontSize:
               "0.6rem",
@@ -2886,13 +2886,13 @@ const fieldSx = {
       "&.Mui-focused":
         {
           boxShadow:
-            "0 0 0 3px rgba(37,99,235,0.07)",
+            "0 0 0 3px rgba(29, 78, 216,0.07)",
         },
 
       "&.Mui-focused fieldset":
         {
           borderColor:
-            "#2563EB",
+            "#1D4ED8",
         },
     },
 };
@@ -2906,7 +2906,7 @@ const secondaryButtonSx = {
   borderColor:
     "#DCE3EC",
 
-  color: "#475569",
+  color: "#334155",
 
   textTransform:
     "none",

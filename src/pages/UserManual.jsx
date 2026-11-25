@@ -30,10 +30,10 @@ import { useNavigate } from "react-router-dom";
 ========================================================= */
 
 const COLORS = {
-  navy: "#0B1F33",
+  navy: "#090D16",
   navyLight: "#12314D",
 
-  blue: "#2563EB",
+  blue: "#1D4ED8",
   blueDark: "#1D4ED8",
   blueSoft: "#EFF6FF",
 
@@ -50,7 +50,7 @@ const COLORS = {
   white: "#FFFFFF",
 };
 
-const MANUAL_URL = "/manual/index.html";
+const MANUAL_URL = "/manual/AbhiStat_User_Manual_Updated.html";
 
 /* =========================================================
    USER MANUAL

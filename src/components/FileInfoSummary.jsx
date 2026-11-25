@@ -247,7 +247,7 @@ const FileInfoSummary = React.memo(
 
                                     mt: 0.3,
 
-                                    color: '#64748B',
+                                    color: '#475569',
 
                                     lineHeight: 1.4,
                                 }}
@@ -282,7 +282,7 @@ const FileInfoSummary = React.memo(
                                 height: 28,
 
                                 bgcolor: '#EFF6FF',
-                                color: '#2563EB',
+                                color: '#1D4ED8',
 
                                 border:
                                     '1px solid #DBEAFE',
@@ -291,7 +291,7 @@ const FileInfoSummary = React.memo(
                                 fontSize: '0.69rem',
 
                                 '& .MuiChip-icon': {
-                                    color: '#2563EB',
+                                    color: '#1D4ED8',
 
                                     fontSize:
                                         '15px !important',
@@ -306,7 +306,7 @@ const FileInfoSummary = React.memo(
                                 height: 28,
 
                                 bgcolor: '#F1F5F9',
-                                color: '#475569',
+                                color: '#334155',
 
                                 border:
                                     '1px solid #E2E8F0',
@@ -541,7 +541,7 @@ const DatasetSummaryCard = ({
                             <Typography
                                 variant="body2"
                                 sx={{
-                                    color: '#1E293B',
+                                    color: '#0F172A',
 
                                     fontWeight: 800,
 
@@ -639,7 +639,7 @@ const DatasetSummaryCard = ({
                                 whiteSpace:
                                     'nowrap',
 
-                                color: '#475569',
+                                color: '#334155',
 
                                 fontSize:
                                     '0.76rem',
@@ -758,7 +758,7 @@ const MetricCard = ({
 
                     bgcolor: '#F1F5F9',
 
-                    color: '#64748B',
+                    color: '#475569',
 
                     '& svg': {
                         fontSize: 16,
@@ -805,7 +805,7 @@ const MetricCard = ({
                     sx={{
                         mt: 0.2,
 
-                        color: '#1E293B',
+                        color: '#0F172A',
 
                         fontSize: '0.84rem',
 

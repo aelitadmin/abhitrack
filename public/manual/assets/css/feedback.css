@@ -1,6 +1,6 @@
 
 :root {
-    --fb-primary: #2563eb;
+    --fb-primary: #1D4ED8;
     --fb-primary-hover: #1d4ed8;
     --fb-primary-light: #eff6ff;
     --fb-text: #1f2937;
@@ -42,14 +42,14 @@
     font-size: 0.9rem;
     font-weight: 500;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.3);
     backdrop-filter: blur(4px);
 }
 
 .feedback-toggle:hover {
     background: linear-gradient(135deg, var(--fb-primary-hover) 0%, #1e3a8a 100%);
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+    box-shadow: 0 6px 16px rgba(29, 78, 216, 0.4);
 }
 
 .feedback-toggle:focus {
@@ -213,7 +213,7 @@
 .feedback-section textarea:focus {
     outline: none;
     border-color: var(--fb-primary);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
 }
 
 .feedback-section textarea {
@@ -257,7 +257,7 @@
 .feedback-btn-primary:hover {
     background: linear-gradient(135deg, var(--fb-primary-hover) 0%, #1e3a8a 100%);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
 }
 
 .feedback-btn-secondary {
