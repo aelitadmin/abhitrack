@@ -4370,6 +4370,20 @@ const FullExcelFile = () => {
 
       {/* ── MAIN PAGE ── */}
       <div className="xf-page">
+        <input
+          id="fileUpload"
+          type="file"
+          ref={fileInputRef}
+          accept=".xlsx,.xls,.xlsm"
+          style={{ display: "none" }}
+          onChange={handleFileChange}
+          disabled={isLoading}
+          title={
+            lastVoiceFileCommand
+              ? `Looking for: ${lastVoiceFileCommand}`
+              : "Select an Excel file"
+          }
+        />
         {/* Heading */}
         <div className="xf-heading">
           <div>
@@ -4434,6 +4448,15 @@ const FullExcelFile = () => {
                 gap: "8px",
               }}
             >
+              {fileName && (
+                <button
+                  className="xf-btn xf-btn-ghost xf-btn-sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Loading new file..." : "Upload new file"}
+                </button>
+              )}
               {fileName && (
                 <button
                   className="xf-btn xf-btn-ghost xf-btn-sm"
@@ -4529,84 +4552,48 @@ const FullExcelFile = () => {
             </div>
           </div>
 
-          {/* Upload zone */}
-          <div
-            className={`xf-upload${fileName ? " has-file" : ""}`}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <input
-              id="fileUpload"
-              type="file"
-              ref={fileInputRef}
-              accept=".xlsx,.xls,.xlsm"
-              style={{ display: "none" }}
-              onChange={handleFileChange}
-              disabled={isLoading}
-              title={
-                lastVoiceFileCommand
-                  ? `Looking for: ${lastVoiceFileCommand}`
-                  : "Select an Excel file"
-              }
-            />
-            <div className="xf-upload-icon">
-              <svg
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-            </div>
-            {fileName ? (
-              <>
-                <h3>{isLoading ? "Reading workbook..." : "File ready"}</h3>
-                <div className="xf-file-badge">
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  {fileName}
-                </div>
-                <p>Click to change file</p>
-              </>
-            ) : (
-              <>
-                <h3>{isLoading ? "Reading workbook..." : "Upload Excel file"}</h3>
-                <p>
-                  {isLoading
-                    ? "Loading all worksheets in your browser..."
-                    : "Click to browse, or drag & drop an .xlsx / .xls / .xlsm file"}
-                </p>
-              </>
-            )}
-            {lastCommand && (
-              <div className="xf-last-cmd">Last command: "{lastCommand}"</div>
-            )}
-            {voiceFeedback && (
-              <div className="xf-voice-feedback">{voiceFeedback}</div>
-            )}
-            {lastVoiceFileCommand && (
-              <div className="xf-voice-search">
-                <strong>🔍 Looking for: </strong>
-                <span>{lastVoiceFileCommand}</span>
+          {/* Show the large upload prompt only before a workbook is loaded. */}
+          {!fileName && (
+            <div
+              className="xf-upload"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <div className="xf-upload-icon">
+                <svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
               </div>
-            )}
-          </div>
+              <h3>{isLoading ? "Reading workbook..." : "Upload Excel file"}</h3>
+              <p>
+                {isLoading
+                  ? "Loading all worksheets in your browser..."
+                  : "Click to browse, or drag & drop an .xlsx / .xls / .xlsm file"}
+              </p>
+              {lastCommand && (
+                <div className="xf-last-cmd">Last command: "{lastCommand}"</div>
+              )}
+              {voiceFeedback && (
+                <div className="xf-voice-feedback">{voiceFeedback}</div>
+              )}
+              {lastVoiceFileCommand && (
+                <div className="xf-voice-search">
+                  <strong>🔍 Looking for: </strong>
+                  <span>{lastVoiceFileCommand}</span>
+                </div>
+              )}
+            </div>
+          )}
           {error && (
             <div
               role="alert"

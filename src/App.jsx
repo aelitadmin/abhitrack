@@ -20,6 +20,8 @@ const NonAbhitechSignup = lazy(() => import('./pages/NonAbhitechSignup'));
 const Payment = lazy(() => import('./pages/Payment'));
 const UserManual = lazy(() => import('./pages/UserManual'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const AccessRequest = lazy(() => import('./pages/AccessRequest'));
+const AccessRequestReview = lazy(() => import('./pages/AccessRequestReview'));
 
 const GlobalLoadingIndicator = () => (
   <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 bg-gray-200 z-50">
@@ -34,6 +36,8 @@ function App() {
       <Suspense fallback={<GlobalLoadingIndicator />}>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/request-access" element={<AccessRequest />} />
+          <Route path="/access-review" element={<AccessRequestReview />} />
           {
             //put protected routes there
           }   

@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import {
   Alert,
@@ -89,7 +89,24 @@ const COLORS = {
 ========================================================= */
 
 const Signup = () => {
+  const location = useLocation();
   const navigate = useNavigate();
+  const returnTo = location.state?.returnTo;
+
+  const navigateAfterSignup = useCallback(() => {
+    if (returnTo?.pathname === "/visualize-data" && returnTo.state) {
+      navigate(returnTo.pathname, {
+        replace: true,
+        state: returnTo.state,
+      });
+      return;
+    }
+
+    navigate("/data-file-checks", {
+      replace: true,
+      state: { showWelcome: true },
+    });
+  }, [navigate, returnTo]);
 
   const [form, setForm] = useState({
     name: "",
@@ -114,11 +131,9 @@ const Signup = () => {
 
   useEffect(() => {
     if (isAuthenticated()) {
-      navigate("/data-file-checks", {
-        replace: true,
-      });
+      navigateAfterSignup();
     }
-  }, [navigate]);
+  }, [navigateAfterSignup]);
 
   /* =======================================================
      FORM HANDLING
@@ -247,7 +262,7 @@ const Signup = () => {
 
     try {
       const response = await fetch(
-        "https://abhistat.com/api/register",
+        `${config.AuthAPIBaseURL}/register`,
         {
           method: "POST",
 
@@ -280,7 +295,7 @@ const Signup = () => {
           );
 
           setTimeout(() => {
-            navigate("/non-abhitech-login");
+            navigate("/non-abhitech-login", { state: { returnTo } });
 
             window.scrollTo({
               top: 0,
@@ -316,13 +331,7 @@ const Signup = () => {
         );
       }
 
-      navigate("/data-file-checks", {
-        replace: true,
-
-        state: {
-          showWelcome: true,
-        },
-      });
+      navigateAfterSignup();
     } catch (err) {
       console.error("Signup error:", err);
 
@@ -347,7 +356,7 @@ const Signup = () => {
 
     try {
       const response = await fetch(
-        "https://abhistat.com/api/google-signup",
+        `${config.AuthAPIBaseURL}/google-signup`,
         {
           method: "POST",
 
@@ -376,7 +385,7 @@ const Signup = () => {
           );
 
           setTimeout(() => {
-            navigate("/non-abhitech-login");
+            navigate("/non-abhitech-login", { state: { returnTo } });
 
             window.scrollTo({
               top: 0,
@@ -412,13 +421,7 @@ const Signup = () => {
         );
       }
 
-      navigate("/data-file-checks", {
-        replace: true,
-
-        state: {
-          showWelcome: true,
-        },
-      });
+      navigateAfterSignup();
     } catch (err) {
       console.error("Google OAuth error:", err);
 
@@ -439,12 +442,12 @@ const Signup = () => {
 
   const handleEmployeeLogin = () => {
     clearAuthData();
-    navigate("/login");
+    navigate("/login", { state: { returnTo } });
   };
 
   const handleExternalLogin = () => {
     clearAuthData();
-    navigate("/non-abhitech-login");
+    navigate("/non-abhitech-login", { state: { returnTo } });
   };
 
   /* =======================================================

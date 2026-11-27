@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import {
   Alert,
@@ -82,8 +82,22 @@ const COLORS = {
 ========================================================= */
 
 const Login = () => {
+  const location = useLocation();
   const navigate = useNavigate();
   const auth = useAuth();
+  const returnTo = location.state?.returnTo;
+
+  const navigateAfterLogin = () => {
+    if (returnTo?.pathname === "/visualize-data" && returnTo.state) {
+      navigate(returnTo.pathname, {
+        replace: true,
+        state: returnTo.state,
+      });
+      return;
+    }
+
+    navigate("/data-file-checks", { replace: true });
+  };
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -99,11 +113,16 @@ const Login = () => {
 
   useEffect(() => {
     if (isAuthenticated()) {
-      navigate("/full-excel-file", {
-        replace: true,
-      });
+      if (returnTo?.pathname === "/visualize-data" && returnTo.state) {
+        navigate(returnTo.pathname, {
+          replace: true,
+          state: returnTo.state,
+        });
+      } else {
+        navigate("/full-excel-file", { replace: true });
+      }
     }
-  }, [navigate]);
+  }, [navigate, returnTo]);
 
   /* =======================================================
      STANDARD LOGIN
@@ -124,7 +143,7 @@ const Login = () => {
 
     try {
       const response = await fetch(
-        "https://abhistat.com/api/login",
+        `${config.AuthAPIBaseURL}/login`,
         {
           method: "POST",
 
@@ -152,7 +171,7 @@ const Login = () => {
           );
 
           setTimeout(() => {
-            navigate("/non-abhitech-signup");
+            navigate("/non-abhitech-signup", { state: { returnTo } });
 
             window.scrollTo({
               top: 0,
@@ -202,9 +221,7 @@ const Login = () => {
         }
       }
 
-      navigate("/data-file-checks", {
-        replace: true,
-      });
+      navigateAfterLogin();
     } catch (err) {
       console.error("Login error:", err);
 
@@ -231,7 +248,7 @@ const Login = () => {
 
     try {
       const response = await fetch(
-        "https://abhistat.com/api/google-login",
+        `${config.AuthAPIBaseURL}/google-login`,
         {
           method: "POST",
 
@@ -258,7 +275,7 @@ const Login = () => {
           );
 
           setTimeout(() => {
-            navigate("/non-abhitech-signup");
+            navigate("/non-abhitech-signup", { state: { returnTo } });
 
             window.scrollTo({
               top: 0,
@@ -294,9 +311,7 @@ const Login = () => {
         );
       }
 
-      navigate("/data-file-checks", {
-        replace: true,
-      });
+      navigateAfterLogin();
     } catch (err) {
       console.error("Google OAuth error:", err);
 
@@ -317,12 +332,12 @@ const Login = () => {
 
   const handleEmployeeLogin = () => {
     clearAuthData();
-    navigate("/login");
+    navigate("/login", { state: { returnTo } });
   };
 
   const handleSignup = () => {
     clearAuthData();
-    navigate("/non-abhitech-signup");
+    navigate("/non-abhitech-signup", { state: { returnTo } });
   };
 
   /* =======================================================

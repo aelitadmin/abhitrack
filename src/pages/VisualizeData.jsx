@@ -8,6 +8,8 @@ import React, {
   useCallback,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+import { getAuthData } from "../utils/authUtils";
 import {
   Box,
   Container,
@@ -22,8 +24,10 @@ import {
   MenuItem,
   FormControl,
   IconButton,
+  Button,
 } from "@mui/material";
 import LockOutlined from "@mui/icons-material/LockOutlined";
+import LockOpenOutlined from "@mui/icons-material/LockOpenOutlined";
 
 import customTheme from "../theme/customTheme";
 import NavigationButtons from "../components/NavigationButtons";
@@ -48,6 +52,9 @@ const IndustrialTrendViewTab = lazy(
   () => import("../components/visualize/IndustrialTrendViewTab"),
 );
 const BayesianTab = lazy(() => import("../components/visualize/BayesianTab"));
+const CorrelationHeatmapTab = lazy(
+  () => import("../components/visualize/CorrelationHeatmapTab"),
+);
 
 const previewTabSx = {
   color: "#9CA3AF",
@@ -76,8 +83,12 @@ const safeArray = (arr) => (Array.isArray(arr) ? arr : []);
 const VisualizeData = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const currentUser = user || getAuthData()?.user;
 
-  const [activeTab, setActiveTab] = useState(0);
+  const [activeTab, setActiveTab] = useState(
+    Number.isInteger(location.state?.activeTab) ? location.state.activeTab : 0,
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [xAxis, setXAxis] = useState("");
   const [yAxis, setYAxis] = useState("");
@@ -256,8 +267,39 @@ const VisualizeData = () => {
 
   const bootstrapAnalysis = bootstrap_analysis || {};
 
+  const hasFullAccess =
+    currentUser?.access === "Admin" || currentUser?.full_access === true;
+  const AccessLockIcon = hasFullAccess ? LockOpenOutlined : LockOutlined;
+  const lockedTabNames = {
+    2: "BootStrapping",
+    3: "Correlation Analysis",
+    4: "Bayesian Analysis",
+    5: "Heatmap",
+  };
+
+  const selectTab = (tabIndex) => {
+    if (
+      !hasFullAccess &&
+      Object.prototype.hasOwnProperty.call(lockedTabNames, tabIndex)
+    ) {
+      navigate("/login", {
+        state: {
+          lockedFeature: lockedTabNames[tabIndex],
+          returnTo: {
+            pathname: location.pathname,
+            state: { ...location.state, activeTab: tabIndex },
+          },
+        },
+      });
+      return false;
+    }
+
+    setActiveTab(tabIndex);
+    return true;
+  };
+
   const handleTabChange = (event, newValue) => {
-    setActiveTab(newValue);
+    selectTab(newValue);
   };
 
   const handlePreviousStep = () => {
@@ -375,24 +417,25 @@ const VisualizeData = () => {
   const handleVoiceCommand = (text) => {
     if (!text) return;
     if (text.includes("switch to distribution")) {
-      setActiveTab(0);
+      selectTab(0);
       setVoiceFeedback("Switched to Distribution Curve");
     }
     if (text.includes("switch to scatter")) {
-      setActiveTab(1);
+      selectTab(1);
       setVoiceFeedback("Switched to Scatter Plot");
     }
     if (text.includes("switch to multi")) {
-      setActiveTab(1);
+      selectTab(1);
       setVoiceFeedback("Switched to Multi Variate Scatter");
     }
     if (text.includes("switch to bootstrapping")) {
-      setActiveTab(2);
-      setVoiceFeedback("Switched to Bootstrapping");
+      if (selectTab(2)) setVoiceFeedback("Switched to Bootstrapping");
     }
     if (text.includes("switch to correlation")) {
-      setActiveTab(3);
-      setVoiceFeedback("Switched to Correlation Analysis");
+      if (selectTab(3)) setVoiceFeedback("Switched to Correlation Analysis");
+    }
+    if (text.includes("switch to heatmap")) {
+      if (selectTab(5)) setVoiceFeedback("Switched to Heatmap");
     }
     if (text.includes("set distribution column")) {
       const match = text.match(/set distribution column to (.+)/i);
@@ -412,6 +455,39 @@ const VisualizeData = () => {
   };
 
   const renderTabContent = () => {
+    if (
+      !hasFullAccess &&
+      Object.prototype.hasOwnProperty.call(lockedTabNames, activeTab)
+    ) {
+      return (
+        <Box sx={{ py: 5, textAlign: "center" }}>
+          <Typography variant="h6" sx={{ fontWeight: 700 }}>
+            {lockedTabNames[activeTab]} requires full access
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 1, mb: 2 }}>
+            Request access and wait for administrator approval to use this
+            analysis.
+          </Typography>
+          <Button
+            variant="contained"
+            onClick={() =>
+              navigate("/login", {
+                state: {
+                  lockedFeature: lockedTabNames[activeTab],
+                  returnTo: {
+                    pathname: location.pathname,
+                    state: { ...location.state, activeTab },
+                  },
+                },
+              })
+            }
+          >
+            Continue to login
+          </Button>
+        </Box>
+      );
+    }
+
     switch (activeTab) {
       case 0:
         return (
@@ -484,6 +560,12 @@ const VisualizeData = () => {
           </Suspense>
         );
       case 5:
+        return (
+          <Suspense fallback={<LazyTabFallback />}>
+            <CorrelationHeatmapTab datasets={tabDatasets} />
+          </Suspense>
+        );
+      case 6:
         return (
           <Suspense fallback={<LazyTabFallback />}>
             <IndustrialTrendViewTab
@@ -617,11 +699,11 @@ const VisualizeData = () => {
                         gap: 0.75,
                       }}
                     >
-                      <LockOutlined sx={{ fontSize: 16 }} />
+                      <AccessLockIcon sx={{ fontSize: 16 }} />
                       BootStrapping
                     </Box>
                   }
-                  sx={previewTabSx}
+                  sx={hasFullAccess ? undefined : previewTabSx}
                 />
                 <Tab
                   label={
@@ -632,11 +714,11 @@ const VisualizeData = () => {
                         gap: 0.75,
                       }}
                     >
-                      <LockOutlined sx={{ fontSize: 16 }} />
+                      <AccessLockIcon sx={{ fontSize: 16 }} />
                       Correlation Analysis
                     </Box>
                   }
-                  sx={previewTabSx}
+                  sx={hasFullAccess ? undefined : previewTabSx}
                 />
                 {/* <Tab label="Industrial Trend" /> */}
                 <Tab
@@ -648,11 +730,26 @@ const VisualizeData = () => {
                         gap: 0.75,
                       }}
                     >
-                      <LockOutlined sx={{ fontSize: 16 }} />
+                      <AccessLockIcon sx={{ fontSize: 16 }} />
                       Bayesian Analysis
                     </Box>
                   }
-                  sx={previewTabSx}
+                  sx={hasFullAccess ? undefined : previewTabSx}
+                />
+                <Tab
+                  label={
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 0.75,
+                      }}
+                    >
+                      <AccessLockIcon sx={{ fontSize: 16 }} />
+                      Heatmap
+                    </Box>
+                  }
+                  sx={hasFullAccess ? undefined : previewTabSx}
                 />
               </Tabs>
 

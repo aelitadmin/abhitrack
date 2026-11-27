@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useMemo, useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useLocalStorage } from "./useLocalStorage";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Snackbar, Alert } from "@mui/material";
@@ -12,6 +12,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser, clearUserStorage] = useLocalStorage("user", null);
   const [token, setToken, clearTokenStorage] = useLocalStorage("token", "");
 
+  const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [toastOpen, setToastOpen] = useState(false);
@@ -53,7 +54,15 @@ export const AuthProvider = ({ children }) => {
         setUser(userData);
         
         queryClient.invalidateQueries({ queryKey: ["todos"] });
-        navigate("/data-file-checks", { replace: true });
+        const returnTo = location.state?.returnTo;
+        if (returnTo?.pathname === "/visualize-data" && returnTo.state) {
+          navigate(returnTo.pathname, {
+            replace: true,
+            state: returnTo.state,
+          });
+        } else {
+          navigate("/data-file-checks", { replace: true });
+        }
       } else {
         setToastSeverity("error");
         setToastMessage("Access denied: Invalid user data.");

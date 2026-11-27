@@ -30,7 +30,7 @@ import {
 import logo from "../assets/main-logo.png";
 import logo2 from "../assets/login.png";
 
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { clearAuthData, isAuthenticated } from "../utils/authUtils";
 
@@ -53,7 +53,11 @@ const COLORS = {
 
 const Login = () => {
   const auth = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
+  const lockedFeature = location.state?.lockedFeature;
+  const returnTo = location.state?.returnTo;
+  const hasSession = Boolean(auth?.user || isAuthenticated());
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -61,10 +65,10 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (auth?.user || isAuthenticated()) {
+    if (hasSession && !lockedFeature) {
       navigate("/full-excel-file", { replace: true });
     }
-  }, [auth?.user, navigate]);
+  }, [hasSession, lockedFeature, navigate]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -100,7 +104,9 @@ const Login = () => {
 
   const handleExternalLogin = () => {
     clearAuthData();
-    navigate("/non-abhitech-login");
+    navigate("/non-abhitech-login", {
+      state: { returnTo },
+    });
   };
 
   const fieldStyles = {
@@ -118,9 +124,17 @@ const Login = () => {
     "& .MuiOutlinedInput-root": {
       borderRadius: "14px",
       backgroundColor: "rgba(255, 255, 255, 0.9)",
+      color: COLORS.text,
       minHeight: "56px",
       fontFamily: "'Inter', sans-serif",
       transition: 'all 0.2s ease',
+
+      "& .MuiInputBase-input": {
+        color: COLORS.text,
+        caretColor: COLORS.blue,
+        WebkitTextFillColor: COLORS.text,
+        opacity: 1,
+      },
 
       "& fieldset": {
         borderColor: COLORS.border,
@@ -763,7 +777,13 @@ const Login = () => {
               >
                 Email address
               </Typography>
-
+                {lockedFeature && (
+                  <Alert severity="info" sx={{ mb: 2 }}>
+                    {hasSession
+                      ? `Your current account needs approval to use ${lockedFeature}.`
+                      : `${lockedFeature} requires an approved account. Sign in or request access to continue.`}
+                  </Alert>
+                )}
               <TextField
                 id="email"
                 fullWidth
@@ -990,6 +1010,25 @@ const Login = () => {
               Continue as external user
             </Button>
 
+            <Button
+              fullWidth
+              variant="text"
+              onClick={() =>
+                navigate("/request-access", {
+                  state: { lockedFeature, returnTo },
+                })
+              }
+              sx={{
+                mt: 1.25,
+                minHeight: "44px",
+                borderRadius: "10px",
+                color: COLORS.blue,
+                textTransform: "none",
+                fontWeight: 700,
+              }}
+            >
+              Request full access / Sign up
+            </Button>
 
             <Box
               sx={{
