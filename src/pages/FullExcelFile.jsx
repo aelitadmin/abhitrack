@@ -2509,28 +2509,28 @@ const FullExcelFile = () => {
     return slices;
   };
 
-  // AUTO SCROLL — focus selected row to center of preview
-  useEffect(() => {
-    const allRanges = [];
-
+  const lastRangeRowNumber = useMemo(() => {
+    let lastRange;
     rowRanges.forEach((range) => {
-      if (range?.startRange) allRanges.push(range.startRange);
-      if (range?.endRange) allRanges.push(range.endRange);
+      if (range?.startRange) lastRange = range.startRange;
+      if (range?.endRange) lastRange = range.endRange;
     });
-
-    if (!allRanges.length) return;
-
-    const lastRange = allRanges[allRanges.length - 1];
     const rowNumber = parseInt(lastRange, 10);
-    if (isNaN(rowNumber)) return;
+    return Number.isInteger(rowNumber) ? rowNumber : null;
+  }, [rowRanges]);
 
-    requestAnimationFrame(() => {
+  useEffect(() => {
+    if (lastRangeRowNumber == null) return;
+
+    const animationFrame = requestAnimationFrame(() => {
       const targetRow = previewTableRef.current?.querySelector(
-        `[data-preview-row-index="${rowNumber - 1}"]`,
+        `[data-preview-row-index="${lastRangeRowNumber - 1}"]`,
       );
       targetRow?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
-  }, [rowRanges]);
+
+    return () => cancelAnimationFrame(animationFrame);
+  }, [lastRangeRowNumber, selectedSheet]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
