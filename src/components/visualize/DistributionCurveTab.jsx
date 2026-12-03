@@ -66,6 +66,39 @@ const DEFAULT_COMBINED_COLOR_OPTIONS = [
     '#6366F1', '#EC4899', '#10B981', '#F59E0B', '#8B5CF6', '#EF4444', '#06B6D4', '#F97316', '#3B82F6', '#14B8A6'
 ];
 
+const lightenHexColor = (color, amount = 0.68) => {
+    const match = /^#?([a-f\d]{6})$/i.exec(color);
+    if (!match) return color;
+
+    const channels = match[1].match(/.{2}/g).map((channel) => parseInt(channel, 16));
+    const lightened = channels.map((channel) =>
+        Math.round(channel + (255 - channel) * amount)
+    );
+    return `#${lightened.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+};
+
+const buildNiceAxisTicks = (min, max, intervals = 4) => {
+    if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return undefined;
+
+    const rawStep = (max - min) / intervals;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const normalizedStep = rawStep / magnitude;
+    const stepMultiplier = [1, 2, 2.5, 4, 5, 10].find((candidate) => candidate >= normalizedStep) || 10;
+    const step = stepMultiplier * magnitude;
+    const ticks = [];
+
+    for (let tick = Math.ceil(min / step) * step; tick < max; tick += step) {
+        ticks.push(Number(tick.toPrecision(12)));
+    }
+
+    const lastTick = ticks[ticks.length - 1];
+    if (!ticks.length || Math.abs(lastTick - max) > Math.abs(max) * 1e-10) {
+        ticks.push(Number(max.toPrecision(12)));
+    }
+
+    return ticks;
+};
+
 const AxisControlPanel = ({
     title,
     columnName,
@@ -83,7 +116,9 @@ const AxisControlPanel = ({
     setYMax,
     dataMin,
     dataMax,
-    normalizeYAxis = false,
+    fitYAxisToPeak = false,
+    chartColor,
+    setChartColor,
 }) => {
     const [showAdvanced, setShowAdvanced] = useState(false);
     const [localXLabel, setLocalXLabel] = useState(xLabel || '');
@@ -131,19 +166,42 @@ const AxisControlPanel = ({
                                 <TextField label={`Max (Data: ${dataMax?.toFixed(2) || 'N/A'})`} type="number" value={xMax} onChange={(e) => setXMax(e.target.value)} size="small" placeholder="Auto" sx={{ flex: 1 }} />
                             </Box>
                         </Grid>
-                        {!normalizeYAxis ? (
-                            <Grid item xs={12} sm={6}>
-                                <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>Y-Axis Range (Optional)</Typography>
+                        <Grid item xs={12} sm={6}>
+                            <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>Y-Axis Range (Optional)</Typography>
+                            {fitYAxisToPeak && (
+                                <>
+                                    <TextField label="Y-Axis Min" type="number" value={yMin} onChange={(e) => setYMin(e.target.value)} size="small" placeholder="Auto" fullWidth />
+                                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                                        Each chart&apos;s maximum is set to its highest value.
+                                    </Typography>
+                                </>
+                            )}
+                            {!fitYAxisToPeak && (
                                 <Box sx={{ display: 'flex', gap: 2 }}>
                                     <TextField label="Y-Axis Min" type="number" value={yMin} onChange={(e) => setYMin(e.target.value)} size="small" placeholder="Auto" sx={{ flex: 1 }} />
                                     <TextField label="Y-Axis Max" type="number" value={yMax} onChange={(e) => setYMax(e.target.value)} size="small" placeholder="Auto" sx={{ flex: 1 }} />
                                 </Box>
-                            </Grid>
-                        ) : (
+                            )}
+                        </Grid>
+                        {chartColor && setChartColor && (
                             <Grid item xs={12} sm={6}>
-                                <Typography variant="body2" color="text.secondary" sx={{ p: 1.5, borderRadius: 2, bgcolor: '#F1F5F9', lineHeight: 1.5 }}>
-                                    Y values are scaled to each chart&apos;s own peak (100%) for shape comparison.
-                                </Typography>
+                                <TextField
+                                    label="Distribution Color"
+                                    type="color"
+                                    value={chartColor}
+                                    onChange={(event) => setChartColor(event.target.value)}
+                                    fullWidth
+                                    size="small"
+                                    InputLabelProps={{ shrink: true }}
+                                    inputProps={{ 'aria-label': `${title} distribution color` }}
+                                    sx={{
+                                        '& input': {
+                                            height: 28,
+                                            p: 0.5,
+                                            cursor: 'pointer',
+                                        },
+                                    }}
+                                />
                             </Grid>
                         )}
                     </Grid>
@@ -239,7 +297,7 @@ const DistributionCurveTab = ({
     const [yAxisColumn, setYAxisColumn] = useState('');
     const [singleYAxisColumn, setSingleYAxisColumn] = useState('');
     const [separateYAxisColumn, setSeparateYAxisColumn] = useState('');
-    const [yAggregation, setYAggregation] = useState('mean');
+    const [yAggregation, setYAggregation] = useState('frequency');
 
     const [settingsModalOpen, setSettingsModalOpen] = useState(false);
     const [showInsights, setShowInsights] = useState(false);
@@ -267,6 +325,7 @@ const DistributionCurveTab = ({
     const [singleYAxisMax, setSingleYAxisMax] = useState('');
 
     const [separateColumn, setSeparateColumn] = useState('');
+    const [separateDatasetColors, setSeparateDatasetColors] = useState({});
     const [separateLegendLabels, setSeparateLegendLabels] = useState({
         withProduct: 'With Product', withoutProduct: 'Without Product',
     });
@@ -279,12 +338,25 @@ const DistributionCurveTab = ({
 
     const [showGrid, setShowGrid] = useState(true);
     const [showDataPoints, setShowDataPoints] = useState(false);
-    const [showNumberOfPoints, setShowNumberOfPoints] = useState(true);
+    const [showNumberOfPoints, setShowNumberOfPoints] = useState(false);
     const [showAreaChart, setShowAreaChart] = useState(true);
     const [areaOpacity, setAreaOpacity] = useState(0.75);
     const [binCount, setBinCount] = useState(20);
     const [showStatistics, setShowStatistics] = useState(false);
     const [showOutliers, setShowOutliers] = useState(false);
+
+    const activeYAxisColumn = viewMode === 'combined'
+        ? yAxisColumn
+        : viewMode === 'separate'
+            ? separateYAxisColumn
+            : singleYAxisColumn;
+
+    useEffect(() => {
+        if (!activeYAxisColumn) {
+            setYAggregation('frequency');
+            setShowNumberOfPoints(false);
+        }
+    }, [activeYAxisColumn]);
 
     const [filterColumn, setFilterColumn] = useState('');
     const [filterMin, setFilterMin] = useState('');
@@ -689,7 +761,7 @@ const DistributionCurveTab = ({
     }, [selectedColumns, filteredWithProductData, filteredWithoutProductData, binCount, yAxisColumn, yAggregation, allDatasets]);
 
     
-    const buildViewBins = useCallback((rows, xCol, yCol, aggregation, nBins) => {
+    const buildViewBins = useCallback((rows, xCol, yCol, aggregation, nBins, sharedDomain = null) => {
         if (!rows.length || !xCol) return [];
         
         const xValues = [];
@@ -700,21 +772,21 @@ const DistributionCurveTab = ({
         
         if (!xValues.length) return [];
         
-        const globalMin = Math.min(...xValues);
-        const globalMax = Math.max(...xValues);
-        if (globalMin === globalMax) return [];
+        const xMin = sharedDomain?.min ?? Math.min(...xValues);
+        const xMax = sharedDomain?.max ?? Math.max(...xValues);
+        if (xMin === xMax) return [];
         
-        const binWidth = (globalMax - globalMin) / nBins;
+        const binWidth = (xMax - xMin) / nBins;
         const bins = Array.from({ length: nBins }, (_, i) => {
-            const start = globalMin + i * binWidth;
-            const end = i === nBins - 1 ? globalMax : globalMin + (i + 1) * binWidth;
+            const start = xMin + i * binWidth;
+            const end = i === nBins - 1 ? xMax : xMin + (i + 1) * binWidth;
             return { binStart: start, binEnd: end, binMiddle: parseFloat(((start + end) / 2).toFixed(4)), yVals: [], count: 0 };
         });
         
         for (let i = 0; i < rows.length; i++) {
             const xVal = parseRowValue(rows[i], xCol);
             if (xVal == null) continue;
-            let idx = Math.floor((xVal - globalMin) / binWidth);
+            let idx = Math.floor((xVal - xMin) / binWidth);
             if (idx >= nBins) idx = nBins - 1;
             if (idx < 0) continue;
             bins[idx].count++;
@@ -755,6 +827,11 @@ const DistributionCurveTab = ({
         if (agg === 'frequency') return 'Frequency (count)';
         if (agg === 'sum') return `Sum of ${yCol}`;
         return `Mean of ${yCol}`;
+    };
+
+    const getDefaultYAxisTitle = (yCol, agg) => {
+        if (!yCol || agg === 'frequency') return 'Frequency (count)';
+        return agg === 'sum' ? 'Sum' : 'Mean';
     };
 
     const formatDateValue = (value, includeTime = false) => {
@@ -1203,7 +1280,11 @@ const DistributionCurveTab = ({
                                     <ToggleButtonGroup 
                                         value={yAggregation} 
                                         exclusive 
-                                        onChange={(e, v) => v && setYAggregation(v)} 
+                                        onChange={(e, v) => {
+                                            if (!v) return;
+                                            setYAggregation(v);
+                                            setShowNumberOfPoints(false);
+                                        }}
                                         fullWidth 
                                         size="small"
                                         disabled={!yCol}
@@ -1409,11 +1490,13 @@ const DistributionCurveTab = ({
                                     label={{ value: combinedXAxisLabel || 'X Value', position: 'insideBottom', offset: -10, style: { fontSize: isMobile ? '11px' : '13px', fill: '#555' } }}
                                     domain={xDomain} type="number" minTickGap={isMobile ? 16 : 5} tick={{ fontSize: isMobile ? 10 : 12 }} tickFormatter={combinedXAxisIsDate ? formatDateValue : undefined} />
                                 <YAxis yAxisId="left"
-                                    label={{ value: combinedYAxisLabel || defaultYLabel, angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: isMobile ? '11px' : '13px', fill: '#555' } }}
+                                    label={{ value: combinedYAxisLabel || getDefaultYAxisTitle(yAxisColumn, yAggregation), angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: isMobile ? '11px' : '13px', fill: '#555' } }}
                                     domain={yDomain} tick={{ fontSize: isMobile ? 10 : 12 }} tickFormatter={combinedYAxisIsDate ? formatDateValue : undefined} />
-                                <YAxis yAxisId="right" orientation="right"
-                                    label={{ value: 'Count', angle: 90, position: 'insideRight', offset: -5, style: { fontSize: isMobile ? '11px' : '13px', fill: '#555' } }}
-                                    tick={{ fontSize: isMobile ? 10 : 12 }} />
+                                {showNumberOfPoints && (
+                                    <YAxis yAxisId="right" orientation="right"
+                                        label={{ value: 'Count', angle: 90, position: 'insideRight', offset: -5, style: { fontSize: isMobile ? '11px' : '13px', fill: '#555' } }}
+                                        tick={{ fontSize: isMobile ? 10 : 12 }} />
+                                )}
                                 <Tooltip formatter={(value, name) => {
                                     if (combinedYAxisIsDate && typeof value === 'number') return [formatDateValue(value, true), name];
                                     return [typeof value === 'number' ? value.toFixed(3) : value, name];
@@ -1437,37 +1520,50 @@ const DistributionCurveTab = ({
         data, title, areaColor, barColor, chartRef,
         legendLabel = 'Value', xAxisLabel = null, yAxisLabel = '',
         xMin = '', xMax = '', yMin = '', yMax = '', activeYCol = '', activeXCol = '',
-        normalizeToPeak = false
+        fitYAxisToPeak = false, areaFillColor = areaColor
     ) => {
         if (!data || data.length === 0) {
             return <Alert severity="info" sx={{ width: '100%', mx: { xs: 1, sm: 0 } }}>No data available for visualization</Alert>;
         }
         const effectiveXAxisLabel = xAxisLabel || (viewMode === 'separate' ? separateColumn : singleColumn);
-        const effectiveYAxisLabel = yAxisLabel || getDefaultYLabel(activeYCol, yAggregation);
-        const displayedYAxisLabel = normalizeToPeak
-            ? (activeYCol ? `${effectiveYAxisLabel} (% of peak)` : 'Relative frequency (% of peak)')
-            : effectiveYAxisLabel;
-        const xAxisDomain = xMin !== '' || xMax !== '' ? [parseFloat(xMin) || 'auto', parseFloat(xMax) || 'auto'] : ['auto', 'auto'];
-        const valuesForScale = data
-            .map(point => point.value)
-            .filter(Number.isFinite);
-        const countsForScale = data
-            .map(point => point.count)
-            .filter(Number.isFinite);
-        const valuePeak = Math.max(0, ...valuesForScale.map(Math.abs));
-        const countPeak = Math.max(0, ...countsForScale);
-        const hasNegativeValues = valuesForScale.some(value => value < 0);
-        const yAxisDomain = normalizeToPeak
-            ? (hasNegativeValues ? [-100, 100] : [0, 100])
-            : (yMin !== '' || yMax !== '' ? [parseFloat(yMin) || 'auto', parseFloat(yMax) || 'auto'] : ['auto', 'auto']);
-        const countAxisDomain = normalizeToPeak ? [0, 100] : ['auto', 'auto'];
-        const chartData = normalizeToPeak
-            ? data.map(point => ({
-                ...point,
-                relativeValue: point.value == null ? null : (valuePeak ? (point.value / valuePeak) * 100 : 0),
-                relativeCount: countPeak ? (point.count / countPeak) * 100 : 0,
-            }))
-            : data;
+        const effectiveYAxisLabel = yAxisLabel || getDefaultYAxisTitle(activeYCol, yAggregation);
+        const getAxisBound = (value) => {
+            if (value === '') return 'auto';
+            const parsedValue = Number.parseFloat(value);
+            return Number.isFinite(parsedValue) ? parsedValue : 'auto';
+        };
+        const xAxisDomain = xMin !== '' || xMax !== ''
+            ? [getAxisBound(xMin), getAxisBound(xMax)]
+            : ['auto', 'auto'];
+        const finiteValues = data
+            .map((point) => point.value)
+            .filter((value) => typeof value === 'number' && Number.isFinite(value));
+        const finiteCounts = data
+            .map((point) => point.count)
+            .filter((value) => typeof value === 'number' && Number.isFinite(value));
+        const dataMinValue = finiteValues.length ? Math.min(...finiteValues) : null;
+        const dataMaxValue = finiteValues.length ? Math.max(...finiteValues) : null;
+        const countMaxValue = finiteCounts.length ? Math.max(...finiteCounts) : null;
+        const fitYMin = dataMinValue == null ? 'auto' : Math.min(0, dataMinValue);
+        const fitYMax = dataMaxValue == null
+            ? 'auto'
+            : (dataMaxValue === fitYMin ? dataMaxValue + 1 : dataMaxValue);
+        const yAxisDomain = [
+            yMin !== '' ? getAxisBound(yMin) : (fitYAxisToPeak ? fitYMin : 'auto'),
+            fitYAxisToPeak ? fitYMax : (yMax !== '' ? getAxisBound(yMax) : 'auto'),
+        ];
+        const countAxisDomain = fitYAxisToPeak && countMaxValue != null && countMaxValue > 0
+            ? [0, countMaxValue]
+            : ['auto', 'auto'];
+        const yAxisTicks = fitYAxisToPeak && typeof yAxisDomain[0] === 'number' && typeof yAxisDomain[1] === 'number'
+            ? buildNiceAxisTicks(yAxisDomain[0], yAxisDomain[1])
+            : undefined;
+        const countAxisTicks = fitYAxisToPeak && typeof countAxisDomain[0] === 'number' && typeof countAxisDomain[1] === 'number'
+            ? buildNiceAxisTicks(countAxisDomain[0], countAxisDomain[1])
+            : undefined;
+        const formatYAxisTick = (value) => Number(value.toPrecision(4)).toLocaleString(undefined, { maximumSignificantDigits: 4 });
+        const showCountBars = showNumberOfPoints;
+        const chartRightMargin = isMobile ? 55 : 70;
         const activeXAxisIsDate = Boolean(activeXCol && columnDateTimeMap[activeXCol]);
         const activeYAxisIsDate = Boolean(activeYCol && columnDateTimeMap[activeYCol]);
 
@@ -1479,13 +1575,6 @@ const DistributionCurveTab = ({
                             {/* Colored swatch next to title for instant recognition */}
                             <Box sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: areaColor, flexShrink: 0, boxShadow: `0 0 0 3px ${areaColor}33` }} />
                             <Typography variant="h6" sx={{ fontWeight: 700, color: areaColor, fontSize: { xs: "1rem", md: "1.2rem" } }}>{title}</Typography>
-                            {normalizeToPeak && (
-                                <Chip
-                                    label="Peak = 100%"
-                                    size="small"
-                                    sx={{ bgcolor: `${areaColor}14`, color: areaColor, fontWeight: 700 }}
-                                />
-                            )}
                         </Box>
                         <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
                             <SaveVisualizationButton elementId="visualization-content" fileNamePrefix="distribution_curve" />
@@ -1524,34 +1613,25 @@ const DistributionCurveTab = ({
 
                     <div ref={chartRef} className="abhitech-plot-area" style={{ width: '100%', height: isMobile ? 280 : isTablet ? 320 : 370, position: 'relative', borderRadius: 14, background: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)', border: '1px solid #E8EDF5', padding: 8, boxSizing: 'border-box' }}>
                         <ResponsiveContainer width="100%" height="100%" key={`dist-${xMin}-${xMax}-${yMin}-${yMax}-${activeYCol}-${yAggregation}`}>
-                            <ComposedChart data={chartData} margin={{ top: 10, right: isMobile ? 55 : 70, left: isMobile ? 10 : 20, bottom: isMobile ? 50 : 40 }}>
+                            <ComposedChart data={data} margin={{ top: 10, right: chartRightMargin, left: isMobile ? 10 : 20, bottom: isMobile ? 50 : 40 }}>
                                 {showGrid && <CartesianGrid strokeDasharray="3 5" stroke="#DCE5F0" vertical={false} />}
                                 <XAxis dataKey="binMiddle"
                                     label={{ value: effectiveXAxisLabel, position: 'insideBottom', offset: isMobile ? -30 : -20, style: { fontSize: isMobile ? '12px' : '13px', fill: '#555' } }}
                                     minTickGap={isMobile ? 16 : 5} tick={{ fontSize: isMobile ? 10 : 12, fill: '#475569' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={{ stroke: '#CBD5E1' }} domain={xAxisDomain} type="number"
                                     tickFormatter={activeXAxisIsDate ? formatDateValue : undefined} />
                                 <YAxis yAxisId="left"
-                                    label={{ value: displayedYAxisLabel, angle: -90, position: 'insideLeft', offset: -5, style: { fontSize: isMobile ? '12px' : '13px', fill: '#334155', fontWeight: 600 } }}
-                                    tick={{ fontSize: isMobile ? 10 : 12, fill: '#475569' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} domain={yAxisDomain}
-                                    tickFormatter={!normalizeToPeak && activeYAxisIsDate ? formatDateValue : undefined} />
-                                <YAxis yAxisId="right" orientation="right"
-                                    label={{ value: normalizeToPeak ? 'Count (% of peak)' : 'Count', angle: 90, position: 'insideRight', offset: -5, style: { fontSize: isMobile ? '12px' : '13px', fill: '#334155', fontWeight: 600 } }}
-                                    tick={{ fontSize: isMobile ? 10 : 12, fill: '#475569' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} domain={countAxisDomain} />
+                                    label={{ value: effectiveYAxisLabel, angle: -90, position: 'insideLeft', offset: 15, style: { fontSize: isMobile ? '12px' : '13px', fill: '#334155', fontWeight: 600 } }}
+                                    tick={{ fontSize: isMobile ? 10 : 12, fill: '#475569' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} domain={yAxisDomain} ticks={yAxisTicks}
+                                    allowDataOverflow={fitYAxisToPeak}
+                                    tickFormatter={activeYAxisIsDate ? formatDateValue : (fitYAxisToPeak ? formatYAxisTick : undefined)} />
+                                {showCountBars && (
+                                    <YAxis yAxisId="right" orientation="right"
+                                        label={{ value: 'Count', angle: 90, position: 'insideRight', offset: 20, style: { fontSize: isMobile ? '12px' : '13px', fill: '#334155', fontWeight: 600 } }}
+                                        tick={{ fontSize: isMobile ? 10 : 12, fill: '#475569' }} axisLine={{ stroke: '#CBD5E1' }} tickLine={false} domain={countAxisDomain} ticks={countAxisTicks}
+                                        allowDataOverflow={fitYAxisToPeak} tickFormatter={fitYAxisToPeak ? formatYAxisTick : undefined} />
+                                )}
                                 <Tooltip
                                     formatter={(value, name, item) => {
-                                        if (normalizeToPeak) {
-                                            if (name === 'Count') {
-                                                return [`${item?.payload?.count} (${value.toFixed(1)}% of peak)`, 'Count'];
-                                            }
-                                            if (typeof value !== 'number') {
-                                                return [value, legendLabel];
-                                            }
-                                            const rawValue = item?.payload?.value;
-                                            const formattedRawValue = activeYAxisIsDate && typeof rawValue === 'number'
-                                                ? formatDateValue(rawValue, true)
-                                                : (typeof rawValue === 'number' ? rawValue.toFixed(3) : rawValue);
-                                            return [`${formattedRawValue} (${value.toFixed(1)}% of peak)`, legendLabel];
-                                        }
                                         if (name === 'Count') return [value, 'Count'];
                                         if (activeYAxisIsDate && typeof value === 'number') return [formatDateValue(value, true), legendLabel];
                                         return [typeof value === 'number' ? value.toFixed(3) : value, legendLabel];
@@ -1561,18 +1641,20 @@ const DistributionCurveTab = ({
                                 />
                                 <Legend verticalAlign="top" height={36} align="left" wrapperStyle={{ fontSize: isMobile ? '12px' : '13px' }} />
                                 {/* Solid filled area — no dashes */}
-                                <Area yAxisId="left" type="monotone" dataKey={normalizeToPeak ? "relativeValue" : "value"}
+                                <Area yAxisId="left" type="monotone" dataKey="value"
                                     stroke={areaColor} strokeWidth={3}
-                                    fill={areaColor} fillOpacity={areaOpacity}
+                                    fill={areaFillColor} fillOpacity={areaOpacity}
                                     name={legendLabel}
                                     dot={showDataPoints ? { r: 3.5, fill: areaColor, stroke: '#fff', strokeWidth: 1.5 } : false}
                                     hide={!showAreaChart} connectNulls
                                 />
                                 {/* Bar with its complementary color for contrast */}
-                                <Bar yAxisId="right" dataKey={normalizeToPeak ? "relativeCount" : "count"}
-                                    fill={barColor} fillOpacity={0.8}
-                                    name="Count" radius={[3, 3, 0, 0]}
-                                />
+                                {showCountBars && (
+                                    <Bar yAxisId="right" dataKey="count"
+                                        fill={barColor} fillOpacity={0.8}
+                                        name="Count" radius={[3, 3, 0, 0]}
+                                    />
+                                )}
                             </ComposedChart>
                         </ResponsiveContainer>
                         
@@ -1584,10 +1666,30 @@ const DistributionCurveTab = ({
 
     
     const renderSeparateCharts = () => {
+        const sharedXValues = [];
+        allDatasets.forEach((dataset) => {
+            (dataset.data || []).forEach((row) => {
+                const value = parseRowValue(row, separateColumn);
+                if (value != null) sharedXValues.push(value);
+            });
+        });
+        const sharedXDomain = sharedXValues.length
+            ? {
+                  min: Math.min(...sharedXValues),
+                  max: Math.max(...sharedXValues),
+              }
+            : null;
+
         return (
             <Grid container spacing={{ xs: 1, sm: 2, md: 3 }}>
                 {allDatasets.map((dataset, index) => {
                     const colors = DATASET_COLORS[index % DATASET_COLORS.length];
+                    const datasetKey = dataset.name || `dataset${index}`;
+                    const customColor = separateDatasetColors[datasetKey];
+                    const areaColor = customColor || colors.area;
+                    const barColor = customColor
+                        ? lightenHexColor(customColor)
+                        : colors.bar;
                     const chartRef = index === 0 ? withProductChartRef 
                                 : index === 1 ? withoutProductChartRef 
                                 : { current: null };
@@ -1615,7 +1717,8 @@ const DistributionCurveTab = ({
                         separateColumn,
                         separateYAxisColumn,
                         yAggregation,
-                        binCount
+                        binCount,
+                        sharedXDomain
                     );
 
                     const allValues = filteredData
@@ -1660,13 +1763,20 @@ const DistributionCurveTab = ({
                                 yMin={separateYAxisMin} setYMin={setSeparateYAxisMin}
                                 yMax={separateYAxisMax} setYMax={setSeparateYAxisMax}
                                 dataMin={globalMinMax.min} dataMax={globalMinMax.max}
-                                normalizeYAxis
+                                fitYAxisToPeak
+                                chartColor={areaColor}
+                                setChartColor={(color) =>
+                                    setSeparateDatasetColors((prev) => ({
+                                        ...prev,
+                                        [datasetKey]: color,
+                                    }))
+                                }
                             />
                             {renderDistributionChart(
                                 distribution,
                                 `${getDatasetLabel(dataset)} Distribution`,
-                                colors.area,
-                                colors.bar,
+                                areaColor,
+                                barColor,
                                 chartRef,
                                 getDatasetLabel(dataset),
                                 separateXAxisLabel,
@@ -1677,7 +1787,10 @@ const DistributionCurveTab = ({
                                 separateYAxisMax,
                                 separateYAxisColumn,
                                 separateColumn,
-                                true
+                                true,
+                                customColor
+                                    ? lightenHexColor(areaColor, 0.84)
+                                    : areaColor
                             )}
                         </Grid>
                     );

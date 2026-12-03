@@ -1081,9 +1081,14 @@ const FullExcelFile = () => {
   const [bifurcateSlices, setBifurcateSlices] = useState(
     initialState.bifurcateSlices || [],
   );
-  const [headerRowIndex, setHeaderRowIndex] = useState(
-    initialState.headerRowIndex ?? null,
+  const [headerRowIndexes, setHeaderRowIndexes] = useState(
+    Array.isArray(initialState.headerRowIndexes)
+      ? initialState.headerRowIndexes
+      : Number.isInteger(initialState.headerRowIndex)
+        ? [initialState.headerRowIndex]
+        : [],
   );
+  const [headerUndo, setHeaderUndo] = useState(null);
   const fileInputRef = useRef(null);
   const debounceRef = useRef(null);
   const addGridRef = useRef(null);
@@ -1227,6 +1232,7 @@ const FullExcelFile = () => {
         excelData: excelData.map((sheet) => ({
           sheetName: sheet.sheetName,
           sheetData: sheet.sheetData.slice(0, 1000), // Limit data size for storage
+          headerMergeRangesByRow: sheet.headerMergeRangesByRow,
         })),
         cols,
         clientName,
@@ -1242,7 +1248,7 @@ const FullExcelFile = () => {
         bifurcateSlices,
         newSheetName,
         copyFromSheet,
-        headerRowIndex,
+        headerRowIndexes,
         rememberedWorkbookId: currentSavedWorkbookId,
         timestamp: Date.now(),
       };
@@ -1270,7 +1276,7 @@ const FullExcelFile = () => {
     bifurcateSlices,
     newSheetName,
     copyFromSheet,
-    headerRowIndex,
+    headerRowIndexes,
     currentSavedWorkbookId,
   ]);
 
@@ -1329,7 +1335,7 @@ const FullExcelFile = () => {
       bifurcateSlices,
       newSheetName,
       copyFromSheet,
-      headerRowIndex,
+      headerRowIndexes,
       rememberedWorkbookId: id,
       timestamp: savedAt,
     };
@@ -1374,6 +1380,7 @@ const FullExcelFile = () => {
       setFileName(payload.fileName || "");
       setSheetNames(nextSheetNames);
       setExcelData(nextSheets);
+      setHeaderUndo(null);
       setSelectedSheet(
         nextSheetNames.includes(payload.selectedSheet)
           ? payload.selectedSheet
@@ -1395,7 +1402,13 @@ const FullExcelFile = () => {
       setBifurcateSlices(payload.bifurcateSlices || []);
       setNewSheetName(payload.newSheetName || "");
       setCopyFromSheet(payload.copyFromSheet || "");
-      setHeaderRowIndex(payload.headerRowIndex ?? null);
+      setHeaderRowIndexes(
+        Array.isArray(payload.headerRowIndexes)
+          ? payload.headerRowIndexes
+          : Number.isInteger(payload.headerRowIndex)
+            ? [payload.headerRowIndex]
+            : [],
+      );
       setGeneratedSheetConfigs(
         Array.isArray(payload.generatedSheetConfigs)
           ? payload.generatedSheetConfigs.map((config, index) =>
@@ -1489,7 +1502,8 @@ const FullExcelFile = () => {
     setBifurcateSlices([]);
     setNewSheetName("");
     setCopyFromSheet("");
-    setHeaderRowIndex(null);
+    setHeaderRowIndexes([]);
+    setHeaderUndo(null);
     setActiveTarget(null);
     setShowAddPanel(false);
     setShowColumnBuilder(false);
@@ -2223,14 +2237,33 @@ const FullExcelFile = () => {
         }
 
         const parseWorksheet = (worksheet) => {
+          const worksheetRange = worksheet["!ref"]
+            ? XLSX.utils.decode_range(worksheet["!ref"])
+            : { s: { r: 0, c: 0 } };
           const worksheetRows = XLSX.utils.sheet_to_json(worksheet, {
             header: 1,
             defval: null,
-            blankrows: false,
+            blankrows: true,
           });
-          if (!worksheetRows.length) return [];
+          if (!worksheetRows.length) {
+            return { sheetData: [], headerMergeRangesByRow: [] };
+          }
 
-          const [rawHeaders, ...dataRows] = worksheetRows;
+          const [rawHeaders, ...allDataRows] = worksheetRows;
+          const dataEntries = allDataRows
+            .map((row, index) => ({
+              row,
+              worksheetRow: worksheetRange.s.r + index + 1,
+            }))
+            .filter(({ row }) =>
+              row.some(
+                (value) =>
+                  value !== null &&
+                  value !== undefined &&
+                  String(value).trim() !== "",
+              ),
+            );
+          const dataRows = dataEntries.map(({ row }) => row);
           const columnCount = dataRows.reduce(
             (count, row) => Math.max(count, row.length),
             rawHeaders.length,
@@ -2252,16 +2285,53 @@ const FullExcelFile = () => {
             usedHeaders.add(header);
             return header;
           });
-
-          return dataRows.map((row) =>
-            Object.fromEntries(
-              headers.map((header, index) => [header, row[index] ?? null]),
-            ),
+          const mergedHeaderRanges = (worksheet["!merges"] || [])
+            .filter((merge) => merge.e.c > merge.s.c)
+            .map((merge) => ({
+              startRow: merge.s.r,
+              endRow: merge.e.r,
+              startColumn: merge.s.c - worksheetRange.s.c,
+              endColumn: merge.e.c - worksheetRange.s.c,
+              value: worksheet[XLSX.utils.encode_cell(merge.s)]?.v,
+            }))
+            .filter(
+              (merge) =>
+                merge.value !== null &&
+                merge.value !== undefined &&
+                String(merge.value).trim(),
+            );
+          const headerMergeRangesByRow = Array.from(
+            { length: dataRows.length },
+            () => [],
           );
+          dataEntries.forEach(({ worksheetRow }, dataRowIndex) => {
+            mergedHeaderRanges.forEach((merge) => {
+              if (
+                worksheetRow < merge.startRow ||
+                worksheetRow > merge.endRow
+              ) {
+                return;
+              }
+              headerMergeRangesByRow[dataRowIndex].push({
+                startColumn: merge.startColumn,
+                endColumn: merge.endColumn,
+                value: String(merge.value).trim(),
+              });
+            });
+          });
+
+          return {
+            sheetData: dataRows.map((row) =>
+              Object.fromEntries(
+                headers.map((header, index) => [header, row[index] ?? null]),
+              ),
+            ),
+            headerMergeRangesByRow,
+          };
         };
         const formattedSheets = workbook.SheetNames.map((name) => ({
           sheetName: name,
-          sheetData: parseWorksheet(workbook.Sheets[name]),
+          ...parseWorksheet(workbook.Sheets[name]),
         }));
         if (requestId !== processFileRequestIdRef.current) return false;
 
@@ -2271,6 +2341,7 @@ const FullExcelFile = () => {
         setFileName(file.name);
         setCurrentSavedWorkbookId(null);
         setExcelData(formattedSheets);
+        setHeaderUndo(null);
         setSheetNames(workbook.SheetNames);
         setSelectedSheet(firstSheet.sheetName);
         setCols(
@@ -3133,6 +3204,144 @@ const FullExcelFile = () => {
   //   setVoiceFeedback(`${field === 'startRange' ? 'Start' : 'End'} of ${idx === 0 ? 'PRE' : 'POST'} range set to row ${rowIndex + 1}`);
   //   setTimeout(() => setVoiceFeedback(""), 2000);
   // };
+  const applySelectedHeaderRows = () => {
+    const selectedIndexes = [...new Set(headerRowIndexes)]
+      .filter(
+        (index) =>
+          Number.isInteger(index) &&
+          index >= 0 &&
+          index < previewSheetWithPending.sheetData.length,
+      )
+      .sort((a, b) => a - b);
+    if (selectedIndexes.length === 0) return;
+
+    const selectedIndexSet = new Set(selectedIndexes);
+    const usedHeaders = new Set();
+    const selectedHeaderRows = selectedIndexes.map((rowIndex) => {
+      const row = previewSheetWithPending.sheetData[rowIndex];
+      let hasInheritedCells = false;
+      const values = previewHeaders.map((column) => {
+        const value = row && row[column];
+        return value === null || value === undefined ? "" : String(value).trim();
+      });
+      (
+        previewSheetWithPending.headerMergeRangesByRow?.[rowIndex] || []
+      ).forEach(({ startColumn, endColumn, value }) => {
+        const parentValue = value || values[startColumn];
+        if (!parentValue) return;
+        hasInheritedCells = true;
+        for (
+          let columnIndex = startColumn + 1;
+          columnIndex <= endColumn && columnIndex < values.length;
+          columnIndex++
+        ) {
+          if (!values[columnIndex]) {
+            values[columnIndex] = parentValue;
+            hasInheritedCells = true;
+          }
+        }
+      });
+      return { values, hasInheritedCells };
+    });
+    const headers = previewHeaders.map((_, columnIndex) => {
+      const parentValues = selectedHeaderRows
+        .filter((row) => row.hasInheritedCells)
+        .map((row) => row.values[columnIndex])
+        .filter(Boolean);
+      const childValues = selectedHeaderRows
+        .filter((row) => !row.hasInheritedCells)
+        .map((row) => row.values[columnIndex])
+        .filter(Boolean);
+      const uniqueHeaderParts = [
+        ...parentValues,
+      ].filter(
+        (value, index, values) => value && values.indexOf(value) === index,
+      );
+      const childHeader = childValues
+        .filter((value, index, values) => values.indexOf(value) === index)
+        .filter((value) => !uniqueHeaderParts.includes(value))
+        .join(" ");
+      const parentHeader = uniqueHeaderParts.join(" - ");
+      const combinedValue = parentHeader
+        ? `${parentHeader}${childHeader ? ` - ${childHeader}` : ""}`
+        : childHeader;
+      const baseName = combinedValue || `Column ${columnIndex + 1}`;
+      let header = baseName;
+      let suffix = 2;
+      while (usedHeaders.has(header)) {
+        header = `${baseName}_${suffix}`;
+        suffix += 1;
+      }
+      usedHeaders.add(header);
+      return header;
+    });
+
+    const remainingRows = previewSheetWithPending.sheetData
+      .filter((_, index) => !selectedIndexSet.has(index))
+      .map((row) => {
+        const newRow = {};
+        previewHeaders.forEach((column, index) => {
+          newRow[headers[index]] = row[column] ?? null;
+        });
+        return newRow;
+      });
+
+    const targetSheetName = copyFromSheet || selectedSheet;
+    const sourceSheet = excelData.find(
+      (sheet) => sheet.sheetName === targetSheetName,
+    );
+    if (!sourceSheet) {
+      setError(`Could not find source sheet "${targetSheetName}" to update.`);
+      return;
+    }
+
+    setHeaderUndo({
+      sheetName: sourceSheet.sheetName,
+      sheetData: sourceSheet.sheetData.map((row) => ({ ...row })),
+      headerMergeRangesByRow: sourceSheet.headerMergeRangesByRow?.map(
+        (ranges) => ranges.map((range) => ({ ...range })),
+      ),
+    });
+    setExcelData((prev) =>
+      prev.map((sheet) =>
+        sheet.sheetName === targetSheetName
+          ? {
+              ...sheet,
+              sheetData: remainingRows,
+              headerMergeRangesByRow: [],
+            }
+          : sheet,
+      ),
+    );
+    setHeaderRowIndexes([]);
+    setActiveTarget(null);
+    setError(null);
+    setVoiceFeedback(
+      `${selectedIndexes.length} row${selectedIndexes.length === 1 ? "" : "s"} combined as column headers`,
+    );
+    setTimeout(() => setVoiceFeedback(""), 2000);
+  };
+
+  const undoHeaderChange = () => {
+    if (!headerUndo) return;
+    setExcelData((prev) =>
+      prev.map((sheet) =>
+        sheet.sheetName === headerUndo.sheetName
+          ? {
+              ...sheet,
+              sheetData: headerUndo.sheetData,
+              headerMergeRangesByRow: headerUndo.headerMergeRangesByRow,
+            }
+          : sheet,
+      ),
+    );
+    setHeaderUndo(null);
+    setHeaderRowIndexes([]);
+    setActiveTarget(null);
+    setVoiceFeedback("Header change undone");
+    setTimeout(() => setVoiceFeedback(""), 2000);
+  };
+
   const handlePreviewRowClick = (rowIndex) => {
     if (!activeTarget) return;
 
@@ -3141,34 +3350,12 @@ const FullExcelFile = () => {
       return;
     }
 
-    // NEW: header row selection
     if (activeTarget.mode === "header") {
-      const selectedRow = previewSheetWithPending.sheetData[rowIndex];
-      const newHeaders = Object.values(selectedRow).map(String);
-
-      const remainingRows = previewSheetWithPending.sheetData
-        .filter((_, i) => i !== rowIndex)
-        .map((row) => {
-          const rowValues = Object.values(row);
-          const newRow = {};
-          newHeaders.forEach((header, i) => {
-            newRow[header] = rowValues[i];
-          });
-          return newRow;
-        });
-
-      setExcelData((prev) =>
-        prev.map((sheet) => {
-          if (sheet.sheetName !== (copyFromSheet || selectedSheet))
-            return sheet;
-          return { ...sheet, sheetData: remainingRows };
-        }),
+      setHeaderRowIndexes((prev) =>
+        prev.includes(rowIndex)
+          ? prev.filter((index) => index !== rowIndex)
+          : [...prev, rowIndex].sort((a, b) => a - b),
       );
-
-      setHeaderRowIndex(rowIndex);
-      setActiveTarget(null);
-      setVoiceFeedback(`Row ${rowIndex + 1} set as column headers`);
-      setTimeout(() => setVoiceFeedback(""), 2000);
       return;
     }
 
@@ -3627,7 +3814,11 @@ const FullExcelFile = () => {
                     <select
                       className="xf-select"
                       value={copyFromSheet}
-                      onChange={(e) => setCopyFromSheet(e.target.value)}
+                      onChange={(e) => {
+                        setCopyFromSheet(e.target.value);
+                        setHeaderRowIndexes([]);
+                        setActiveTarget(null);
+                      }}
                     >
                       <option value="">— Create blank sheet —</option>
                       {sheetNames.map((s) => (
@@ -3638,50 +3829,72 @@ const FullExcelFile = () => {
                     </select>
                   </div>
 
-                  {/* NEW: Header row selector */}
                   <div className="xf-group" style={{ marginTop: "20px" }}>
-                    <label className="xf-label">Column Header Row</label>
-
-                    {headerRowIndex !== null ? (
+                    <label className="xf-label">Column Header Rows</label>
+                    <p
+                      style={{
+                        margin: "0 0 10px",
+                        color: "var(--ink-60)",
+                        fontSize: "0.75rem",
+                      }}
+                    >
+                      Select one or more preview rows. Their values will be
+                      combined from top to bottom for each column.
+                    </p>
+                    {headerRowIndexes.length > 0 && (
                       <div
                         style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          padding: "10px 14px",
-                          background: "#f0fdf4",
-                          border: "1.5px solid var(--green)",
-                          borderRadius: "10px",
-                          fontSize: "0.82rem",
+                          marginBottom: "10px",
+                          color: "var(--green)",
+                          fontSize: "0.8rem",
+                          fontWeight: 600,
                         }}
                       >
-                        <span
-                          style={{ color: "var(--green)", fontWeight: 600 }}
-                        >
-                          ✓ Row {headerRowIndex + 1} selected as header
-                        </span>
-                        <button
-                          onClick={() => setHeaderRowIndex(null)}
-                          style={{
-                            marginLeft: "auto",
-                            background: "none",
-                            border: "none",
-                            color: "var(--red)",
-                            cursor: "pointer",
-                            fontSize: "0.8rem",
-                          }}
-                        >
-                          ✕ Clear
-                        </button>
+                        Rows {headerRowIndexes.map((index) => index + 1).join(", ")}{" "}
+                        selected
                       </div>
-                    ) : (
+                    )}
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <button
+                        className={`xf-btn ${activeTarget?.mode === "header" ? "xf-btn-gold" : "xf-btn-ghost"}`}
+                        style={{ flex: 1, borderRadius: "10px" }}
+                        onClick={() => {
+                          if (activeTarget?.mode === "header") {
+                            setActiveTarget(null);
+                          } else {
+                            setHeaderRowIndexes([]);
+                            setActiveTarget({ mode: "header" });
+                          }
+                        }}
+                      >
+                        {activeTarget?.mode === "header"
+                          ? "Done Selecting"
+                          : "Select Header Rows"}
+                      </button>
+                      {headerRowIndexes.length > 0 && (
+                        <>
+                          <button
+                            className="xf-btn xf-btn-primary"
+                            onClick={applySelectedHeaderRows}
+                          >
+                            Apply
+                          </button>
+                          <button
+                            className="xf-btn xf-btn-ghost"
+                            onClick={() => setHeaderRowIndexes([])}
+                          >
+                            Clear
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    {headerUndo && (
                       <button
                         className="xf-btn xf-btn-ghost"
-                        style={{ width: "100%", borderRadius: "10px" }}
-                        onClick={() => setActiveTarget({ mode: "header" })}
+                        style={{ width: "100%", marginTop: "8px" }}
+                        onClick={undoHeaderChange}
                       >
-                        👆🏻Click here to select the Column Header Row from The
-                        Preview
+                        ↶ Undo last header change on {headerUndo.sheetName}
                       </button>
                     )}
                   </div>
@@ -4200,7 +4413,7 @@ const FullExcelFile = () => {
                     {activeTarget?.mode === "rows"
                       ? "CLICK ROW = TOGGLE SELECTION"
                       : activeTarget?.mode === "header"
-                        ? "CLICK ROW = SET HEADER"
+                          ? "CLICK ROW = TOGGLE HEADER"
                         : "SELECT ROW MODE IN CONFIG"}
                   </span>
                 </div>
@@ -4323,6 +4536,13 @@ const FullExcelFile = () => {
                               cursor: activeTarget ? "pointer" : "default",
                               background: i % 2 === 0 ? "#fff" : "var(--paper)",
                               ...getRowHighlightStyle(i),
+                              ...(activeTarget?.mode === "header" &&
+                              headerRowIndexes.includes(i)
+                                ? {
+                                    backgroundColor: "#dbeafe",
+                                    borderLeft: "4px solid #2563eb",
+                                  }
+                                : {}),
                               borderBottom: "1px solid var(--paper-2)",
                               minWidth: "fit-content",
                             }}
