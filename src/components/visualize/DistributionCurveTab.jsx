@@ -631,31 +631,6 @@ const DistributionCurveTab = ({
     const resetLocalFilter = () => { setFilterColumn(''); setFilterMin(''); setFilterMax(''); };
 
     
-    const buildBinnedData = (rows, xCol, yCol, globalMin, globalMax, nBins, aggregation) => {
-        if (!rows.length || !xCol) return new Array(nBins).fill(null);
-        const binWidth = (globalMax - globalMin) / nBins;
-        const buckets = Array.from({ length: nBins }, () => []);
-        rows.forEach(row => {
-            const xVal = parseRowValue(row, xCol);
-            if (xVal == null) return;
-            let idx = Math.floor((xVal - globalMin) / binWidth);
-            if (idx >= nBins) idx = nBins - 1;
-            if (idx < 0) return;
-            if (yCol) {
-                const yVal = parseRowValue(row, yCol);
-                if (yVal != null) buckets[idx].push(yVal);
-            } else {
-                buckets[idx].push(1);
-            }
-        });
-        return buckets.map(vals => {
-            if (!vals.length) return null;
-            if (!yCol || aggregation === 'frequency') return vals.length;
-            if (aggregation === 'sum') return vals.reduce((a, b) => a + b, 0);
-            return vals.reduce((a, b) => a + b, 0) / vals.length;
-        });
-    };
-
     
     const calculateDistributionStats = (data, column) => {
         if (!data || data.length === 0) return null;
@@ -711,54 +686,6 @@ const DistributionCurveTab = ({
         else if (outlierPct > 5) { quality = 'Fair'; score -= 15; }
         return { quality, score: Math.max(0, score), completeness: completeness.toFixed(1), outlierPercentage: outlierPct.toFixed(1) };
     };
-
-    
-    const combinedChartData = useMemo(() => {
-        if (selectedColumns.length === 0) return [];
-        
-        const allXValues = [];
-        const dataLength = selectedColumns.length * allDatasets.length;
-        allXValues.reserve = dataLength; // Hint for array allocation
-        
-        for (const column of selectedColumns) {
-            for (const dataset of allDatasets) {
-                const data = dataset.data || [];
-                for (let i = 0; i < data.length; i++) {
-                    const val = parseRowValue(data[i], column);
-                    if (val != null) allXValues.push(val);
-                }
-            }
-        }
-        
-        if (allXValues.length === 0) return [];
-        
-        const globalMin = Math.min(...allXValues);
-        const globalMax = Math.max(...allXValues);
-        if (globalMin === globalMax) return [];
-        
-        const binWidth = (globalMax - globalMin) / binCount;
-        const bins = Array.from({ length: binCount }, (_, i) => {
-            const start = globalMin + i * binWidth;
-            const end = i === binCount - 1 ? globalMax : globalMin + (i + 1) * binWidth;
-            return { binStart: start, binEnd: end, binMiddle: parseFloat(((start + end) / 2).toFixed(4)), data: {} };
-        });
-        
-        for (const column of selectedColumns) {
-            for (let datasetIndex = 0; datasetIndex < allDatasets.length; datasetIndex++) {
-                const dataset = allDatasets[datasetIndex];
-                const vals = buildBinnedData(dataset.data || [], column, yAxisColumn, globalMin, globalMax, binCount, yAggregation);
-                const counts = buildBinnedData(dataset.data || [], column, null, globalMin, globalMax, binCount, 'frequency');
-                const key = `${column}_dataset${datasetIndex}`;
-                
-                for (let idx = 0; idx < bins.length; idx++) {
-                    bins[idx].data[`${key}`] = vals[idx];
-                    bins[idx].data[`${key}_count`] = counts[idx] ?? 0;
-                }
-            }
-        }
-        
-        return bins;
-    }, [selectedColumns, filteredWithProductData, filteredWithoutProductData, binCount, yAxisColumn, yAggregation, allDatasets]);
 
     
     const buildViewBins = useCallback((rows, xCol, yCol, aggregation, nBins, sharedDomain = null) => {
@@ -821,6 +748,61 @@ const DistributionCurveTab = ({
         return buildViewBins(data, singleColumn, singleYAxisColumn, yAggregation, binCount);
     }, [filteredWithProductData, filteredWithoutProductData, singleColumn, singleYAxisColumn, singleViewType, yAggregation, binCount]);
 
+    const combinedChartData = useMemo(() => selectedColumns.map(column => {
+        const xValues = allDatasets.flatMap(dataset =>
+            (dataset.data || [])
+                .map(row => parseRowValue(row, column))
+                .filter(value => value != null)
+        );
+        if (xValues.length === 0) return { column, bins: [], domain: null };
+
+        let min = d3.min(xValues);
+        let max = d3.max(xValues);
+        if (min === max) {
+            const padding = columnDateTimeMap[column]
+                ? 24 * 60 * 60 * 1000
+                : Math.max(Math.abs(min) * 0.05, 1);
+            min -= padding;
+            max += padding;
+        }
+        const domain = { min, max };
+        const datasetBins = allDatasets.map(dataset =>
+            buildViewBins(
+                dataset.data || [],
+                column,
+                yAxisColumn,
+                yAggregation,
+                binCount,
+                domain,
+            )
+        );
+        const bins = Array.from({ length: binCount }, (_, binIndex) => {
+            const firstBin = datasetBins.find(datasetData => datasetData.length)?.[binIndex];
+            const bin = {
+                binStart: firstBin?.binStart,
+                binEnd: firstBin?.binEnd,
+                binMiddle: firstBin?.binMiddle,
+            };
+            datasetBins.forEach((datasetData, datasetIndex) => {
+                const datasetBin = datasetData[binIndex];
+                bin[`value_dataset${datasetIndex}`] = datasetBin?.value ?? null;
+                bin[`count_dataset${datasetIndex}`] = datasetBin?.count ?? 0;
+            });
+            return bin;
+        });
+
+        return { column, bins, domain };
+    }), [
+        selectedColumns,
+        allDatasets,
+        parseRowValue,
+        columnDateTimeMap,
+        yAxisColumn,
+        yAggregation,
+        binCount,
+        buildViewBins,
+    ]);
+
     
     const getDefaultYLabel = (yCol, agg) => {
         if (!yCol) return 'Frequency (count)';
@@ -872,27 +854,41 @@ const DistributionCurveTab = ({
     
     const downloadChartAsPNG = (chartRef, title) => {
         if (!chartRef?.current) return;
-        const svgElement = chartRef.current.querySelector('svg');
-        if (!svgElement) return;
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        const svgRect = svgElement.getBoundingClientRect();
+        const svgElements = Array.from(chartRef.current.querySelectorAll('svg'));
+        if (!svgElements.length) return;
         const scaleFactor = 2;
         const headerHeight = 56;
         const footerHeight = 40;
-        canvas.width = svgRect.width * scaleFactor;
-        canvas.height = (svgRect.height + headerHeight + footerHeight) * scaleFactor;
+        const renderSvg = (svgElement) => new Promise(resolve => {
+            const rect = svgElement.getBoundingClientRect();
+            const svgClone = svgElement.cloneNode(true);
+            const svgData = new XMLSerializer().serializeToString(svgClone);
+            const img = new Image();
+            img.onload = () => resolve({ img, width: rect.width, height: rect.height });
+            img.onerror = () => resolve(null);
+            img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+        });
         const convertImageToDataURL = (imgSrc) => new Promise(resolve => {
             const img = new Image(); img.crossOrigin = 'anonymous';
             img.onload = () => { const c = document.createElement('canvas'); const cx = c.getContext('2d'); c.width = img.width; c.height = img.height; cx.drawImage(img, 0, 0); resolve(c.toDataURL('image/png')); };
             img.onerror = () => resolve(null); img.src = imgSrc;
         });
-        convertImageToDataURL(logo).then(logoDataURL => {
-            const svgClone = svgElement.cloneNode(true);
-            const svgData = new XMLSerializer().serializeToString(svgClone);
-            const img = new Image();
-            img.onload = () => {
+        Promise.all([
+            Promise.all(svgElements.map(renderSvg)),
+            convertImageToDataURL(logo),
+        ]).then(([renderedCharts, logoDataURL]) => {
+            if (renderedCharts.some(chart => !chart)) {
+                console.error('Could not render all distribution charts for download.');
+                return;
+            }
+            const chartWidth = renderedCharts.reduce((total, chart) => total + chart.width, 0);
+            const chartHeight = Math.max(...renderedCharts.map(chart => chart.height));
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            canvas.width = chartWidth * scaleFactor;
+            canvas.height = (chartHeight + headerHeight + footerHeight) * scaleFactor;
+            {
                 ctx.fillStyle = '#fff';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -925,15 +921,19 @@ const DistributionCurveTab = ({
                     );
                 });
 
-                ctx.drawImage(
-                    img,
-                    0,
-                    headerHeight * scaleFactor,
-                    svgRect.width * scaleFactor,
-                    svgRect.height * scaleFactor,
-                );
+                let chartOffsetX = 0;
+                renderedCharts.forEach(chart => {
+                    ctx.drawImage(
+                        chart.img,
+                        chartOffsetX,
+                        headerHeight * scaleFactor,
+                        chart.width * scaleFactor,
+                        chart.height * scaleFactor,
+                    );
+                    chartOffsetX += chart.width * scaleFactor;
+                });
 
-                const footerY = (headerHeight + svgRect.height) * scaleFactor;
+                const footerY = (headerHeight + chartHeight) * scaleFactor;
                 ctx.strokeStyle = '#E2E8F0';
                 ctx.beginPath();
                 ctx.moveTo(0, footerY);
@@ -969,11 +969,7 @@ const DistributionCurveTab = ({
                 logoImage.onload = () => download(logoImage);
                 logoImage.onerror = () => download(null);
                 logoImage.src = logoDataURL;
-            };
-            img.onerror = () => {
-                console.error('Could not render the distribution chart for download.');
-            };
-            img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+            }
         });
     };
 
@@ -1309,122 +1305,87 @@ const DistributionCurveTab = ({
     };
 
     
-    const ColorLegendBlock = ({ columns }) => (
+    const ColorLegendBlock = () => (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
-            {columns.map(col => (
-                <Box key={col} sx={{ mb: 1, width: '100%' }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                        {col}
-                    </Typography>
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                        {allDatasets.map((dataset, index) => {
-                            const colorValue = getDatasetColor(dataset, index);
-                            const displayLabel = getDatasetLabel(dataset);
-                            return (
-                                <Box
-                                    key={index}
-                                    onClick={() => toggleDataset(dataset.name)}
-                                    sx={{
-                                        display: 'flex', alignItems: 'center', gap: 0.75,
-                                        bgcolor: isDatasetHidden(dataset.name) ? 'grey.200' : 'grey.100',
-                                        px: 1.5, py: 0.75, borderRadius: 2,
-                                        border: '1px solid',
-                                        borderColor: isDatasetHidden(dataset.name) ? 'grey.400' : 'grey.300',
-                                        cursor: 'pointer',
-                                        opacity: isDatasetHidden(dataset.name) ? 0.5 : 1,
-                                        transition: 'all 0.2s ease',
-                                        userSelect: 'none',
-                                        '&:hover': {
-                                            borderColor: colorValue,
-                                            bgcolor: `${colorValue}11`
-                                        }
-                                    }}
-                                    title={isDatasetHidden(dataset.name) ? 'Click to show' : 'Click to hide'}
-                                >
-                                    <Box sx={{
-                                        width: 13, height: 13, borderRadius: '50%',
-                                        bgcolor: isDatasetHidden(dataset.name) ? 'grey.400' : colorValue,
-                                        flexShrink: 0,
-                                        transition: 'background-color 0.2s ease'
-                                    }} />
-                                    <Box onClick={e => e.stopPropagation()}>
-                                        <EditableLabel
-                                            value={displayLabel}
-                                            color={isDatasetHidden(dataset.name) ? '#999' : colorValue}
-                                            onChange={(newName) => {
-                                                setDatasetLabels(prev => ({
-                                                    ...prev,
-                                                    [dataset.name]: newName
-                                                }));
-                                            }}
-                                        />
-                                    </Box>
-                                    {isDatasetHidden(dataset.name) && (
-                                        <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.65rem' }}>
-                                            hidden
-                                        </Typography>
-                                    )}
+            <Box sx={{ mb: 1, width: '100%' }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                    Datasets
+                </Typography>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                    {allDatasets.map((dataset, index) => {
+                        const colorValue = getDatasetColor(dataset, index);
+                        const displayLabel = getDatasetLabel(dataset);
+                        return (
+                            <Box
+                                key={dataset.name}
+                                onClick={() => toggleDataset(dataset.name)}
+                                sx={{
+                                    display: 'flex', alignItems: 'center', gap: 0.75,
+                                    bgcolor: isDatasetHidden(dataset.name) ? 'grey.200' : 'grey.100',
+                                    px: 1.5, py: 0.75, borderRadius: 2,
+                                    border: '1px solid',
+                                    borderColor: isDatasetHidden(dataset.name) ? 'grey.400' : 'grey.300',
+                                    cursor: 'pointer',
+                                    opacity: isDatasetHidden(dataset.name) ? 0.5 : 1,
+                                    transition: 'all 0.2s ease',
+                                    userSelect: 'none',
+                                    '&:hover': {
+                                        borderColor: colorValue,
+                                        bgcolor: `${colorValue}11`
+                                    }
+                                }}
+                                title={isDatasetHidden(dataset.name) ? 'Click to show' : 'Click to hide'}
+                            >
+                                <Box sx={{
+                                    width: 13, height: 13, borderRadius: '50%',
+                                    bgcolor: isDatasetHidden(dataset.name) ? 'grey.400' : colorValue,
+                                    flexShrink: 0,
+                                    transition: 'background-color 0.2s ease'
+                                }} />
+                                <Box onClick={e => e.stopPropagation()}>
+                                    <EditableLabel
+                                        value={displayLabel}
+                                        color={isDatasetHidden(dataset.name) ? '#999' : colorValue}
+                                        onChange={(newName) => {
+                                            setDatasetLabels(prev => ({
+                                                ...prev,
+                                                [dataset.name]: newName
+                                            }));
+                                        }}
+                                    />
                                 </Box>
-                            );
-                        })}
-                    </Box>
+                                {isDatasetHidden(dataset.name) && (
+                                    <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.65rem' }}>
+                                        hidden
+                                    </Typography>
+                                )}
+                            </Box>
+                        );
+                    })}
                 </Box>
-            ))}
+            </Box>
         </Box>
     );
 
     
     const renderCombinedChart = () => {
-        if (!combinedChartData.length || selectedColumns.length === 0) {
+        if (selectedColumns.length === 0) {
             return <Alert severity="info" sx={{ width: '100%' }}>Please select at least one column to display the combined chart.</Alert>;
         }
-        const xDomain = combinedXAxisMin !== '' || combinedXAxisMax !== ''
-            ? [parseFloat(combinedXAxisMin) || 'auto', parseFloat(combinedXAxisMax) || 'auto'] : ['auto', 'auto'];
         const yDomain = combinedYAxisMin !== '' || combinedYAxisMax !== ''
-            ? [parseFloat(combinedYAxisMin) || 'auto', parseFloat(combinedYAxisMax) || 'auto'] : ['auto', 'auto'];
+            ? [
+                combinedYAxisMin !== '' && Number.isFinite(Number(combinedYAxisMin))
+                    ? Number(combinedYAxisMin)
+                    : 'auto',
+                combinedYAxisMax !== '' && Number.isFinite(Number(combinedYAxisMax))
+                    ? Number(combinedYAxisMax)
+                    : 'auto',
+            ]
+            : ['auto', 'auto'];
         const defaultYLabel = getDefaultYLabel(yAxisColumn, yAggregation);
-        const combinedXAxisIsDate = selectedColumns.some(col => columnDateTimeMap[col]);
         const combinedYAxisIsDate = isDateChartValue(yAxisColumn);
-        const areas = [];
-        const bars = [];
-
-        selectedColumns.forEach(column => {
-            allDatasets.forEach((dataset, datasetIndex) => {
-                const colorValue = getDatasetColor(dataset, datasetIndex);
-                const key = `${column}_dataset${datasetIndex}`;
-                areas.push(
-                    <Area
-                        key={key}
-                        yAxisId="left"
-                        type="monotone"
-                        dataKey={`data.${key}`}
-                        stroke={colorValue}
-                        strokeWidth={2.5}
-                        fill={colorValue}
-                        fillOpacity={areaOpacity}
-                        name={`${column} — ${getDatasetLabel(dataset)}`}
-                        dot={showDataPoints ? { r: 3, fill: colorValue, stroke: '#fff', strokeWidth: 1 } : false}
-                        hide={!showAreaChart || isDatasetHidden(dataset.name)}
-                        connectNulls
-                    />
-                );
-                if (showNumberOfPoints) {
-                    bars.push(
-                        <Bar
-                            key={`${key}_count`}
-                            yAxisId="right"
-                            dataKey={`data.${key}_count`}
-                            fill={colorValue}
-                            fillOpacity={0.65}
-                            name={`Count — ${column} ${getDatasetLabel(dataset)}`}
-                            barSize={6}
-                            radius={[2, 2, 0, 0]}
-                            hide={isDatasetHidden(dataset.name)}
-                        />
-                    );
-                }
-            });
-        });
+        const getAxisBound = (value) =>
+            value !== '' && Number.isFinite(Number(value)) ? Number(value) : 'auto';
 
         return (
             <Card sx={{ mb: 4, borderRadius: 2, boxShadow: 2 }}>
@@ -1450,7 +1411,7 @@ const DistributionCurveTab = ({
                         </MuiTooltip>
                     </Box>
 
-                    <ColorLegendBlock columns={selectedColumns} />
+                    <ColorLegendBlock />
 
                     <Box sx={{
                         display: 'flex',
@@ -1459,7 +1420,7 @@ const DistributionCurveTab = ({
                         mb: 1
                     }}>
                         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                            Distribution Chart
+                            Distribution by variable
                         </Typography>
                         <Box sx={{
                             display: 'flex', alignItems: 'center', gap: 1,
@@ -1482,34 +1443,160 @@ const DistributionCurveTab = ({
                         </Box>
                     </Box>
 
-                    <div ref={combinedChartRef} className="abhitech-plot-area" style={{ width: '100%', height: isMobile ? 340 : isTablet ? 390 : 460, position: 'relative', boxSizing: 'border-box' }}>
-                        <ResponsiveContainer width="100%" height="100%">
-                            <ComposedChart data={combinedChartData} margin={{ top: 10, right: isMobile ? 48 : 70, left: isMobile ? 8 : 20, bottom: 70 }}>
-                                {showGrid && <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />}
-                                <XAxis dataKey="binMiddle"
-                                    label={{ value: combinedXAxisLabel || 'X Value', position: 'insideBottom', offset: -10, style: { fontSize: isMobile ? '11px' : '13px', fill: '#555' } }}
-                                    domain={xDomain} type="number" minTickGap={isMobile ? 16 : 5} tick={{ fontSize: isMobile ? 10 : 12 }} tickFormatter={combinedXAxisIsDate ? formatDateValue : undefined} />
-                                <YAxis yAxisId="left"
-                                    label={{ value: combinedYAxisLabel || getDefaultYAxisTitle(yAxisColumn, yAggregation), angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: isMobile ? '11px' : '13px', fill: '#555' } }}
-                                    domain={yDomain} tick={{ fontSize: isMobile ? 10 : 12 }} tickFormatter={combinedYAxisIsDate ? formatDateValue : undefined} />
-                                {showNumberOfPoints && (
-                                    <YAxis yAxisId="right" orientation="right"
-                                        label={{ value: 'Count', angle: 90, position: 'insideRight', offset: -5, style: { fontSize: isMobile ? '11px' : '13px', fill: '#555' } }}
-                                        tick={{ fontSize: isMobile ? 10 : 12 }} />
-                                )}
-                                <Tooltip formatter={(value, name) => {
-                                    if (combinedYAxisIsDate && typeof value === 'number') return [formatDateValue(value, true), name];
-                                    return [typeof value === 'number' ? value.toFixed(3) : value, name];
-                                }}
-                                    labelFormatter={(label) => combinedXAxisIsDate ? formatDateValue(label, true) : label}
-                                />
-                                <Legend wrapperStyle={{ fontSize: isMobile ? '10px' : '12px', paddingTop: '28px' }} />
-                                {areas}
-                                {bars}
-                            </ComposedChart>
-                        </ResponsiveContainer>
-                        
-                    </div>
+                    <Box
+                        ref={combinedChartRef}
+                        className="abhitech-plot-area"
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns: `repeat(${combinedChartData.length}, minmax(300px, 1fr))`,
+                            gap: 2,
+                            width: '100%',
+                            overflowX: 'auto',
+                            pb: 1,
+                        }}
+                    >
+                        {combinedChartData.map(({ column, bins, domain }) => {
+                            if (!bins.length || !domain) {
+                                return (
+                                    <Card key={column} variant="outlined" sx={{ minWidth: 0, p: 2 }}>
+                                        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                                            {column}
+                                        </Typography>
+                                        <Alert severity="info">No numeric data available for this variable.</Alert>
+                                    </Card>
+                                );
+                            }
+
+                            const xDomain = combinedXAxisMin !== '' || combinedXAxisMax !== ''
+                                ? [getAxisBound(combinedXAxisMin), getAxisBound(combinedXAxisMax)]
+                                : [domain.min, domain.max];
+                            const series = [];
+                            allDatasets.forEach((dataset, datasetIndex) => {
+                                const colorValue =
+                                    combinedDatasetColors[dataset.name] ||
+                                    getDatasetColor(dataset, datasetIndex);
+                                series.push(
+                                    <Area
+                                        key={`${column}-${dataset.name}-area`}
+                                        yAxisId="left"
+                                        type="monotone"
+                                        dataKey={`value_dataset${datasetIndex}`}
+                                        stroke={colorValue}
+                                        strokeWidth={2.5}
+                                        fill={colorValue}
+                                        fillOpacity={areaOpacity}
+                                        name={getDatasetLabel(dataset)}
+                                        dot={showDataPoints ? { r: 3, fill: colorValue, stroke: '#fff', strokeWidth: 1 } : false}
+                                        hide={!showAreaChart || isDatasetHidden(dataset.name)}
+                                        connectNulls
+                                    />
+                                );
+                                if (showNumberOfPoints) {
+                                    series.push(
+                                        <Bar
+                                            key={`${column}-${dataset.name}-count`}
+                                            yAxisId="right"
+                                            dataKey={`count_dataset${datasetIndex}`}
+                                            fill={colorValue}
+                                            fillOpacity={0.65}
+                                            name={`Count — ${getDatasetLabel(dataset)}`}
+                                            barSize={6}
+                                            radius={[2, 2, 0, 0]}
+                                            hide={isDatasetHidden(dataset.name)}
+                                        />
+                                    );
+                                }
+                            });
+                            const formatColumnXAxisValue = (value, includeTime = false) => {
+                                if (columnDateTimeMap[column]) {
+                                    return formatDateValue(value, includeTime);
+                                }
+                                if (value === null || value === undefined || value === '') return value;
+                                const numericValue = Number(value);
+                                return Number.isFinite(numericValue) ? numericValue.toFixed(2) : value;
+                            };
+
+                            return (
+                                <Card key={column} variant="outlined" sx={{ minWidth: 0, p: 1.5 }}>
+                                    <Typography
+                                        variant="subtitle2"
+                                        title={column}
+                                        sx={{
+                                            fontWeight: 700,
+                                            mb: 1,
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap',
+                                        }}
+                                    >
+                                        {column}
+                                    </Typography>
+                                    <Box sx={{ width: '100%', height: isMobile ? 300 : isTablet ? 340 : 380 }}>
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <ComposedChart
+                                                data={bins}
+                                                margin={{
+                                                    top: 10,
+                                                    right: isMobile ? 18 : 28,
+                                                    left: isMobile ? 0 : 8,
+                                                    bottom: 76,
+                                                }}
+                                            >
+                                                {showGrid && <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />}
+                                                <XAxis
+                                                    dataKey="binMiddle"
+                                                    label={{
+                                                        value: combinedXAxisLabel || column,
+                                                        position: 'insideBottom',
+                                                        offset: -8,
+                                                        style: { fontSize: isMobile ? '10px' : '11px', fill: '#555' },
+                                                    }}
+                                                    domain={xDomain}
+                                                    type="number"
+                                                    minTickGap={isMobile ? 16 : 5}
+                                                    tick={{ fontSize: isMobile ? 9 : 10 }}
+                                                    tickFormatter={formatColumnXAxisValue}
+                                                />
+                                                <YAxis
+                                                    yAxisId="left"
+                                                    label={{
+                                                        value: combinedYAxisLabel || getDefaultYAxisTitle(yAxisColumn, yAggregation),
+                                                        angle: -90,
+                                                        position: 'insideLeft',
+                                                        offset: 8,
+                                                        style: { fontSize: isMobile ? '10px' : '11px', fill: '#555' },
+                                                    }}
+                                                    domain={yDomain}
+                                                    tick={{ fontSize: isMobile ? 9 : 10 }}
+                                                    tickFormatter={combinedYAxisIsDate ? formatDateValue : undefined}
+                                                />
+                                                {showNumberOfPoints && (
+                                                    <YAxis
+                                                        yAxisId="right"
+                                                        orientation="right"
+                                                        tick={{ fontSize: isMobile ? 9 : 10 }}
+                                                    />
+                                                )}
+                                                <Tooltip
+                                                    formatter={(value, name) => {
+                                                        if (combinedYAxisIsDate && typeof value === 'number') {
+                                                            return [formatDateValue(value, true), name];
+                                                        }
+                                                        return [typeof value === 'number' ? value.toFixed(3) : value, name];
+                                                    }}
+                                                    labelFormatter={(label) =>
+                                                        `${combinedXAxisLabel || column}: ${formatColumnXAxisValue(label, true)}`
+                                                    }
+                                                />
+                                                <Legend wrapperStyle={{ fontSize: isMobile ? '10px' : '11px', paddingTop: 8 }} />
+                                                {series}
+                                            </ComposedChart>
+                                        </ResponsiveContainer>
+                                    </Box>
+                                </Card>
+                            );
+                        })}
+                    </Box>
                 </CardContent>
             </Card>
         );

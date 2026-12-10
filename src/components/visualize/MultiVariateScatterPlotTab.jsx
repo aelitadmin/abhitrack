@@ -742,6 +742,17 @@ const MultiVariateScatterPlotTab = ({
 
   const getPairDatasetColor = useCallback(
     (pairKey, dataset) => {
+      if (allPairs.length === 1) {
+        const datasetIndex = Math.max(
+          0,
+          allDatasets.findIndex((item) => item.name === dataset),
+        );
+        return (
+          datasetColors[dataset] ||
+          BASE_COLORS[(datasetIndex + 6) % BASE_COLORS.length]
+        );
+      }
+
       const comboKey = `${pairKey}|||${dataset}`;
 
       if (pairDatasetColors[comboKey]) return pairDatasetColors[comboKey];
@@ -759,7 +770,7 @@ const MultiVariateScatterPlotTab = ({
 
       return UNIQUE_SERIES_COLORS[seriesIndex % UNIQUE_SERIES_COLORS.length];
     },
-    [pairDatasetColors, allPairs, allDatasets],
+    [pairDatasetColors, allPairs, allDatasets, datasetColors],
   );
 
   const getPairBaseColor = useCallback(
@@ -3428,7 +3439,7 @@ const MultiVariateScatterPlotTab = ({
     return { correlations, regressions, outliers };
   }, [visibleAnalysisPoints, allPairs]);
 
-  const SettingsModal = () => {
+  const renderSettingsModal = () => {
     const featureSections = [
       <Box key="chart-features">
         <Typography variant="h6" sx={{ mb: 3, fontWeight: 600, color: "#333" }}>
@@ -3806,11 +3817,10 @@ const MultiVariateScatterPlotTab = ({
       }),
     );
 
-    const colorPairs = [
-      ...datasetColorPairs,
-      ...plotColorPairs,
-      ...seriesColorPairs,
-    ];
+    const hasSinglePair = allPairs.length === 1;
+    const colorPairs = hasSinglePair
+      ? datasetColorPairs
+      : [...datasetColorPairs, ...plotColorPairs, ...seriesColorPairs];
 
     return (
       <ChartSettingsModal
@@ -3827,7 +3837,17 @@ const MultiVariateScatterPlotTab = ({
         colorSection={allDatasets.length > 0 || allPairs.length > 0}
         title="Chart Settings"
         description="Customize chart appearance, dataset colors, and colors for each selected X-Y plot"
-        colorSectionTitle="Dataset, Pair & Individual Series Colors"
+        colorSectionTitle={
+          hasSinglePair
+            ? "Dataset Colors"
+            : "Dataset, Pair & Individual Series Colors"
+        }
+        colorSectionDescription={
+          hasSinglePair
+            ? "The plot uses each dataset's color for its points and trend line."
+            : undefined
+        }
+        colorCountLabel={hasSinglePair ? "dataset" : undefined}
         minHeight={600}
         maxWidth="lg"
         multiDatasetColors={false}
@@ -4124,7 +4144,7 @@ const MultiVariateScatterPlotTab = ({
         flexDirection: "column",
       }}
     >
-      <SettingsModal />
+      {renderSettingsModal()}
 
       <Card
         elevation={0}

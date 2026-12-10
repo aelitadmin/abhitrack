@@ -1512,7 +1512,7 @@ function Landing() {
                       variant="contained"
                       size="large"
                       endIcon={<ArrowForward />}
-                      onClick={() => navigate("/full-excel-file")}
+                      onClick={() => navigate("/login")}
                       sx={{
                         minHeight: 52,
                         px: 3.2,
@@ -2198,7 +2198,7 @@ function Landing() {
                 variant="contained"
                 size="large"
                 endIcon={<ArrowForward />}
-                onClick={() => navigate("/full-excel-file")}
+                onClick={() => navigate("/login")}
                 sx={{
                   mt: 4.5,
                   minHeight: 54,

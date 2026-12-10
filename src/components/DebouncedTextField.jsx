@@ -211,9 +211,12 @@ const DebouncedTextField = ({
       },
 
       
+      '&:hover:not(.Mui-disabled)': {
+        bgcolor: 'rgba(255, 255, 255, 1)',
+      },
+
       '&:hover:not(.Mui-disabled) .MuiOutlinedInput-notchedOutline': {
         borderColor: '#AEBACA',
-        backgroundColor: 'rgba(255, 255, 255, 1)',
       },
 
       

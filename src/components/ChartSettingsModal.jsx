@@ -38,6 +38,8 @@ const ChartSettingsModal = ({
   title = "Chart Settings",
   description = "Customize your visualization appearance",
   colorSectionTitle,
+  colorSectionDescription,
+  colorCountLabel = "pair",
   minHeight = 600,
   maxWidth = "lg",
   multiDatasetColors = false,
@@ -144,8 +146,10 @@ const ChartSettingsModal = ({
                 }}
               >
                 {multiDatasetColors
-                  ? "Assign independent colors to each dataset within every variable pair."
-                  : "Choose how each variable pair appears in the visualization."}
+                  ? colorSectionDescription ||
+                    "Assign independent colors to each dataset within every variable pair."
+                  : colorSectionDescription ||
+                    "Choose how each variable pair appears in the visualization."}
               </Typography>
             </Box>
           </Box>
@@ -153,7 +157,7 @@ const ChartSettingsModal = ({
           {pairCount > 0 && (
             <Chip
               size="small"
-              label={`${pairCount} ${pairCount === 1 ? "pair" : "pairs"}`}
+              label={`${pairCount} ${colorCountLabel}${pairCount === 1 ? "" : "s"}`}
               sx={{
                 flexShrink: 0,
                 height: 27,

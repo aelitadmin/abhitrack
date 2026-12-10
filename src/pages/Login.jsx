@@ -141,9 +141,12 @@ const Login = () => {
         borderWidth: "1.5px",
       },
 
+      "&:hover": {
+        backgroundColor: "rgba(255, 255, 255, 1)",
+      },
+
       "&:hover fieldset": {
         borderColor: "#B9C1CC",
-        backgroundColor: "rgba(255, 255, 255, 1)",
       },
 
       "&.Mui-focused fieldset": {

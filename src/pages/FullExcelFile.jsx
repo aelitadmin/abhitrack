@@ -20,7 +20,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Card,
   CardContent,
@@ -1092,6 +1092,9 @@ const FullExcelFile = () => {
   const fileInputRef = useRef(null);
   const debounceRef = useRef(null);
   const addGridRef = useRef(null);
+  const addPanelOriginalSheetsRef = useRef(new Map());
+  const addPanelHistoryTokenRef = useRef(null);
+  const addPanelHistoryOriginKeyRef = useRef(null);
   const previewTableRef = useRef(null);
   const previewHeaderRef = useRef(null);
   const previewTopScrollbarRef = useRef(null);
@@ -1211,6 +1214,7 @@ const FullExcelFile = () => {
   const sessionClearedRef = useRef(false);
 
   const navigation = useNavigate();
+  const location = useLocation();
 
   // ─── SESSION STATE PERSISTENCE ───
   const SESSION_KEY = "fullExcelSession";
@@ -1286,7 +1290,10 @@ const FullExcelFile = () => {
     try {
       setSavedWorkbooks(await listRememberedWorkbooks());
     } catch (storageError) {
-      console.error("Could not list locally remembered workbooks:", storageError);
+      console.error(
+        "Could not list locally remembered workbooks:",
+        storageError,
+      );
       setSavedWorkbooksError(
         storageError?.message || "Could not read remembered workbooks.",
       );
@@ -1312,9 +1319,7 @@ const FullExcelFile = () => {
     setSavedWorkbooksError("");
     setSavedWorkbooksMessage("");
     sessionClearedRef.current = false;
-    const id =
-      currentSavedWorkbookId ||
-      `workbook:${fileName}:${Date.now()}`;
+    const id = currentSavedWorkbookId || `workbook:${fileName}:${Date.now()}`;
     const savedAt = Date.now();
     const payload = {
       fileName,
@@ -1504,8 +1509,14 @@ const FullExcelFile = () => {
     setCopyFromSheet("");
     setHeaderRowIndexes([]);
     setHeaderUndo(null);
+    addPanelOriginalSheetsRef.current.clear();
     setActiveTarget(null);
     setShowAddPanel(false);
+    if (addPanelHistoryTokenRef.current) {
+      addPanelHistoryTokenRef.current = null;
+      addPanelHistoryOriginKeyRef.current = null;
+      navigation(-1);
+    }
     setShowColumnBuilder(false);
     setBuilderRows([]);
     setAddLoading(false);
@@ -1875,7 +1886,6 @@ const FullExcelFile = () => {
       }
       if (intent === "submit_sheet") {
         handleAddSheetSubmit();
-        setShowAddPanel(false);
         continue;
       }
       if (intent === "go_to_results") {
@@ -1954,7 +1964,7 @@ const FullExcelFile = () => {
       }
       if (intent === "create_new_sheet") {
         setVoiceFeedback(item.response || "Creating new Excel file...");
-        setShowAddPanel(true);
+        openAddPanel();
         continue;
       }
       if (intent === "name_new_sheet") {
@@ -2213,154 +2223,146 @@ const FullExcelFile = () => {
     if (e.target) e.target.value = "";
   };
 
-  const processFile = useCallback(
-    async (file) => {
-      if (!file) return false;
+  const processFile = useCallback(async (file) => {
+    if (!file) return false;
 
-      sessionClearedRef.current = false;
-      setIsLoading(true);
-      setError(null);
+    sessionClearedRef.current = false;
+    setIsLoading(true);
+    setError(null);
 
-      const requestId = ++processFileRequestIdRef.current;
+    const requestId = ++processFileRequestIdRef.current;
 
-      try {
-        await new Promise((resolve) => window.setTimeout(resolve, 0));
-        const fileBuffer = await file.arrayBuffer();
-        const workbook = XLSX.read(fileBuffer, {
-          type: "array",
-          cellDates: true,
+    try {
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+      const fileBuffer = await file.arrayBuffer();
+      const workbook = XLSX.read(fileBuffer, {
+        type: "array",
+        cellDates: true,
+      });
+      if (requestId !== processFileRequestIdRef.current) return false;
+
+      if (!workbook.SheetNames.length) {
+        throw new Error("No worksheets found in the selected file.");
+      }
+
+      const parseWorksheet = (worksheet) => {
+        const worksheetRange = worksheet["!ref"]
+          ? XLSX.utils.decode_range(worksheet["!ref"])
+          : { s: { r: 0, c: 0 } };
+        const worksheetRows = XLSX.utils.sheet_to_json(worksheet, {
+          header: 1,
+          defval: null,
+          blankrows: true,
         });
-        if (requestId !== processFileRequestIdRef.current) return false;
-
-        if (!workbook.SheetNames.length) {
-          throw new Error("No worksheets found in the selected file.");
+        if (!worksheetRows.length) {
+          return { sheetData: [], headerMergeRangesByRow: [] };
         }
 
-        const parseWorksheet = (worksheet) => {
-          const worksheetRange = worksheet["!ref"]
-            ? XLSX.utils.decode_range(worksheet["!ref"])
-            : { s: { r: 0, c: 0 } };
-          const worksheetRows = XLSX.utils.sheet_to_json(worksheet, {
-            header: 1,
-            defval: null,
-            blankrows: true,
-          });
-          if (!worksheetRows.length) {
-            return { sheetData: [], headerMergeRangesByRow: [] };
+        const [rawHeaders, ...allDataRows] = worksheetRows;
+        const dataEntries = allDataRows
+          .map((row, index) => ({
+            row,
+            worksheetRow: worksheetRange.s.r + index + 1,
+          }))
+          .filter(({ row }) =>
+            row.some(
+              (value) =>
+                value !== null &&
+                value !== undefined &&
+                String(value).trim() !== "",
+            ),
+          );
+        const dataRows = dataEntries.map(({ row }) => row);
+        const columnCount = dataRows.reduce(
+          (count, row) => Math.max(count, row.length),
+          rawHeaders.length,
+        );
+        const usedHeaders = new Set();
+        let unnamedColumnIndex = 0;
+        const headers = Array.from({ length: columnCount }, (_, index) => {
+          const value = rawHeaders[index];
+          const baseName =
+            value === null || value === undefined || String(value).trim() === ""
+              ? `Column ${++unnamedColumnIndex}`
+              : String(value).trim();
+          let header = baseName;
+          let suffix = 1;
+          while (usedHeaders.has(header)) {
+            header = `${baseName}_${suffix}`;
+            suffix += 1;
           }
-
-          const [rawHeaders, ...allDataRows] = worksheetRows;
-          const dataEntries = allDataRows
-            .map((row, index) => ({
-              row,
-              worksheetRow: worksheetRange.s.r + index + 1,
-            }))
-            .filter(({ row }) =>
-              row.some(
-                (value) =>
-                  value !== null &&
-                  value !== undefined &&
-                  String(value).trim() !== "",
-              ),
-            );
-          const dataRows = dataEntries.map(({ row }) => row);
-          const columnCount = dataRows.reduce(
-            (count, row) => Math.max(count, row.length),
-            rawHeaders.length,
+          usedHeaders.add(header);
+          return header;
+        });
+        const mergedHeaderRanges = (worksheet["!merges"] || [])
+          .filter((merge) => merge.e.c > merge.s.c)
+          .map((merge) => ({
+            startRow: merge.s.r,
+            endRow: merge.e.r,
+            startColumn: merge.s.c - worksheetRange.s.c,
+            endColumn: merge.e.c - worksheetRange.s.c,
+            value: worksheet[XLSX.utils.encode_cell(merge.s)]?.v,
+          }))
+          .filter(
+            (merge) =>
+              merge.value !== null &&
+              merge.value !== undefined &&
+              String(merge.value).trim(),
           );
-          const usedHeaders = new Set();
-          let unnamedColumnIndex = 0;
-          const headers = Array.from({ length: columnCount }, (_, index) => {
-            const value = rawHeaders[index];
-            const baseName =
-              value === null || value === undefined || String(value).trim() === ""
-                ? `Column ${++unnamedColumnIndex}`
-                : String(value).trim();
-            let header = baseName;
-            let suffix = 1;
-            while (usedHeaders.has(header)) {
-              header = `${baseName}_${suffix}`;
-              suffix += 1;
+        const headerMergeRangesByRow = Array.from(
+          { length: dataRows.length },
+          () => [],
+        );
+        dataEntries.forEach(({ worksheetRow }, dataRowIndex) => {
+          mergedHeaderRanges.forEach((merge) => {
+            if (worksheetRow < merge.startRow || worksheetRow > merge.endRow) {
+              return;
             }
-            usedHeaders.add(header);
-            return header;
-          });
-          const mergedHeaderRanges = (worksheet["!merges"] || [])
-            .filter((merge) => merge.e.c > merge.s.c)
-            .map((merge) => ({
-              startRow: merge.s.r,
-              endRow: merge.e.r,
-              startColumn: merge.s.c - worksheetRange.s.c,
-              endColumn: merge.e.c - worksheetRange.s.c,
-              value: worksheet[XLSX.utils.encode_cell(merge.s)]?.v,
-            }))
-            .filter(
-              (merge) =>
-                merge.value !== null &&
-                merge.value !== undefined &&
-                String(merge.value).trim(),
-            );
-          const headerMergeRangesByRow = Array.from(
-            { length: dataRows.length },
-            () => [],
-          );
-          dataEntries.forEach(({ worksheetRow }, dataRowIndex) => {
-            mergedHeaderRanges.forEach((merge) => {
-              if (
-                worksheetRow < merge.startRow ||
-                worksheetRow > merge.endRow
-              ) {
-                return;
-              }
-              headerMergeRangesByRow[dataRowIndex].push({
-                startColumn: merge.startColumn,
-                endColumn: merge.endColumn,
-                value: String(merge.value).trim(),
-              });
+            headerMergeRangesByRow[dataRowIndex].push({
+              startColumn: merge.startColumn,
+              endColumn: merge.endColumn,
+              value: String(merge.value).trim(),
             });
           });
+        });
 
-          return {
-            sheetData: dataRows.map((row) =>
-              Object.fromEntries(
-                headers.map((header, index) => [header, row[index] ?? null]),
-              ),
+        return {
+          sheetData: dataRows.map((row) =>
+            Object.fromEntries(
+              headers.map((header, index) => [header, row[index] ?? null]),
             ),
-            headerMergeRangesByRow,
-          };
+          ),
+          headerMergeRangesByRow,
         };
-        const formattedSheets = workbook.SheetNames.map((name) => ({
-          sheetName: name,
-          ...parseWorksheet(workbook.Sheets[name]),
-        }));
-        if (requestId !== processFileRequestIdRef.current) return false;
+      };
+      const formattedSheets = workbook.SheetNames.map((name) => ({
+        sheetName: name,
+        ...parseWorksheet(workbook.Sheets[name]),
+      }));
+      if (requestId !== processFileRequestIdRef.current) return false;
 
-        const firstSheet = formattedSheets[0];
+      const firstSheet = formattedSheets[0];
 
-        sessionClearedRef.current = false;
-        setFileName(file.name);
-        setCurrentSavedWorkbookId(null);
-        setExcelData(formattedSheets);
-        setHeaderUndo(null);
-        setSheetNames(workbook.SheetNames);
-        setSelectedSheet(firstSheet.sheetName);
-        setCols(
-          firstSheet.sheetData.length
-            ? Object.keys(firstSheet.sheetData[0])
-            : [],
-        );
-        return true;
-      } catch (error) {
-        if (requestId !== processFileRequestIdRef.current) return false;
-        console.error("Excel file processing failed:", error);
-        setError(error?.message || "Unable to read the selected Excel file.");
-        return false;
-      } finally {
-        if (requestId === processFileRequestIdRef.current) setIsLoading(false);
-      }
-    },
-    [],
-  );
+      sessionClearedRef.current = false;
+      setFileName(file.name);
+      setCurrentSavedWorkbookId(null);
+      setExcelData(formattedSheets);
+      setHeaderUndo(null);
+      setSheetNames(workbook.SheetNames);
+      setSelectedSheet(firstSheet.sheetName);
+      setCols(
+        firstSheet.sheetData.length ? Object.keys(firstSheet.sheetData[0]) : [],
+      );
+      return true;
+    } catch (error) {
+      if (requestId !== processFileRequestIdRef.current) return false;
+      console.error("Excel file processing failed:", error);
+      setError(error?.message || "Unable to read the selected Excel file.");
+      return false;
+    } finally {
+      if (requestId === processFileRequestIdRef.current) setIsLoading(false);
+    }
+  }, []);
 
   const normalizeSheetName = (name) => {
     if (!name) return "";
@@ -2423,7 +2425,9 @@ const FullExcelFile = () => {
         .sort((a, b) => a - b);
 
       if (sheetConfig.selectionMode === "manual") {
-        combinedRows.push(...selectedRowIndexes.map((index) => sheetRows[index]));
+        combinedRows.push(
+          ...selectedRowIndexes.map((index) => sheetRows[index]),
+        );
         if (selectedRowIndexes.length > 0) {
           allRanges.push({
             name: "Selected rows",
@@ -2631,9 +2635,7 @@ const FullExcelFile = () => {
     const slicesForSubmit = buildTempSlices();
     if (
       !slicesForSubmit.length &&
-      generatedSheetConfigs.some(
-        (config) => config.selectionMode === "manual",
-      )
+      generatedSheetConfigs.some((config) => config.selectionMode === "manual")
     ) {
       setError(
         "Select at least one preview row, or switch back to date-range selection.",
@@ -2744,6 +2746,12 @@ const FullExcelFile = () => {
       if (createdSheetNames.length) {
         setPreProduct(createdSheetNames[0]);
         setPostProduct(createdSheetNames[1] || createdSheetNames[0]);
+      }
+      addPanelOriginalSheetsRef.current.clear();
+      if (addPanelHistoryTokenRef.current) {
+        addPanelHistoryTokenRef.current = null;
+        addPanelHistoryOriginKeyRef.current = null;
+        navigation(-1);
       }
       setSelectedSheet(createdSheetNames[0] || finalName);
       setShowAddPanel(false);
@@ -2856,7 +2864,9 @@ const FullExcelFile = () => {
   const clearGeneratedSheetRowSelection = (sheetIdx) =>
     setGeneratedSheetConfigs((prev) =>
       prev.map((sheetConfig, i) =>
-        i === sheetIdx ? { ...sheetConfig, selectedRowIndexes: [] } : sheetConfig,
+        i === sheetIdx
+          ? { ...sheetConfig, selectedRowIndexes: [] }
+          : sheetConfig,
       ),
     );
 
@@ -3076,8 +3086,13 @@ const FullExcelFile = () => {
 
   const getRowHighlightStyle = useCallback(
     (rowIndex) => {
-      for (let sheetIdx = 0; sheetIdx < generatedSheetConfigs.length; sheetIdx++) {
-        if (generatedSheetConfigs[sheetIdx].selectionMode !== "manual") continue;
+      for (
+        let sheetIdx = 0;
+        sheetIdx < generatedSheetConfigs.length;
+        sheetIdx++
+      ) {
+        if (generatedSheetConfigs[sheetIdx].selectionMode !== "manual")
+          continue;
         const selectedRowIndexes =
           generatedSheetConfigs[sheetIdx].selectedRowIndexes || [];
         if (!selectedRowIndexes.includes(rowIndex)) continue;
@@ -3222,7 +3237,9 @@ const FullExcelFile = () => {
       let hasInheritedCells = false;
       const values = previewHeaders.map((column) => {
         const value = row && row[column];
-        return value === null || value === undefined ? "" : String(value).trim();
+        return value === null || value === undefined
+          ? ""
+          : String(value).trim();
       });
       (
         previewSheetWithPending.headerMergeRangesByRow?.[rowIndex] || []
@@ -3252,9 +3269,7 @@ const FullExcelFile = () => {
         .filter((row) => !row.hasInheritedCells)
         .map((row) => row.values[columnIndex])
         .filter(Boolean);
-      const uniqueHeaderParts = [
-        ...parentValues,
-      ].filter(
+      const uniqueHeaderParts = [...parentValues].filter(
         (value, index, values) => value && values.indexOf(value) === index,
       );
       const childHeader = childValues
@@ -3295,6 +3310,16 @@ const FullExcelFile = () => {
       return;
     }
 
+    if (!addPanelOriginalSheetsRef.current.has(sourceSheet.sheetName)) {
+      addPanelOriginalSheetsRef.current.set(sourceSheet.sheetName, {
+        ...sourceSheet,
+        sheetData: (sourceSheet.sheetData || []).map((row) => ({ ...row })),
+        headerMergeRangesByRow: sourceSheet.headerMergeRangesByRow?.map(
+          (ranges) => ranges.map((range) => ({ ...range })),
+        ),
+      });
+    }
+
     setHeaderUndo({
       sheetName: sourceSheet.sheetName,
       sheetData: sourceSheet.sheetData.map((row) => ({ ...row })),
@@ -3322,6 +3347,59 @@ const FullExcelFile = () => {
     setTimeout(() => setVoiceFeedback(""), 2000);
   };
 
+  const openAddPanel = () => {
+    if (showAddPanel) return;
+    addPanelOriginalSheetsRef.current.clear();
+    setCopyFromSheet(selectedSheet || "");
+    setHeaderRowIndexes([]);
+    setHeaderUndo(null);
+    setActiveTarget(null);
+    const currentLocationState =
+      location.state && typeof location.state === "object"
+        ? location.state
+        : {};
+    const historyToken = `${Date.now()}-${Math.random()}`;
+    addPanelHistoryTokenRef.current = historyToken;
+    addPanelHistoryOriginKeyRef.current = location.key;
+    navigation(`${location.pathname}${location.search}${location.hash}`, {
+      state: { ...currentLocationState, fullExcelAddPanel: historyToken },
+    });
+    setShowAddPanel(true);
+  };
+
+  const cancelAddPanel = (fromBrowserBack = false) => {
+    const originalSheets = addPanelOriginalSheetsRef.current;
+    if (originalSheets.size > 0) {
+      setExcelData((currentSheets) =>
+        currentSheets.map(
+          (sheet) => originalSheets.get(sheet.sheetName) || sheet,
+        ),
+      );
+    }
+    originalSheets.clear();
+    setHeaderRowIndexes([]);
+    setHeaderUndo(null);
+    setActiveTarget(null);
+    setShowAddPanel(false);
+    if (addPanelHistoryTokenRef.current) {
+      addPanelHistoryTokenRef.current = null;
+      addPanelHistoryOriginKeyRef.current = null;
+      if (!fromBrowserBack) navigation(-1);
+    }
+  };
+
+  useEffect(() => {
+    const historyToken = addPanelHistoryTokenRef.current;
+    if (
+      showAddPanel &&
+      historyToken &&
+      location.key !== addPanelHistoryOriginKeyRef.current &&
+      location.state?.fullExcelAddPanel !== historyToken
+    ) {
+      cancelAddPanel(true);
+    }
+  }, [showAddPanel, location.key, location.state, cancelAddPanel]);
+
   const undoHeaderChange = () => {
     if (!headerUndo) return;
     setExcelData((prev) =>
@@ -3344,6 +3422,8 @@ const FullExcelFile = () => {
 
   const handlePreviewRowClick = (rowIndex) => {
     if (!activeTarget) return;
+
+    if (activeTarget.mode === "columns") return;
 
     if (activeTarget.mode === "rows") {
       toggleGeneratedSheetRowSelection(activeTarget.sheetIdx, rowIndex);
@@ -3693,8 +3773,7 @@ const FullExcelFile = () => {
               <button
                 className="xf-btn xf-btn-danger xf-btn-sm"
                 disabled={
-                  savedWorkbooksLoading ||
-                  selectedSavedWorkbookIds.length === 0
+                  savedWorkbooksLoading || selectedSavedWorkbookIds.length === 0
                 }
                 onClick={deleteSelectedSavedWorkbooks}
               >
@@ -3773,19 +3852,13 @@ const FullExcelFile = () => {
 
       {/* Add sheet modal */}
       {showAddPanel && (
-        <div
-          className="xf-modal-overlay"
-          onClick={() => setShowAddPanel(false)}
-        >
+        <div className="xf-modal-overlay" onClick={cancelAddPanel}>
           <div className="xf-modal" onClick={(e) => e.stopPropagation()}>
             <div className="xf-modal-header">
               <h2>
                 New <span>Excel</span> Configuration
               </h2>
-              <button
-                className="xf-modal-close"
-                onClick={() => setShowAddPanel(false)}
-              >
+              <button className="xf-modal-close" onClick={cancelAddPanel}>
                 ✕
               </button>
             </div>
@@ -3810,7 +3883,9 @@ const FullExcelFile = () => {
                     />
                   </div>
                   <div className="xf-group">
-                    <label className="xf-label">Copy from existing sheet</label>
+                    <label className="xf-label">
+                      Select sheet for analysis
+                    </label>
                     <select
                       className="xf-select"
                       value={copyFromSheet}
@@ -3827,6 +3902,61 @@ const FullExcelFile = () => {
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  <div className="xf-group" style={{ marginTop: "20px" }}>
+                    <label className="xf-label">Columns for analysis</label>
+                    <p
+                      style={{
+                        margin: "0 0 10px",
+                        color: "var(--ink-60)",
+                        fontSize: "0.75rem",
+                      }}
+                    >
+                      Choose columns by clicking their names in the preview.
+                    </p>
+                    {selectedColumns.filter(Boolean).length > 0 && (
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          gap: "6px",
+                          marginBottom: "10px",
+                        }}
+                      >
+                        {selectedColumns.filter(Boolean).map((column) => (
+                          <span
+                            key={column}
+                            style={{
+                              padding: "4px 8px",
+                              borderRadius: "999px",
+                              background: "#f0fdf4",
+                              color: "var(--green)",
+                              fontSize: "0.75rem",
+                              fontWeight: 600,
+                            }}
+                          >
+                            {column}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <button
+                      className={`xf-btn ${activeTarget?.mode === "columns" ? "xf-btn-gold" : "xf-btn-ghost"}`}
+                      style={{ width: "100%", borderRadius: "10px" }}
+                      onClick={() => {
+                        if (activeTarget?.mode === "columns") {
+                          setActiveTarget(null);
+                        } else {
+                          setHeaderRowIndexes([]);
+                          setActiveTarget({ mode: "columns" });
+                        }
+                      }}
+                    >
+                      {activeTarget?.mode === "columns"
+                        ? "Done Selecting Columns"
+                        : "Select Columns"}
+                    </button>
                   </div>
 
                   <div className="xf-group" style={{ marginTop: "20px" }}>
@@ -3850,7 +3980,8 @@ const FullExcelFile = () => {
                           fontWeight: 600,
                         }}
                       >
-                        Rows {headerRowIndexes.map((index) => index + 1).join(", ")}{" "}
+                        Rows{" "}
+                        {headerRowIndexes.map((index) => index + 1).join(", ")}{" "}
                         selected
                       </div>
                     )}
@@ -4008,103 +4139,177 @@ const FullExcelFile = () => {
 
                         {sheetConfig.selectionMode === "dates" ? (
                           <>
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: "6px",
-                            marginBottom: "6px",
-                          }}
-                        >
-                          <span
-                            style={{
-                              flex: "1.2",
-                              fontSize: "0.68rem",
-                              fontWeight: 700,
-                              letterSpacing: "0.06em",
-                              textTransform: "uppercase",
-                              color: "var(--ink-60)",
-                            }}
-                          >
-                            Range Name
-                          </span>
-                          <span
-                            style={{
-                              flex: 1,
-                              fontSize: "0.68rem",
-                              fontWeight: 700,
-                              letterSpacing: "0.06em",
-                              textTransform: "uppercase",
-                              color: "var(--ink-60)",
-                            }}
-                          >
-                            Start Date
-                          </span>
-                          <span
-                            style={{
-                              flex: 1,
-                              fontSize: "0.68rem",
-                              fontWeight: 700,
-                              letterSpacing: "0.06em",
-                              textTransform: "uppercase",
-                              color: "var(--ink-60)",
-                            }}
-                          >
-                            End Date
-                          </span>
-                        </div>
-
-                        {(sheetConfig.ranges || []).map((rr, rangeIdx) => (
-                          <div key={rangeIdx} className="xf-range-row">
-                            <input
-                              value={rr.name}
-                              onChange={(e) =>
-                                handleRowRangeChange(
-                                  sheetIdx,
-                                  rangeIdx,
-                                  "name",
-                                  e.target.value,
-                                )
-                              }
-                              placeholder="Range name"
+                            <div
                               style={{
-                                flex: "1.2",
-                                background: "var(--paper)",
-                                border: "1.5px solid var(--ink-20)",
-                                borderRadius: "8px",
-                                padding: "8px 10px",
-                                fontFamily: "'DM Sans', sans-serif",
-                                fontSize: "0.82rem",
-                                color: "var(--ink)",
-                                outline: "none",
-                                height: "38px",
-                                boxSizing: "border-box",
+                                display: "flex",
+                                gap: "6px",
+                                marginBottom: "6px",
                               }}
-                            />
+                            >
+                              <span
+                                style={{
+                                  flex: "1.2",
+                                  fontSize: "0.68rem",
+                                  fontWeight: 700,
+                                  letterSpacing: "0.06em",
+                                  textTransform: "uppercase",
+                                  color: "var(--ink-60)",
+                                }}
+                              >
+                                Range Name
+                              </span>
+                              <span
+                                style={{
+                                  flex: 1,
+                                  fontSize: "0.68rem",
+                                  fontWeight: 700,
+                                  letterSpacing: "0.06em",
+                                  textTransform: "uppercase",
+                                  color: "var(--ink-60)",
+                                }}
+                              >
+                                Start Date
+                              </span>
+                              <span
+                                style={{
+                                  flex: 1,
+                                  fontSize: "0.68rem",
+                                  fontWeight: 700,
+                                  letterSpacing: "0.06em",
+                                  textTransform: "uppercase",
+                                  color: "var(--ink-60)",
+                                }}
+                              >
+                                End Date
+                              </span>
+                            </div>
 
-                            <input
-                              type="date"
-                              value={rr.startDisplay || ""}
-                              onChange={(e) => {
-                                const dateVal = e.target.value;
-                                const dateKey =
-                                  previewHeaders.find((h) =>
-                                    h.toLowerCase().includes("date"),
-                                  ) ||
-                                  previewHeaders.find((h) =>
-                                    h.toLowerCase().includes("time"),
-                                  ) ||
-                                  previewHeaders[0];
+                            {(sheetConfig.ranges || []).map((rr, rangeIdx) => (
+                              <div key={rangeIdx} className="xf-range-row">
+                                <input
+                                  value={rr.name}
+                                  onChange={(e) =>
+                                    handleRowRangeChange(
+                                      sheetIdx,
+                                      rangeIdx,
+                                      "name",
+                                      e.target.value,
+                                    )
+                                  }
+                                  placeholder="Range name"
+                                  style={{
+                                    flex: "1.2",
+                                    background: "var(--paper)",
+                                    border: "1.5px solid var(--ink-20)",
+                                    borderRadius: "8px",
+                                    padding: "8px 10px",
+                                    fontFamily: "'DM Sans', sans-serif",
+                                    fontSize: "0.82rem",
+                                    color: "var(--ink)",
+                                    outline: "none",
+                                    height: "38px",
+                                    boxSizing: "border-box",
+                                  }}
+                                />
 
-                                let matchedRowIndex = -1;
-                                if (
-                                  dateKey &&
-                                  previewSheetWithPending.sheetData?.length
-                                ) {
-                                  matchedRowIndex =
-                                    previewSheetWithPending.sheetData.findIndex(
-                                      (row) => {
+                                <input
+                                  type="date"
+                                  value={rr.startDisplay || ""}
+                                  onChange={(e) => {
+                                    const dateVal = e.target.value;
+                                    const dateKey =
+                                      previewHeaders.find((h) =>
+                                        h.toLowerCase().includes("date"),
+                                      ) ||
+                                      previewHeaders.find((h) =>
+                                        h.toLowerCase().includes("time"),
+                                      ) ||
+                                      previewHeaders[0];
+
+                                    let matchedRowIndex = -1;
+                                    if (
+                                      dateKey &&
+                                      previewSheetWithPending.sheetData?.length
+                                    ) {
+                                      matchedRowIndex =
+                                        previewSheetWithPending.sheetData.findIndex(
+                                          (row) => {
+                                            const cellVal = formatDate(
+                                              row[dateKey],
+                                            );
+                                            const cellNorm = String(
+                                              cellVal || "",
+                                            ).replace(/-0/g, "-");
+                                            const inputNorm = dateVal.replace(
+                                              /-0(\d)/g,
+                                              "-$1",
+                                            );
+                                            return (
+                                              cellNorm === inputNorm ||
+                                              String(cellVal) === dateVal
+                                            );
+                                          },
+                                        );
+                                    }
+
+                                    handleRowRangeChange(
+                                      sheetIdx,
+                                      rangeIdx,
+                                      "startRange",
+                                      matchedRowIndex !== -1
+                                        ? String(matchedRowIndex + 1)
+                                        : "",
+                                    );
+                                    handleRowRangeChange(
+                                      sheetIdx,
+                                      rangeIdx,
+                                      "startDisplay",
+                                      dateVal,
+                                    );
+                                  }}
+                                  style={{
+                                    flex: 1,
+                                    background: "var(--paper)",
+                                    border: `1.5px solid ${rr.startRange ? "var(--green)" : "var(--ink-20)"}`,
+                                    borderRadius: "8px",
+                                    padding: "8px 10px",
+                                    fontFamily: "'DM Sans', sans-serif",
+                                    fontSize: "0.82rem",
+                                    color: "var(--ink)",
+                                    outline: "none",
+                                    height: "38px",
+                                    boxSizing: "border-box",
+                                  }}
+                                />
+
+                                <input
+                                  type="date"
+                                  value={rr.endDisplay || ""}
+                                  onChange={(e) => {
+                                    const dateVal = e.target.value;
+                                    const dateKey =
+                                      previewHeaders.find((h) =>
+                                        h.toLowerCase().includes("date"),
+                                      ) ||
+                                      previewHeaders.find((h) =>
+                                        h.toLowerCase().includes("time"),
+                                      ) ||
+                                      previewHeaders[0];
+
+                                    let matchedRowIndex = -1;
+                                    if (
+                                      dateKey &&
+                                      previewSheetWithPending.sheetData?.length
+                                    ) {
+                                      const data =
+                                        previewSheetWithPending.sheetData;
+                                      for (
+                                        let i = data.length - 1;
+                                        i >= 0;
+                                        i--
+                                      ) {
                                         const cellVal = formatDate(
-                                          row[dateKey],
+                                          data[i][dateKey],
                                         );
                                         const cellNorm = String(
                                           cellVal || "",
@@ -4113,193 +4318,132 @@ const FullExcelFile = () => {
                                           /-0(\d)/g,
                                           "-$1",
                                         );
-                                        return (
+                                        if (
                                           cellNorm === inputNorm ||
                                           String(cellVal) === dateVal
-                                        );
-                                      },
-                                    );
-                                }
+                                        ) {
+                                          matchedRowIndex = i;
+                                          break;
+                                        }
+                                      }
 
-                                handleRowRangeChange(
-                                  sheetIdx,
-                                  rangeIdx,
-                                  "startRange",
-                                  matchedRowIndex !== -1
-                                    ? String(matchedRowIndex + 1)
-                                    : "",
-                                );
-                                handleRowRangeChange(
-                                  sheetIdx,
-                                  rangeIdx,
-                                  "startDisplay",
-                                  dateVal,
-                                );
-                              }}
-                              style={{
-                                flex: 1,
-                                background: "var(--paper)",
-                                border: `1.5px solid ${rr.startRange ? "var(--green)" : "var(--ink-20)"}`,
-                                borderRadius: "8px",
-                                padding: "8px 10px",
-                                fontFamily: "'DM Sans', sans-serif",
-                                fontSize: "0.82rem",
-                                color: "var(--ink)",
-                                outline: "none",
-                                height: "38px",
-                                boxSizing: "border-box",
-                              }}
-                            />
-
-                            <input
-                              type="date"
-                              value={rr.endDisplay || ""}
-                              onChange={(e) => {
-                                const dateVal = e.target.value;
-                                const dateKey =
-                                  previewHeaders.find((h) =>
-                                    h.toLowerCase().includes("date"),
-                                  ) ||
-                                  previewHeaders.find((h) =>
-                                    h.toLowerCase().includes("time"),
-                                  ) ||
-                                  previewHeaders[0];
-
-                                let matchedRowIndex = -1;
-                                if (
-                                  dateKey &&
-                                  previewSheetWithPending.sheetData?.length
-                                ) {
-                                  const data =
-                                    previewSheetWithPending.sheetData;
-                                  for (let i = data.length - 1; i >= 0; i--) {
-                                    const cellVal = formatDate(
-                                      data[i][dateKey],
-                                    );
-                                    const cellNorm = String(
-                                      cellVal || "",
-                                    ).replace(/-0/g, "-");
-                                    const inputNorm = dateVal.replace(
-                                      /-0(\d)/g,
-                                      "-$1",
-                                    );
-                                    if (
-                                      cellNorm === inputNorm ||
-                                      String(cellVal) === dateVal
-                                    ) {
-                                      matchedRowIndex = i;
-                                      break;
-                                    }
-                                  }
-
-                                  if (matchedRowIndex === -1) {
-                                    const inputMs = new Date(dateVal).getTime();
-                                    for (let i = data.length - 1; i >= 0; i--) {
-                                      const cellVal = formatDate(
-                                        data[i][dateKey],
-                                      );
-                                      const cellMs = new Date(
-                                        String(cellVal),
-                                      ).getTime();
-                                      if (!isNaN(cellMs) && cellMs <= inputMs) {
-                                        matchedRowIndex = i;
-                                        break;
+                                      if (matchedRowIndex === -1) {
+                                        const inputMs = new Date(
+                                          dateVal,
+                                        ).getTime();
+                                        for (
+                                          let i = data.length - 1;
+                                          i >= 0;
+                                          i--
+                                        ) {
+                                          const cellVal = formatDate(
+                                            data[i][dateKey],
+                                          );
+                                          const cellMs = new Date(
+                                            String(cellVal),
+                                          ).getTime();
+                                          if (
+                                            !isNaN(cellMs) &&
+                                            cellMs <= inputMs
+                                          ) {
+                                            matchedRowIndex = i;
+                                            break;
+                                          }
+                                        }
                                       }
                                     }
-                                  }
-                                }
 
-                                handleRowRangeChange(
-                                  sheetIdx,
-                                  rangeIdx,
-                                  "endRange",
-                                  matchedRowIndex !== -1
-                                    ? String(matchedRowIndex + 1)
-                                    : "",
-                                );
-                                handleRowRangeChange(
-                                  sheetIdx,
-                                  rangeIdx,
-                                  "endDisplay",
-                                  dateVal,
-                                );
-                              }}
-                              style={{
-                                flex: 1,
-                                background: "var(--paper)",
-                                border: `1.5px solid ${rr.endRange ? "var(--green)" : "var(--ink-20)"}`,
-                                borderRadius: "8px",
-                                padding: "8px 10px",
-                                fontFamily: "'DM Sans', sans-serif",
-                                fontSize: "0.82rem",
-                                color: "var(--ink)",
-                                outline: "none",
-                                height: "38px",
-                                boxSizing: "border-box",
-                              }}
-                            />
+                                    handleRowRangeChange(
+                                      sheetIdx,
+                                      rangeIdx,
+                                      "endRange",
+                                      matchedRowIndex !== -1
+                                        ? String(matchedRowIndex + 1)
+                                        : "",
+                                    );
+                                    handleRowRangeChange(
+                                      sheetIdx,
+                                      rangeIdx,
+                                      "endDisplay",
+                                      dateVal,
+                                    );
+                                  }}
+                                  style={{
+                                    flex: 1,
+                                    background: "var(--paper)",
+                                    border: `1.5px solid ${rr.endRange ? "var(--green)" : "var(--ink-20)"}`,
+                                    borderRadius: "8px",
+                                    padding: "8px 10px",
+                                    fontFamily: "'DM Sans', sans-serif",
+                                    fontSize: "0.82rem",
+                                    color: "var(--ink)",
+                                    outline: "none",
+                                    height: "38px",
+                                    boxSizing: "border-box",
+                                  }}
+                                />
 
-                            <div
-                              style={{
-                                fontSize: "0.68rem",
-                                color: "var(--ink-60)",
-                                minWidth: "80px",
-                                textAlign: "center",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "2px",
-                              }}
+                                <div
+                                  style={{
+                                    fontSize: "0.68rem",
+                                    color: "var(--ink-60)",
+                                    minWidth: "80px",
+                                    textAlign: "center",
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    gap: "2px",
+                                  }}
+                                >
+                                  {rr.startRange && (
+                                    <span
+                                      style={{
+                                        color: "var(--green)",
+                                        fontWeight: 600,
+                                      }}
+                                    >
+                                      row {rr.startRange}
+                                    </span>
+                                  )}
+                                  {rr.endRange && (
+                                    <span
+                                      style={{
+                                        color: "var(--green)",
+                                        fontWeight: 600,
+                                      }}
+                                    >
+                                      row {rr.endRange}
+                                    </span>
+                                  )}
+                                  {rr.startDisplay && !rr.startRange && (
+                                    <span
+                                      style={{
+                                        color: "var(--red)",
+                                        fontSize: "0.65rem",
+                                      }}
+                                    >
+                                      No match
+                                    </span>
+                                  )}
+                                </div>
+
+                                {(sheetConfig.ranges || []).length > 1 && (
+                                  <button
+                                    className="xf-btn xf-btn-danger xf-btn-sm"
+                                    onClick={() =>
+                                      removeRowRange(sheetIdx, rangeIdx)
+                                    }
+                                  >
+                                    X
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                            <button
+                              className="xf-btn xf-btn-gold xf-btn-sm"
+                              onClick={() => addRowRange(sheetIdx)}
                             >
-                              {rr.startRange && (
-                                <span
-                                  style={{
-                                    color: "var(--green)",
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  row {rr.startRange}
-                                </span>
-                              )}
-                              {rr.endRange && (
-                                <span
-                                  style={{
-                                    color: "var(--green)",
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  row {rr.endRange}
-                                </span>
-                              )}
-                              {rr.startDisplay && !rr.startRange && (
-                                <span
-                                  style={{
-                                    color: "var(--red)",
-                                    fontSize: "0.65rem",
-                                  }}
-                                >
-                                  No match
-                                </span>
-                              )}
-                            </div>
-
-                            {(sheetConfig.ranges || []).length > 1 && (
-                              <button
-                                className="xf-btn xf-btn-danger xf-btn-sm"
-                                onClick={() =>
-                                  removeRowRange(sheetIdx, rangeIdx)
-                                }
-                              >
-                                X
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                        <button
-                          className="xf-btn xf-btn-gold xf-btn-sm"
-                          onClick={() => addRowRange(sheetIdx)}
-                        >
-                          + Range
-                        </button>
+                              + Range
+                            </button>
                           </>
                         ) : (
                           <div
@@ -4395,7 +4539,7 @@ const FullExcelFile = () => {
                     </button>
                     <button
                       className="xf-btn xf-btn-ghost"
-                      onClick={() => setShowAddPanel(false)}
+                      onClick={cancelAddPanel}
                     >
                       Cancel
                     </button>
@@ -4413,8 +4557,10 @@ const FullExcelFile = () => {
                     {activeTarget?.mode === "rows"
                       ? "CLICK ROW = TOGGLE SELECTION"
                       : activeTarget?.mode === "header"
-                          ? "CLICK ROW = TOGGLE HEADER"
-                        : "SELECT ROW MODE IN CONFIG"}
+                        ? "CLICK ROW = TOGGLE HEADER"
+                        : activeTarget?.mode === "columns"
+                          ? "CLICK COLUMN = TOGGLE SELECTION"
+                          : "SELECT ROW MODE IN CONFIG"}
                   </span>
                 </div>
                 <div style={{ flex: 1, overflow: "hidden" }}>
@@ -4481,8 +4627,12 @@ const FullExcelFile = () => {
                           <div
                             key={key}
                             onClick={() => {
-                              setYAxis(key);
-                              toggleColumnSelection(key);
+                              if (activeTarget?.mode === "columns") {
+                                toggleColumnSelection(key);
+                              } else {
+                                setYAxis(key);
+                                toggleColumnSelection(key);
+                              }
                             }}
                             style={{
                               flex: `0 0 ${previewColumnWidth}px`,
@@ -4529,11 +4679,16 @@ const FullExcelFile = () => {
                             key={i}
                             data-preview-row-index={i}
                             onClick={() =>
-                              activeTarget && handlePreviewRowClick(i)
+                              activeTarget &&
+                              activeTarget.mode !== "columns" &&
+                              handlePreviewRowClick(i)
                             }
                             style={{
                               display: "flex",
-                              cursor: activeTarget ? "pointer" : "default",
+                              cursor:
+                                activeTarget && activeTarget.mode !== "columns"
+                                  ? "pointer"
+                                  : "default",
                               background: i % 2 === 0 ? "#fff" : "var(--paper)",
                               ...getRowHighlightStyle(i),
                               ...(activeTarget?.mode === "header" &&
@@ -4859,7 +5014,7 @@ const FullExcelFile = () => {
                   <button
                     className="xf-btn xf-btn-primary xf-btn-sm"
                     style={{ borderRadius: "8px" }}
-                    onClick={() => setShowAddPanel((s) => !s)}
+                    onClick={openAddPanel}
                   >
                     + Create Comparison Sheet
                   </button>
@@ -4913,128 +5068,129 @@ const FullExcelFile = () => {
                   >
                     <div
                       style={{
-                          padding: "6px 12px",
-                          background: "var(--blue-pale)",
-                          borderBottom: "1px solid var(--ink-20)",
-                        }}
-                      >
-                        <span
-                          style={{
-                            display: "block",
-                            paddingBottom: "4px",
-                            color: "var(--blue)",
-                            fontSize: "0.72rem",
-                            fontWeight: 600,
-                          }}
-                        >
-                          Swipe or scroll to see all columns
-                        </span>
-                        <div
-                          ref={mainTableTopScrollbarRef}
-                          className="xf-horizontal-scroll"
-                          onScroll={() =>
-                            syncMainTableHorizontalScroll(mainTableTopScrollbarRef)
-                          }
-                          role="region"
-                          aria-label="Scroll selected sheet columns horizontally"
-                          tabIndex={0}
-                          style={{ height: "18px" }}
-                        >
-                          <div
-                            style={{
-                              width: `${Math.max(mainTableScrollWidth, 1)}px`,
-                              height: "1px",
-                            }}
-                          />
-                        </div>
-                      </div>
-                      <div
-                        ref={mainTableScrollRef}
-                        className="xf-horizontal-scroll xf-main-table-scroll"
-                        onScroll={() =>
-                          syncMainTableHorizontalScroll(mainTableScrollRef)
-                        }
+                        padding: "6px 12px",
+                        background: "var(--blue-pale)",
+                        borderBottom: "1px solid var(--ink-20)",
+                      }}
+                    >
+                      <span
                         style={{
-                          overflowY: "auto",
-                          maxHeight: "450px",
-                          width: "100%",
+                          display: "block",
+                          paddingBottom: "4px",
+                          color: "var(--blue)",
+                          fontSize: "0.72rem",
+                          fontWeight: 600,
                         }}
                       >
-                        <table
-                          ref={mainTableRef}
-                          className="xf-main-table"
+                        Swipe or scroll to see all columns
+                      </span>
+                      <div
+                        ref={mainTableTopScrollbarRef}
+                        className="xf-horizontal-scroll"
+                        onScroll={() =>
+                          syncMainTableHorizontalScroll(
+                            mainTableTopScrollbarRef,
+                          )
+                        }
+                        role="region"
+                        aria-label="Scroll selected sheet columns horizontally"
+                        tabIndex={0}
+                        style={{ height: "18px" }}
+                      >
+                        <div
                           style={{
-                            "--xf-mobile-min-width": `${Object.keys(displayedSelectedSheetData[0]).length * 180}px`,
+                            width: `${Math.max(mainTableScrollWidth, 1)}px`,
+                            height: "1px",
                           }}
-                        >
-                          <thead>
-                            <tr>
+                        />
+                      </div>
+                    </div>
+                    <div
+                      ref={mainTableScrollRef}
+                      className="xf-horizontal-scroll xf-main-table-scroll"
+                      onScroll={() =>
+                        syncMainTableHorizontalScroll(mainTableScrollRef)
+                      }
+                      style={{
+                        overflowY: "auto",
+                        maxHeight: "450px",
+                        width: "100%",
+                      }}
+                    >
+                      <table
+                        ref={mainTableRef}
+                        className="xf-main-table"
+                        style={{
+                          "--xf-mobile-min-width": `${Object.keys(displayedSelectedSheetData[0]).length * 180}px`,
+                        }}
+                      >
+                        <thead>
+                          <tr>
+                            {Object.keys(displayedSelectedSheetData[0]).map(
+                              (key) => (
+                                <th
+                                  key={key}
+                                  style={{
+                                    position: "sticky",
+                                    top: 0,
+                                    zIndex: 2,
+                                    padding: "10px 14px",
+                                    textAlign: "left",
+                                    fontFamily: "'Syne', sans-serif",
+                                    fontWeight: 600,
+                                    fontSize: "0.74rem",
+                                    letterSpacing: "0.04em",
+                                    textTransform: "uppercase",
+                                    whiteSpace: "nowrap",
+                                    background: "var(--ink)",
+                                    color: isColumnSelected(key)
+                                      ? "#86efac"
+                                      : "var(--gold-light)",
+                                    minWidth: "120px",
+                                  }}
+                                >
+                                  {key}
+                                </th>
+                              ),
+                            )}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {displayedSelectedSheetData.map((row, i) => (
+                            <tr
+                              key={i}
+                              style={{
+                                background:
+                                  i % 2 === 0 ? "#fff" : "var(--paper)",
+                              }}
+                            >
                               {Object.keys(displayedSelectedSheetData[0]).map(
-                                (key) => (
-                                  <th
-                                    key={key}
+                                (k, j) => (
+                                  <td
+                                    key={j}
                                     style={{
-                                      position: "sticky",
-                                      top: 0,
-                                      zIndex: 2,
-                                      padding: "10px 14px",
-                                      textAlign: "left",
-                                      fontFamily: "'Syne', sans-serif",
-                                      fontWeight: 600,
-                                      fontSize: "0.74rem",
-                                      letterSpacing: "0.04em",
-                                      textTransform: "uppercase",
+                                      padding: "9px 14px",
+                                      borderBottom: "1px solid var(--paper-2)",
+                                      color: isColumnSelected(k)
+                                        ? "var(--green)"
+                                        : "var(--ink)",
+                                      background: isColumnSelected(k)
+                                        ? "#f0fdf4"
+                                        : "transparent",
                                       whiteSpace: "nowrap",
-                                      background: "var(--ink)",
-                                      color: isColumnSelected(key)
-                                        ? "#86efac"
-                                        : "var(--gold-light)",
                                       minWidth: "120px",
                                     }}
                                   >
-                                    {key}
-                                  </th>
+                                    {renderCellValue(row[k])}
+                                  </td>
                                 ),
                               )}
                             </tr>
-                          </thead>
-                          <tbody>
-                            {displayedSelectedSheetData.map((row, i) => (
-                              <tr
-                                key={i}
-                                style={{
-                                  background:
-                                    i % 2 === 0 ? "#fff" : "var(--paper)",
-                                }}
-                              >
-                                  {Object.keys(
-                                    displayedSelectedSheetData[0],
-                                  ).map((k, j) => (
-                                    <td
-                                      key={j}
-                                      style={{
-                                        padding: "9px 14px",
-                                        borderBottom:
-                                          "1px solid var(--paper-2)",
-                                        color: isColumnSelected(k)
-                                          ? "var(--green)"
-                                          : "var(--ink)",
-                                        background: isColumnSelected(k)
-                                          ? "#f0fdf4"
-                                          : "transparent",
-                                        whiteSpace: "nowrap",
-                                        minWidth: "120px",
-                                      }}
-                                    >
-                                      {renderCellValue(row[k])}
-                                    </td>
-                                  ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
+                  </div>
                 ) : (
                   <div className="xf-empty">
                     No data available for this sheet.
