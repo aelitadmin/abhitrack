@@ -358,11 +358,21 @@ const MultiVariateScatterPlotTab = ({
   plantName = "",
   productName = "",
   datasets = [],
+  chartOnly = false,
+  referenceColumn,
 }) => {
-  const [selectedXVars, setSelectedXVars] = useState([]);
-  const [selectedYVars, setSelectedYVars] = useState([]);
+  const [selectedXVars, setSelectedXVars] = useState(() =>
+    chartOnly && referenceColumn ? [referenceColumn] : [],
+  );
+  const [selectedYVars, setSelectedYVars] = useState(() =>
+    chartOnly
+      ? availableColumns.filter((column) => column !== referenceColumn)
+      : [],
+  );
   const [activePairs, setActivePairs] = useState([]);
-  const [datasetView, setDatasetView] = useState("combined");
+  const [datasetView, setDatasetView] = useState(() =>
+    chartOnly ? "individual" : "combined",
+  );
   const [showInsights, setShowInsights] = useState(false);
   const [showSummaryCards, setShowSummaryCards] = useState(false);
   const svgRef = useRef(null);
@@ -674,8 +684,23 @@ const MultiVariateScatterPlotTab = ({
   }, []);
 
   useEffect(() => {
+    if (chartOnly) setDatasetView("individual");
+  }, [chartOnly]);
+
+  useEffect(() => {
     if (!Array.isArray(availableColumns) || availableColumns.length === 0)
       return;
+
+    if (chartOnly) {
+      const primaryColumn = availableColumns.includes(referenceColumn)
+        ? referenceColumn
+        : availableColumns[0];
+      setSelectedXVars([primaryColumn]);
+      setSelectedYVars(
+        availableColumns.filter((column) => column !== primaryColumn),
+      );
+      return;
+    }
 
     setSelectedXVars((prev) => {
       if (prev.length > 0) return prev;
@@ -687,7 +712,7 @@ const MultiVariateScatterPlotTab = ({
       const fallback = availableColumns[1] || availableColumns[0];
       return [fallback];
     });
-  }, [availableColumns]);
+  }, [availableColumns, chartOnly, referenceColumn]);
 
   const allPairs = useMemo(() => {
     const pairs = [];
@@ -1402,7 +1427,7 @@ const MultiVariateScatterPlotTab = ({
   }, [selectedXVars, selectedYVars, allPairs]);
 
   // --- NEW: Dynamic chart height for individual view with equal panel sizes ---
-  const [chartHeight, setChartHeight] = useState(500);
+  const [chartHeight, setChartHeight] = useState(chartOnly ? 340 : 500);
   const [chartWidth, setChartWidth] = useState(0);
   const chartMounted = allPoints.length > 0;
   const getChartMargins = useCallback(
@@ -1476,9 +1501,9 @@ const MultiVariateScatterPlotTab = ({
       const totalHeight = MARGIN_TOP + MARGIN_BOTTOM + totalPlotHeight;
       setChartHeight(totalHeight);
     } else {
-      setChartHeight(500);
+      setChartHeight(chartOnly ? 340 : 500);
     }
-  }, [datasetView, activePairs, allPairs]);
+  }, [chartOnly, datasetView, activePairs, allPairs]);
 
   // Ensure container height is updated
   useEffect(() => {
@@ -4129,6 +4154,108 @@ const MultiVariateScatterPlotTab = ({
     );
   };
 
+  if (chartOnly) {
+    return (
+      <Box sx={{ width: "100%", minHeight: 340 }}>
+        <Box
+          data-html2canvas-ignore="true"
+          sx={{
+            display: "flex",
+            justifyContent: "flex-end",
+            mb: 1,
+          }}
+        >
+          <ButtonGroup variant="outlined" size="small" aria-label="Plot zoom">
+            <MuiTooltip title="Zoom In">
+              <Button aria-label="Zoom in" onClick={zoomIn}>
+                <ZoomInIcon fontSize="small" />
+              </Button>
+            </MuiTooltip>
+            <MuiTooltip title="Zoom Out">
+              <Button aria-label="Zoom out" onClick={zoomOut}>
+                <ZoomOutIcon fontSize="small" />
+              </Button>
+            </MuiTooltip>
+            <MuiTooltip title="Restore Zoom">
+              <Button aria-label="Restore zoom" onClick={resetZoom}>
+                <CenterFocusStrongIcon fontSize="small" />
+              </Button>
+            </MuiTooltip>
+          </ButtonGroup>
+        </Box>
+        <Box
+          data-ai-analysis-image="multivariate-scatter"
+          sx={{ width: "100%", minHeight: 340 }}
+        >
+          <div
+            ref={containerRef}
+            className="abhitech-plot-area"
+            style={{
+              width: "100%",
+              height: chartHeight,
+              minHeight: 340,
+              position: "relative",
+              overflow: "hidden",
+              borderRadius: 12,
+              background: "#FFFFFF",
+            }}
+          >
+            <svg
+              ref={svgRef}
+              style={{
+                width: chartWidth || "100%",
+                height: chartHeight,
+                display: "block",
+                position: "absolute",
+                top: 0,
+                left: 0,
+              }}
+            />
+            <canvas
+              ref={canvasRef}
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: chartWidth || "100%",
+                height: chartHeight,
+                pointerEvents: "none",
+              }}
+            />
+          </div>
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              gap: 1.5,
+              mt: 1,
+            }}
+          >
+            {allDatasets.map((dataset) => (
+              <Box
+                key={dataset.name}
+                sx={{ display: "flex", alignItems: "center", gap: 0.75 }}
+              >
+                <Box
+                  sx={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: "50%",
+                    bgcolor: getDatasetColor(dataset.name),
+                  }}
+                />
+                <Typography variant="caption" color="text.secondary">
+                  {datasetLabels[dataset.name] || dataset.name}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      </Box>
+    );
+  }
+
   return (
     <Box
       sx={{
@@ -4842,6 +4969,7 @@ const MultiVariateScatterPlotTab = ({
                   <Box sx={{ width: "100%", position: "relative" }}>
                     <div
                       ref={containerRef}
+                      data-ai-analysis-image="multivariate-scatter"
                       className="abhitech-plot-area"
                       style={{
                         width: "100%",

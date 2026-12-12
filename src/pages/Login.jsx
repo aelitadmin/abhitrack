@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   CircularProgress,
-  Divider,
   IconButton,
   InputAdornment,
   Paper,
@@ -17,7 +16,6 @@ import {
 import {
   ArrowForwardRounded,
   BarChartRounded,
-  CheckCircleRounded,
   DataObjectRounded,
   InsightsRounded,
   LockOutlined,
@@ -32,7 +30,7 @@ import logo2 from "../assets/login.png";
 
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import { clearAuthData, isAuthenticated } from "../utils/authUtils";
+import { isAuthenticated } from "../utils/authUtils";
 
 const COLORS = {
   navy: "#090D16",
@@ -100,13 +98,6 @@ const Login = () => {
       console.error("Login error:", error);
       setLoading(false);
     }
-  };
-
-  const handleExternalLogin = () => {
-    clearAuthData();
-    navigate("/non-abhitech-login", {
-      state: { returnTo },
-    });
   };
 
   const fieldStyles = {
@@ -674,88 +665,6 @@ const Login = () => {
               Welcome back
             </Typography>
 
-            <Typography
-              sx={{
-                mt: 1,
-
-                color: COLORS.muted,
-
-                fontSize: "0.95rem",
-                lineHeight: 1.6,
-
-                textAlign: {
-                  xs: "center",
-                  md: "left",
-                },
-              }}
-            >
-              Sign in with your Abhitech employee credentials to continue to
-              your analysis workspace.
-            </Typography>
-
-
-            <Box
-              sx={{
-                mt: 3,
-
-                px: 2,
-                py: 1.4,
-
-                display: "flex",
-                alignItems: "center",
-
-                gap: 1.2,
-
-                borderRadius: "10px",
-
-                bgcolor: "#F8FAFC",
-                border: `1px solid ${COLORS.border}`,
-              }}
-            >
-              <Box
-                sx={{
-                  width: 30,
-                  height: 30,
-
-                  display: "grid",
-                  placeItems: "center",
-
-                  borderRadius: "8px",
-
-                  bgcolor: "#ECFDF5",
-                  color: COLORS.success,
-                }}
-              >
-                <CheckCircleRounded
-                  sx={{
-                    fontSize: 18,
-                  }}
-                />
-              </Box>
-
-              <Box>
-                <Typography
-                  sx={{
-                    color: COLORS.text,
-                    fontSize: "0.78rem",
-                    fontWeight: 750,
-                  }}
-                >
-                  Abhitech employee portal
-                </Typography>
-
-                <Typography
-                  sx={{
-                    color: COLORS.muted,
-                    fontSize: "0.7rem",
-                  }}
-                >
-                  Authorized personnel access
-                </Typography>
-              </Box>
-            </Box>
-
-
             <Box
               component="form"
               onSubmit={handleSubmit}
@@ -791,7 +700,7 @@ const Login = () => {
                 id="email"
                 fullWidth
                 type="email"
-                placeholder="name@abhitechenergycon.com"
+                placeholder="Enter your email address"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
@@ -951,86 +860,37 @@ const Login = () => {
                     <span>Signing in...</span>
                   </Stack>
                 ) : (
-                  "Sign in as Abhitech employee"
+                  "Sign in"
                 )}
               </Button>
             </Box>
 
-
-            <Divider
-              sx={{
-                my: 3.5,
-
-                "&::before, &::after": {
-                  borderColor: COLORS.border,
-                },
-              }}
-            >
-              <Typography
-                sx={{
-                  px: 1,
-
-                  color: "#98A2B3",
-
-                  fontSize: "0.72rem",
-                  fontWeight: 600,
-                }}
-              >
-                OR
-              </Typography>
-            </Divider>
-
-
             <Button
               fullWidth
               variant="outlined"
-              onClick={handleExternalLogin}
-              disabled={loading}
+              onClick={() =>
+                navigate("/non-abhitech-signup", {
+                  state: { returnTo },
+                })
+              }
               sx={{
-                minHeight: "52px",
-
+                mt: 1.25,
+                minHeight: "54px",
                 borderRadius: "12px",
-
                 borderColor: COLORS.border,
-
                 color: COLORS.text,
-
                 bgcolor: "#FFFFFF",
-
                 textTransform: "none",
-
                 fontFamily: "'Inter', sans-serif",
-
-                fontSize: "0.9rem",
+                fontSize: "0.92rem",
                 fontWeight: 700,
-
                 "&:hover": {
                   bgcolor: "#F8FAFC",
                   borderColor: "#B9C1CC",
                 },
               }}
             >
-              Continue as external user
-            </Button>
-
-            <Button
-              fullWidth
-              variant="text"
-              onClick={() =>
-                navigate("/request-access", {
-                  state: { lockedFeature, returnTo },
-                })
-              }
-              sx={{
-                mt: 1.25,
-                minHeight: "44px",
-                borderRadius: "10px",
-                color: COLORS.blue,
-                textTransform: "none",
-                fontWeight: 700,
-              }}
-            >
-              Request full access / Sign up
+              Sign up
             </Button>
 
             <Box

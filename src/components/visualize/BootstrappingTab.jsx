@@ -2,7 +2,6 @@ import React, {
   useState,
   useEffect,
   useMemo,
-  useRef,
   useCallback,
 } from "react";
 import {
@@ -40,11 +39,9 @@ import {
   FormControlLabel,
   Checkbox,
   IconButton,
-  Tooltip,
   CircularProgress,
 } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
-import ImageIcon from "@mui/icons-material/Image";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
@@ -54,9 +51,6 @@ import ViewModuleOutlinedIcon from "@mui/icons-material/ViewModuleOutlined";
 import ViewListOutlinedIcon from "@mui/icons-material/ViewListOutlined";
 import SearchIcon from "@mui/icons-material/Search";
 import * as XLSX from "xlsx";
-import html2canvas from "html2canvas";
-import logo from "../../assets/abhitech-logo.png";
-import SaveVisualizationButton from "../SaveVisualizationButton";
 import DatasetPicker, { useDatasetPair } from "./Datasetpicker";
 
 const BootstrappingTab = ({
@@ -64,9 +58,8 @@ const BootstrappingTab = ({
   withProductData: defaultWithData, // used only if `datasets` is not passed
   withoutProductData: defaultWithoutData,
   datasets,
-  clientName = "",
-  plantName = "",
-  productName = "",
+  chartOnly = false,
+  referenceColumn,
 }) => {
   // The user picks Dataset A and Dataset B; the difference is A minus B.
   const pair = useDatasetPair(datasets, defaultWithData, defaultWithoutData);
@@ -94,7 +87,9 @@ const BootstrappingTab = ({
     },
   };
 
-  const [selectedColumn, setSelectedColumn] = useState("");
+  const [selectedColumn, setSelectedColumn] = useState(() =>
+    chartOnly ? referenceColumn || availableColumns[0] || "" : "",
+  );
   const [significantPage, setSignificantPage] = useState(1);
   const [nonSignificantPage, setNonSignificantPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
@@ -121,7 +116,6 @@ const BootstrappingTab = ({
     fileName: "bootstrap_analysis",
   });
   const [columnSearchTerm, setColumnSearchTerm] = useState("");
-  const tableRef = useRef(null);
 
   const performBootstrapAnalysis = useCallback(
     (
@@ -285,10 +279,12 @@ const BootstrappingTab = ({
   ]);
 
   useEffect(() => {
-    if (availableColumns.length > 0 && !selectedColumn) {
+    if (chartOnly && availableColumns.includes(referenceColumn)) {
+      setSelectedColumn(referenceColumn);
+    } else if (availableColumns.length > 0 && !selectedColumn) {
       setSelectedColumn(availableColumns[0]);
     }
-  }, [availableColumns, selectedColumn]);
+  }, [availableColumns, chartOnly, referenceColumn, selectedColumn]);
 
   const getColumnStatistics = (columnName) => {
     const significantResults = bootstrapAnalysis.significant_impact || [];
@@ -341,166 +337,6 @@ const BootstrappingTab = ({
       startIndex + itemsPerPage,
     );
   }, [sortedNonSignificantColumns, nonSignificantPage, itemsPerPage]);
-
-  const generateFileName = (visualizationName) => {
-    const parts = [];
-    if (clientName) parts.push(clientName.replace(/\s+/g, "_"));
-    if (plantName) parts.push(plantName.replace(/\s+/g, "_"));
-    if (productName) parts.push(productName.replace(/\s+/g, "_"));
-    parts.push(visualizationName.replace(/\s+/g, "_"));
-    return parts.join("-");
-  };
-
-  const handleDownloadTableAsPNG = async () => {
-    if (!tableRef.current || !selectedColumn) {
-      alert("Please select a column first to download the statistics table.");
-      return;
-    }
-
-    try {
-      const canvas = await html2canvas(tableRef.current, {
-        backgroundColor: "#ffffff",
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-        logging: false,
-      });
-
-      const finalCanvas = document.createElement("canvas");
-      const finalCtx = finalCanvas.getContext("2d");
-      const scaleFactor = 2;
-
-      finalCanvas.width = canvas.width;
-      finalCanvas.height = canvas.height + 120 * scaleFactor;
-      finalCtx.fillStyle = "white";
-      finalCtx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
-
-      finalCtx.fillStyle = "black";
-      finalCtx.font = `bold ${18 * scaleFactor}px Arial`;
-      finalCtx.textAlign = "center";
-      finalCtx.fillText(
-        "Bootstrap Difference Analysis",
-        finalCanvas.width / 2,
-        30 * scaleFactor,
-      );
-
-      finalCtx.font = `${14 * scaleFactor}px Arial`;
-      finalCtx.fillText(
-        `Column: ${selectedColumn}`,
-        finalCanvas.width / 2,
-        55 * scaleFactor,
-      );
-
-      finalCtx.drawImage(canvas, 0, 80 * scaleFactor);
-
-      const watermarkImg = new Image();
-      watermarkImg.onload = () => {
-        const watermarkWidth = 160 * scaleFactor;
-        const watermarkHeight = 36 * scaleFactor;
-        const watermarkX =
-          finalCanvas.width - watermarkWidth - 10 * scaleFactor;
-        const watermarkY = 10 * scaleFactor;
-
-        finalCtx.fillStyle = "rgba(255, 255, 255, 0.95)";
-        finalCtx.fillRect(
-          watermarkX,
-          watermarkY,
-          watermarkWidth,
-          watermarkHeight,
-        );
-        finalCtx.strokeStyle = "rgba(0, 0, 0, 0.1)";
-        finalCtx.lineWidth = 1 * scaleFactor;
-        finalCtx.strokeRect(
-          watermarkX,
-          watermarkY,
-          watermarkWidth,
-          watermarkHeight,
-        );
-
-        const logoSize = 24 * scaleFactor;
-        finalCtx.drawImage(
-          watermarkImg,
-          watermarkX + 8 * scaleFactor,
-          watermarkY + 6 * scaleFactor,
-          logoSize,
-          logoSize,
-        );
-
-        finalCtx.fillStyle = "#666";
-        finalCtx.font = `${10 * scaleFactor}px Arial`;
-        finalCtx.textAlign = "left";
-        finalCtx.fillText(
-          "Powered by",
-          watermarkX + 40 * scaleFactor,
-          watermarkY + 18 * scaleFactor,
-        );
-
-        finalCtx.fillStyle = "#1976d2";
-        finalCtx.font = `bold ${11 * scaleFactor}px Arial`;
-        finalCtx.fillText(
-          "Abhitech's AbhiStat",
-          watermarkX + 40 * scaleFactor,
-          watermarkY + 30 * scaleFactor,
-        );
-
-        const link = document.createElement("a");
-        const fileName = generateFileName(`Bootstrap_${selectedColumn}`);
-        link.download = `${fileName}.png`;
-        link.href = finalCanvas.toDataURL("image/png");
-        link.click();
-      };
-      watermarkImg.onerror = () => {
-        const watermarkWidth = 160 * scaleFactor;
-        const watermarkHeight = 36 * scaleFactor;
-        const watermarkX =
-          finalCanvas.width - watermarkWidth - 10 * scaleFactor;
-        const watermarkY = 10 * scaleFactor;
-
-        finalCtx.fillStyle = "rgba(255, 255, 255, 0.95)";
-        finalCtx.fillRect(
-          watermarkX,
-          watermarkY,
-          watermarkWidth,
-          watermarkHeight,
-        );
-        finalCtx.strokeStyle = "rgba(0, 0, 0, 0.1)";
-        finalCtx.lineWidth = 1 * scaleFactor;
-        finalCtx.strokeRect(
-          watermarkX,
-          watermarkY,
-          watermarkWidth,
-          watermarkHeight,
-        );
-
-        finalCtx.fillStyle = "#666";
-        finalCtx.font = `${10 * scaleFactor}px Arial`;
-        finalCtx.textAlign = "left";
-        finalCtx.fillText(
-          "Powered by",
-          watermarkX + 40 * scaleFactor,
-          watermarkY + 18 * scaleFactor,
-        );
-
-        finalCtx.fillStyle = "#1976d2";
-        finalCtx.font = `bold ${11 * scaleFactor}px Arial`;
-        finalCtx.fillText(
-          "Abhitech's AbhiStat",
-          watermarkX + 40 * scaleFactor,
-          watermarkY + 30 * scaleFactor,
-        );
-
-        const link = document.createElement("a");
-        const fileName = generateFileName(`Bootstrap_${selectedColumn}`);
-        link.download = `${fileName}.png`;
-        link.href = finalCanvas.toDataURL("image/png");
-        link.click();
-      };
-      watermarkImg.src = logo;
-    } catch (error) {
-      console.error("Error generating PNG:", error);
-      alert("Failed to generate PNG. Please try again.");
-    }
-  };
 
   const renderBootstrapStatisticsTable = (columnStats) => {
     if (!columnStats) {
@@ -569,37 +405,6 @@ const BootstrappingTab = ({
           />
         </Box>
 
-        <Box
-          sx={{
-            mb: 2,
-            display: "flex",
-            justifyContent: "flex-end",
-            alignItems: "center",
-            gap: 1,
-          }}
-        >
-          <SaveVisualizationButton
-            elementId="visualization-content"
-            fileNamePrefix="bootstrapping"
-            variableNames={selectedColumn}
-          />
-          <Tooltip title="Download Table as PNG">
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<ImageIcon />}
-              onClick={handleDownloadTableAsPNG}
-              disabled={!selectedColumn || !columnStats}
-              sx={{
-                fontSize: { xs: "0.75rem", sm: "0.875rem" },
-                height: 32,
-              }}
-            >
-              Download PNG
-            </Button>
-          </Tooltip>
-        </Box>
-
         <TableContainer
           component={Paper}
           elevation={0}
@@ -617,7 +422,6 @@ const BootstrappingTab = ({
               backgroundColor: "#FAFBFD",
             },
           }}
-          ref={tableRef}
           className="abhitech-plot-area"
         >
           <Table size="small" sx={{ minWidth: { xs: 280, sm: 400 } }}>
@@ -1096,7 +900,7 @@ const BootstrappingTab = ({
     );
   };
 
-  if (isLoading) {
+  if (isLoading && !chartOnly) {
     return (
       <Box
         sx={{
@@ -1119,7 +923,7 @@ const BootstrappingTab = ({
     );
   }
 
-  if (!withProductData.length || !withoutProductData.length) {
+  if ((!withProductData.length || !withoutProductData.length) && !chartOnly) {
     return (
       <Box sx={{ p: 3 }}>
         <DatasetPicker datasets={datasets} pair={pair} />
@@ -1128,6 +932,35 @@ const BootstrappingTab = ({
           Please make sure both datasets contain data to perform bootstrap
           analysis.
         </Alert>
+      </Box>
+    );
+  }
+
+  if (chartOnly) {
+    return (
+      <Box
+        data-ai-analysis-image="bootstrap-confidence-intervals"
+        data-ai-analysis-loading={isLoading}
+        sx={{ width: "100%", minHeight: 340, p: { xs: 1, sm: 2 } }}
+      >
+        {renderSummaryStats()}
+        <Card elevation={0} sx={{ ...ui.surface }}>
+          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+            <Box sx={{ mb: 1 }}>
+              <Typography
+                variant="h6"
+                sx={{ fontWeight: 800, color: "#172B4D" }}
+              >
+                Bootstrap Difference Analysis
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Mean difference between "{labelWith}" and "{labelWithout}".
+              </Typography>
+            </Box>
+            <Divider sx={{ my: 2 }} />
+            {renderBootstrapStatisticsTable(selectedColumnStats)}
+          </CardContent>
+        </Card>
       </Box>
     );
   }

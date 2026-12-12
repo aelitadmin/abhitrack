@@ -1124,6 +1124,13 @@ const FullExcelFile = () => {
       selectedRowIndexes: Array.isArray(selectionConfig.selectedRowIndexes)
         ? selectionConfig.selectedRowIndexes
         : [],
+      manualSelectionType:
+        selectionConfig.manualSelectionType === "range" ? "range" : "individual",
+      manualRangeStartIndex: Number.isInteger(
+        selectionConfig.manualRangeStartIndex,
+      )
+        ? selectionConfig.manualRangeStartIndex
+        : null,
     }),
     [makeEmptyRange],
   );
@@ -2854,9 +2861,46 @@ const FullExcelFile = () => {
         const selectedRowIndexes = sheetConfig.selectedRowIndexes || [];
         return {
           ...sheetConfig,
+          manualRangeStartIndex: null,
           selectedRowIndexes: selectedRowIndexes.includes(rowIndex)
             ? selectedRowIndexes.filter((index) => index !== rowIndex)
             : [...selectedRowIndexes, rowIndex],
+        };
+      }),
+    );
+  };
+  const setGeneratedSheetManualSelectionType = (sheetIdx, manualSelectionType) =>
+    setGeneratedSheetConfigs((prev) =>
+      prev.map((sheetConfig, i) =>
+        i === sheetIdx
+          ? { ...sheetConfig, manualSelectionType, manualRangeStartIndex: null }
+          : sheetConfig,
+      ),
+    );
+  const handleGeneratedSheetRangeRowClick = (sheetIdx, rowIndex) => {
+    setGeneratedSheetConfigs((prev) =>
+      prev.map((sheetConfig, i) => {
+        if (i !== sheetIdx) return sheetConfig;
+        if (!Number.isInteger(sheetConfig.manualRangeStartIndex)) {
+          return { ...sheetConfig, manualRangeStartIndex: rowIndex };
+        }
+
+        const startIndex = sheetConfig.manualRangeStartIndex;
+        const firstIndex = Math.min(startIndex, rowIndex);
+        const lastIndex = Math.max(startIndex, rowIndex);
+        const rangeIndexes = Array.from(
+          { length: lastIndex - firstIndex + 1 },
+          (_, index) => firstIndex + index,
+        );
+        return {
+          ...sheetConfig,
+          selectedRowIndexes: [
+            ...new Set([
+              ...(sheetConfig.selectedRowIndexes || []),
+              ...rangeIndexes,
+            ]),
+          ].sort((first, second) => first - second),
+          manualRangeStartIndex: null,
         };
       }),
     );
@@ -2865,7 +2909,11 @@ const FullExcelFile = () => {
     setGeneratedSheetConfigs((prev) =>
       prev.map((sheetConfig, i) =>
         i === sheetIdx
-          ? { ...sheetConfig, selectedRowIndexes: [] }
+          ? {
+              ...sheetConfig,
+              selectedRowIndexes: [],
+              manualRangeStartIndex: null,
+            }
           : sheetConfig,
       ),
     );
@@ -3091,10 +3139,21 @@ const FullExcelFile = () => {
         sheetIdx < generatedSheetConfigs.length;
         sheetIdx++
       ) {
-        if (generatedSheetConfigs[sheetIdx].selectionMode !== "manual")
-          continue;
-        const selectedRowIndexes =
-          generatedSheetConfigs[sheetIdx].selectedRowIndexes || [];
+        const sheetConfig = generatedSheetConfigs[sheetIdx];
+        if (sheetConfig.selectionMode !== "manual") continue;
+        const selectedRowIndexes = sheetConfig.selectedRowIndexes || [];
+        if (
+          sheetConfig.manualSelectionType === "range" &&
+          generatedSheetConfigs[sheetIdx].manualRangeStartIndex === rowIndex
+        ) {
+          const color = RANGE_COLORS[sheetIdx % RANGE_COLORS.length];
+          return {
+            backgroundColor: color.single,
+            borderLeft: `4px solid ${color.border}`,
+            outline: `2px dashed ${color.border}`,
+            outlineOffset: "-2px",
+          };
+        }
         if (!selectedRowIndexes.includes(rowIndex)) continue;
         const color = RANGE_COLORS[sheetIdx % RANGE_COLORS.length];
         return {
@@ -3133,6 +3192,21 @@ const FullExcelFile = () => {
             return { backgroundColor: color.full };
           }
         }
+      }
+
+      for (let sheetIdx = 0; sheetIdx < generatedSheetConfigs.length; sheetIdx++) {
+        const sheetConfig = generatedSheetConfigs[sheetIdx];
+        if (
+          sheetConfig.selectionMode !== "dates" ||
+          !(sheetConfig.selectedRowIndexes || []).includes(rowIndex)
+        ) {
+          continue;
+        }
+        const color = RANGE_COLORS[sheetIdx % RANGE_COLORS.length];
+        return {
+          backgroundColor: color.full,
+          borderLeft: `4px dashed ${color.border}`,
+        };
       }
 
       return {};
@@ -3426,7 +3500,12 @@ const FullExcelFile = () => {
     if (activeTarget.mode === "columns") return;
 
     if (activeTarget.mode === "rows") {
-      toggleGeneratedSheetRowSelection(activeTarget.sheetIdx, rowIndex);
+      const sheetConfig = generatedSheetConfigs[activeTarget.sheetIdx];
+      if (sheetConfig?.manualSelectionType === "range") {
+        handleGeneratedSheetRangeRowClick(activeTarget.sheetIdx, rowIndex);
+      } else {
+        toggleGeneratedSheetRowSelection(activeTarget.sheetIdx, rowIndex);
+      }
       return;
     }
 
@@ -4139,6 +4218,25 @@ const FullExcelFile = () => {
 
                         {sheetConfig.selectionMode === "dates" ? (
                           <>
+                            {(sheetConfig.selectedRowIndexes || []).length >
+                              0 && (
+                              <div
+                                style={{
+                                  padding: "8px 10px",
+                                  marginBottom: "10px",
+                                  background: "var(--paper)",
+                                  border: "1px dashed var(--ink-20)",
+                                  borderRadius: "8px",
+                                  color: "var(--ink-60)",
+                                  fontSize: "0.75rem",
+                                }}
+                              >
+                                {(sheetConfig.selectedRowIndexes || []).length}{" "}
+                                manually selected rows are saved but inactive
+                                while date range mode is selected. Switch back
+                                to manual mode to use them.
+                              </div>
+                            )}
                             <div
                               style={{
                                 display: "flex",
@@ -4446,54 +4544,116 @@ const FullExcelFile = () => {
                             </button>
                           </>
                         ) : (
-                          <div
-                            style={{
-                              display: "flex",
-                              flexWrap: "wrap",
-                              alignItems: "center",
-                              gap: "8px",
-                              padding: "10px",
-                              background: "var(--blue-pale)",
-                              borderRadius: "8px",
-                            }}
-                          >
-                            <span
+                          <>
+                            <div
                               style={{
-                                flex: 1,
-                                color: "var(--blue)",
-                                fontSize: "0.75rem",
+                                display: "flex",
+                                flexWrap: "wrap",
+                                alignItems: "center",
+                                gap: "8px",
+                                padding: "10px",
+                                background: "var(--blue-pale)",
+                                borderRadius: "8px",
+                                marginBottom: "8px",
                               }}
                             >
-                              {activeTarget?.mode === "rows" &&
-                              activeTarget.sheetIdx === sheetIdx
-                                ? "Tap rows in the preview to add or remove them."
-                                : "Manual row selection is active."}{" "}
-                              {(sheetConfig.selectedRowIndexes || []).length}{" "}
-                              selected; these rows will be used instead of the
-                              date ranges.
-                            </span>
-                            {(sheetConfig.selectedRowIndexes || []).length >
-                              0 && (
+                              <span
+                                style={{
+                                  color: "var(--blue)",
+                                  fontSize: "0.75rem",
+                                  fontWeight: 600,
+                                }}
+                              >
+                                Manual selection:
+                              </span>
                               <button
-                                className="xf-btn xf-btn-danger xf-btn-sm"
+                                className={`xf-btn xf-btn-sm ${sheetConfig.manualSelectionType !== "range" ? "xf-btn-gold" : "xf-btn-ghost"}`}
                                 onClick={() => {
-                                  clearGeneratedSheetRowSelection(sheetIdx);
+                                  setGeneratedSheetManualSelectionType(
+                                    sheetIdx,
+                                    "individual",
+                                  );
                                   setActiveTarget({ mode: "rows", sheetIdx });
                                 }}
                               >
-                                Clear rows
+                                Individual rows
                               </button>
-                            )}
-                            {activeTarget?.mode === "rows" &&
-                              activeTarget.sheetIdx === sheetIdx && (
+                              <button
+                                className={`xf-btn xf-btn-sm ${sheetConfig.manualSelectionType === "range" ? "xf-btn-gold" : "xf-btn-ghost"}`}
+                                onClick={() => {
+                                  setGeneratedSheetManualSelectionType(
+                                    sheetIdx,
+                                    "range",
+                                  );
+                                  setActiveTarget({ mode: "rows", sheetIdx });
+                                }}
+                              >
+                                Start/end range
+                              </button>
+                              <span
+                                style={{
+                                  flex: "1 1 220px",
+                                  color: "var(--blue)",
+                                  fontSize: "0.75rem",
+                                }}
+                              >
+                                {activeTarget?.mode !== "rows" ||
+                                activeTarget.sheetIdx !== sheetIdx
+                                  ? "Choose a selection method, then click Select rows manually to select in the preview."
+                                  : sheetConfig.manualSelectionType === "range"
+                                    ? Number.isInteger(
+                                        sheetConfig.manualRangeStartIndex,
+                                      )
+                                      ? `Start row ${sheetConfig.manualRangeStartIndex + 1} selected. Click an ending row to select the full range.`
+                                      : "Click the first row, then the last row. Each range you add stays selected; rows between ranges are left out."
+                                    : "Click rows in the preview to add or remove them individually."}
+                              </span>
+                            </div>
+                            <div
+                              style={{
+                                display: "flex",
+                                flexWrap: "wrap",
+                                alignItems: "center",
+                                gap: "8px",
+                                padding: "10px",
+                                background: "var(--blue-pale)",
+                                borderRadius: "8px",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  flex: 1,
+                                  color: "var(--blue)",
+                                  fontSize: "0.75rem",
+                                }}
+                              >
+                                {(sheetConfig.selectedRowIndexes || []).length}{" "}
+                                rows selected; these rows will be used instead
+                                of date ranges.
+                              </span>
+                              {(sheetConfig.selectedRowIndexes || []).length >
+                                0 && (
                                 <button
-                                  className="xf-btn xf-btn-ghost xf-btn-sm"
-                                  onClick={() => setActiveTarget(null)}
+                                  className="xf-btn xf-btn-danger xf-btn-sm"
+                                  onClick={() => {
+                                    clearGeneratedSheetRowSelection(sheetIdx);
+                                    setActiveTarget({ mode: "rows", sheetIdx });
+                                  }}
                                 >
-                                  Done
+                                  Clear rows
                                 </button>
                               )}
-                          </div>
+                              {activeTarget?.mode === "rows" &&
+                                activeTarget.sheetIdx === sheetIdx && (
+                                  <button
+                                    className="xf-btn xf-btn-ghost xf-btn-sm"
+                                    onClick={() => setActiveTarget(null)}
+                                  >
+                                    Done
+                                  </button>
+                                )}
+                            </div>
+                          </>
                         )}
                       </div>
                     ))}

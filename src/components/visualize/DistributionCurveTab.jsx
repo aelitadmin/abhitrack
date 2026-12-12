@@ -285,12 +285,31 @@ const EditableLabel = ({ value, onChange, color }) => {
 };
 
 const DistributionCurveTab = ({
-    availableColumns, withProductData, withoutProductData,
+    availableColumns = [], withProductData, withoutProductData,
     datasets = [],
+    initialSelectedColumns,
+    chartOnly = false,
+    referenceColumn,
     clientName = '', plantName = '', productName = ''
 }) => {
-    
-    const [selectedColumns, setSelectedColumns] = useState([]);
+    const chartColumns = useMemo(
+        () => {
+            if (!chartOnly) return availableColumns;
+            const primaryColumn = availableColumns.includes(referenceColumn)
+                ? referenceColumn
+                : availableColumns[0];
+            return primaryColumn ? [primaryColumn] : [];
+        },
+        [availableColumns, chartOnly, referenceColumn],
+    );
+
+    const [selectedColumns, setSelectedColumns] = useState(() =>
+        chartOnly
+            ? chartColumns
+            : initialSelectedColumns?.length
+                ? initialSelectedColumns
+                : []
+    );
     const [viewMode, setViewMode] = useState('combined');
     const [singleViewType, setSingleViewType] = useState('withProduct');
 
@@ -576,9 +595,18 @@ const DistributionCurveTab = ({
     }, [selectedColumns]);
 
     useEffect(() => {
-        if (availableColumns.length > 0 && !singleColumn) setSingleColumn(availableColumns[0]);
-        if (availableColumns.length > 0 && !separateColumn) setSeparateColumn(availableColumns[0]);
-    }, [availableColumns, singleColumn, separateColumn]);
+        if (chartOnly) {
+            setSelectedColumns(chartColumns);
+        } else if (initialSelectedColumns?.length) {
+            setSelectedColumns(initialSelectedColumns);
+        }
+    }, [chartOnly, chartColumns, initialSelectedColumns]);
+
+    useEffect(() => {
+        const primaryColumn = referenceColumn || availableColumns[0];
+        if (primaryColumn && !singleColumn) setSingleColumn(primaryColumn);
+        if (primaryColumn && !separateColumn) setSeparateColumn(primaryColumn);
+    }, [availableColumns, referenceColumn, singleColumn, separateColumn]);
 
     const columnDateTimeMap = useMemo(() => {
         const all = [...(withProductData || []), ...(withoutProductData || [])];
@@ -1388,9 +1416,9 @@ const DistributionCurveTab = ({
             value !== '' && Number.isFinite(Number(value)) ? Number(value) : 'auto';
 
         return (
-            <Card sx={{ mb: 4, borderRadius: 2, boxShadow: 2 }}>
-                <CardContent sx={{ p: { xs: 2, md: 4 } }}>
-                    <Box sx={{ mb: 2 }}>
+            <Card sx={{ mb: chartOnly ? 0 : 4, borderRadius: 2, boxShadow: chartOnly ? 0 : 2 }}>
+                <CardContent sx={{ p: chartOnly ? 0 : { xs: 2, md: 4 } }}>
+                    {!chartOnly && <Box sx={{ mb: 2 }}>
                         <Alert severity="info" sx={{ display: "flex", alignItems: "center", gap: 1, borderRadius: 2 }}>
                             <PanToolIcon fontSize="small" />
                             <Typography variant="body2">
@@ -1399,9 +1427,9 @@ const DistributionCurveTab = ({
                                 {` Showing ${allDatasets.length} dataset${allDatasets.length > 1 ? 's' : ''}: ${allDatasets.map(d => d.name).join(', ')}.`}
                             </Typography>
                         </Alert>
-                    </Box>
+                    </Box>}
 
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2, gap: 1, flexWrap: 'wrap' }}>
+                    {!chartOnly && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2, gap: 1, flexWrap: 'wrap' }}>
                         <MuiTooltip title="Chart Settings">
                             <Button variant="outlined" color="primary" onClick={openSettingsModal} startIcon={<SettingsIcon />} size="small" sx={{ textTransform: 'none', height: 32 }}>Settings</Button>
                         </MuiTooltip>
@@ -1409,11 +1437,11 @@ const DistributionCurveTab = ({
                         <MuiTooltip title="Download as PNG">
                             <Button variant="outlined" color="primary" onClick={() => downloadChartAsPNG(combinedChartRef, 'Combined Distribution')} startIcon={<DownloadIcon />} size="small" sx={{ textTransform: 'none', height: 32 }}>Download PNG</Button>
                         </MuiTooltip>
-                    </Box>
+                    </Box>}
 
-                    <ColorLegendBlock />
+                    {!chartOnly && <ColorLegendBlock />}
 
-                    <Box sx={{
+                    {!chartOnly && <Box sx={{
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -1441,17 +1469,24 @@ const DistributionCurveTab = ({
                                 </div>
                             </Box>
                         </Box>
-                    </Box>
+                    </Box>}
 
                     <Box
                         ref={combinedChartRef}
                         className="abhitech-plot-area"
                         sx={{
                             display: 'grid',
-                            gridTemplateColumns: `repeat(${combinedChartData.length}, minmax(300px, 1fr))`,
+                            gridTemplateColumns: chartOnly
+                                ? combinedChartData.length <= 1
+                                    ? "minmax(0, 1fr)"
+                                    : {
+                                        xs: "minmax(0, 1fr)",
+                                        md: "repeat(2, minmax(0, 1fr))",
+                                    }
+                                : `repeat(${combinedChartData.length}, minmax(300px, 1fr))`,
                             gap: 2,
                             width: '100%',
-                            overflowX: 'auto',
+                            overflowX: chartOnly ? 'visible' : 'auto',
                             pb: 1,
                         }}
                     >
@@ -1531,7 +1566,13 @@ const DistributionCurveTab = ({
                                     >
                                         {column}
                                     </Typography>
-                                    <Box sx={{ width: '100%', height: isMobile ? 300 : isTablet ? 340 : 380 }}>
+                                    <Box
+                                        data-ai-analysis-image="distribution-curve"
+                                        sx={{
+                                            width: '100%',
+                                            height: chartOnly ? 340 : isMobile ? 300 : isTablet ? 340 : 380,
+                                        }}
+                                    >
                                         <ResponsiveContainer width="100%" height="100%">
                                             <ComposedChart
                                                 data={bins}
@@ -1698,7 +1739,12 @@ const DistributionCurveTab = ({
                         </Box>
                     </Box>
 
-                    <div ref={chartRef} className="abhitech-plot-area" style={{ width: '100%', height: isMobile ? 280 : isTablet ? 320 : 370, position: 'relative', borderRadius: 14, background: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)', border: '1px solid #E8EDF5', padding: 8, boxSizing: 'border-box' }}>
+                    <div
+                        ref={chartRef}
+                        data-ai-analysis-image="distribution-curve"
+                        className="abhitech-plot-area"
+                        style={{ width: '100%', height: isMobile ? 280 : isTablet ? 320 : 370, position: 'relative', borderRadius: 14, background: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)', border: '1px solid #E8EDF5', padding: 8, boxSizing: 'border-box' }}
+                    >
                         <ResponsiveContainer width="100%" height="100%" key={`dist-${xMin}-${xMax}-${yMin}-${yMax}-${activeYCol}-${yAggregation}`}>
                             <ComposedChart data={data} margin={{ top: 10, right: chartRightMargin, left: isMobile ? 10 : 20, bottom: isMobile ? 50 : 40 }}>
                                 {showGrid && <CartesianGrid strokeDasharray="3 5" stroke="#DCE5F0" vertical={false} />}
@@ -1918,6 +1964,68 @@ const DistributionCurveTab = ({
             </>
         );
     };
+
+    if (chartOnly) {
+        return (
+            <Box sx={{ width: "100%" }}>
+                <Box
+                    sx={{
+                        display: "grid",
+                        gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                        alignItems: "center",
+                        gap: 1.5,
+                        mb: 2,
+                    }}
+                >
+                    <Autocomplete
+                        options={[
+                            "",
+                            ...availableColumns.filter(
+                                (column) => column !== chartColumns[0],
+                            ),
+                        ]}
+                        value={yAxisColumn}
+                        onChange={(event, value) => setYAxisColumn(value || "")}
+                        getOptionLabel={(option) =>
+                            option === "" ? "Frequency (count)" : option
+                        }
+                        renderInput={(params) => (
+                            <TextField
+                                {...params}
+                                label="Y-axis column"
+                                size="small"
+                            />
+                        )}
+                        size="small"
+                    />
+                    <ToggleButtonGroup
+                        value={yAggregation}
+                        exclusive
+                        onChange={(event, value) => {
+                            if (value) {
+                                setYAggregation(value);
+                                setShowNumberOfPoints(false);
+                            }
+                        }}
+                        fullWidth
+                        size="small"
+                        disabled={!yAxisColumn}
+                        aria-label="Y-axis aggregation"
+                    >
+                        <ToggleButton value="mean">Mean</ToggleButton>
+                        <ToggleButton value="sum">Sum</ToggleButton>
+                        <ToggleButton value="frequency">Count</ToggleButton>
+                    </ToggleButtonGroup>
+                </Box>
+                <Box
+                    data-ai-analysis-image="distribution-curve"
+                    sx={{ width: "100%", minHeight: 340 }}
+                >
+                    {renderCombinedChart()}
+                </Box>
+            </Box>
+        );
+    }
 
     
     return (

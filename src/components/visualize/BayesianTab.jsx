@@ -258,6 +258,8 @@ const DifferencePlot = ({ draws, ciLower, ciUpper }) => {
     <svg
       viewBox={`0 0 ${W} ${H}`}
       width="100%"
+      height={H}
+      data-ai-analysis-image="bayesian-posterior"
       role="img"
       aria-label="Distribution of the difference between the two averages"
     >
@@ -327,6 +329,8 @@ const BayesianTab = ({
   withProductData: defaultWithData, // used only if `datasets` is not passed
   withoutProductData: defaultWithoutData,
   datasets,
+  chartOnly = false,
+  referenceColumn,
 }) => {
   // The user picks Dataset A and Dataset B; the difference is A minus B.
   const pair = useDatasetPair(datasets, defaultWithData, defaultWithoutData);
@@ -335,7 +339,9 @@ const BayesianTab = ({
   const labelWith = pair.labelA;
   const labelWithout = pair.labelB;
 
-  const [selectedColumn, setSelectedColumn] = useState("");
+  const [selectedColumn, setSelectedColumn] = useState(() =>
+    chartOnly ? referenceColumn || availableColumns[0] || "" : "",
+  );
   const [level, setLevel] = useState(0.95);
   const [minChangeInput, setMinChangeInput] = useState("1");
   const [minChangePct, setMinChangePct] = useState(1);
@@ -356,9 +362,12 @@ const BayesianTab = ({
   }, [minChangeInput]);
 
   useEffect(() => {
-    if (availableColumns.length > 0 && !selectedColumn)
+    if (chartOnly && availableColumns.includes(referenceColumn)) {
+      setSelectedColumn(referenceColumn);
+    } else if (availableColumns.length > 0 && !selectedColumn) {
       setSelectedColumn(availableColumns[0]);
-  }, [availableColumns, selectedColumn]);
+    }
+  }, [availableColumns, chartOnly, referenceColumn, selectedColumn]);
 
   useEffect(() => {
     if (
@@ -436,7 +445,7 @@ const BayesianTab = ({
     [selected],
   );
 
-  if (!withProductData.length || !withoutProductData.length) {
+  if ((!withProductData.length || !withoutProductData.length) && !chartOnly) {
     return (
       <Box sx={{ p: 3 }}>
         <DatasetPicker datasets={datasets} pair={pair} />
@@ -448,7 +457,7 @@ const BayesianTab = ({
     );
   }
 
-  if (isLoading) {
+  if (isLoading && !chartOnly) {
     return (
       <Box
         sx={{
@@ -486,27 +495,31 @@ const BayesianTab = ({
 
   return (
     <Box sx={{ ...ui.page, p: { xs: 1.5, sm: 2.5, md: 3 } }}>
-      <Paper
-        elevation={0}
-        sx={{ ...ui.surface, p: { xs: 2, md: 2.75 }, mb: 2.5 }}
-      >
-        <Typography
-          variant="h5"
-          sx={{
-            fontWeight: 800,
-            color: "#0F172A",
-            fontSize: { xs: "1.25rem", md: "1.55rem" },
-          }}
-        >
-          Bayesian Analysis
-        </Typography>
-        <Typography variant="body2" sx={{ color: "#475569", mt: 0.5 }}>
-          For each column, how likely is it that the average changed between{" "}
-          {labelWith} and {labelWithout}, and by how much?
-        </Typography>
-      </Paper>
+      {!chartOnly && (
+        <>
+          <Paper
+            elevation={0}
+            sx={{ ...ui.surface, p: { xs: 2, md: 2.75 }, mb: 2.5 }}
+          >
+            <Typography
+              variant="h5"
+              sx={{
+                fontWeight: 800,
+                color: "#0F172A",
+                fontSize: { xs: "1.25rem", md: "1.55rem" },
+              }}
+            >
+              Bayesian Analysis
+            </Typography>
+            <Typography variant="body2" sx={{ color: "#475569", mt: 0.5 }}>
+              For each column, how likely is it that the average changed
+              between {labelWith} and {labelWithout}, and by how much?
+            </Typography>
+          </Paper>
 
-      <DatasetPicker datasets={datasets} pair={pair} />
+          <DatasetPicker datasets={datasets} pair={pair} />
+        </>
+      )}
 
       <Grid container spacing={2} sx={{ mb: 2.5 }}>
         {summaryCards.map(([label, value, helper, color]) => (
@@ -546,24 +559,26 @@ const BayesianTab = ({
 
       <Paper elevation={0} sx={{ ...ui.softSurface, p: 2, mb: 2.5 }}>
         <Grid container spacing={2} alignItems="center">
-          <Grid item xs={12} md={5}>
-            <Autocomplete
-              options={results.map((r) => r.column)}
-              value={selected ? selected.column : null}
-              onChange={(e, v) => v && setSelectedColumn(v)}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  label="Variable to inspect"
-                  size="small"
-                />
-              )}
-              sx={{ bgcolor: "white" }}
-              disableClearable
-              autoHighlight
-            />
-          </Grid>
-          <Grid item xs={6} md={3}>
+          {!chartOnly && (
+            <Grid item xs={12} md={5}>
+              <Autocomplete
+                options={results.map((r) => r.column)}
+                value={selected ? selected.column : null}
+                onChange={(e, v) => v && setSelectedColumn(v)}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Variable to inspect"
+                    size="small"
+                  />
+                )}
+                sx={{ bgcolor: "white" }}
+                disableClearable
+                autoHighlight
+              />
+            </Grid>
+          )}
+          <Grid item xs={6} md={chartOnly ? 6 : 3}>
             <FormControl fullWidth size="small" sx={{ bgcolor: "white" }}>
               <InputLabel>Confidence level</InputLabel>
               <Select
@@ -577,7 +592,7 @@ const BayesianTab = ({
               </Select>
             </FormControl>
           </Grid>
-          <Grid item xs={6} md={4}>
+          <Grid item xs={6} md={chartOnly ? 6 : 4}>
             <TextField
               fullWidth
               size="small"
@@ -691,13 +706,33 @@ const BayesianTab = ({
                 >
                   Likely values of the difference
                 </Typography>
-                {selectedDraws && (
-                  <DifferencePlot
-                    draws={selectedDraws}
-                    ciLower={selected.ciLower}
-                    ciUpper={selected.ciUpper}
-                  />
-                )}
+                <Box
+                  data-ai-analysis-image="bayesian-posterior"
+                  data-ai-analysis-loading={isLoading}
+                  sx={{ width: "100%", minHeight: 340 }}
+                >
+                  {selectedDraws ? (
+                    <DifferencePlot
+                      draws={selectedDraws}
+                      ciLower={selected.ciLower}
+                      ciUpper={selected.ciUpper}
+                    />
+                  ) : (
+                    <Box
+                      sx={{
+                        minHeight: 340,
+                        display: "grid",
+                        placeItems: "center",
+                      }}
+                    >
+                      <Typography variant="body2" color="text.secondary">
+                        {isLoading
+                          ? "Bayesian analysis running..."
+                          : "No posterior distribution is available for this variable."}
+                      </Typography>
+                    </Box>
+                  )}
+                </Box>
                 <Typography variant="caption" sx={{ color: "#94A3B8" }}>
                   The dark bars are the {Math.round(level * 100)}% credible
                   range. If the dashed line at 0 sits outside it, a change is
@@ -792,8 +827,10 @@ const BayesianTab = ({
                     key={r.column}
                     hover
                     selected={r.column === selectedColumn}
-                    onClick={() => setSelectedColumn(r.column)}
-                    sx={{ cursor: "pointer" }}
+                    onClick={
+                      chartOnly ? undefined : () => setSelectedColumn(r.column)
+                    }
+                    sx={{ cursor: chartOnly ? "default" : "pointer" }}
                   >
                     <TableCell>{r.column}</TableCell>
                     <TableCell align="right">{fmt(r.meanDiff)}</TableCell>
