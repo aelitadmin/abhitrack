@@ -30,10 +30,8 @@
                         <a href="data-management.html" class="toc-link">2. Data Management</a>
                     </li>
                     <li class="toc-item">
-                        <a href="calculated-columns.html" class="toc-link">3. Calculated Columns</a>
                     </li>
                     <li class="toc-item">
-                        <a href="dependency-modeling.html" class="toc-link">4. Dependency Modeling</a>
                     </li>
                     <li class="toc-item">
                         <a href="data-visualization.html" class="toc-link">5. Data Visualization</a>
@@ -127,7 +125,7 @@
                             <div class="error-block">
                                 <h4 class="error-title">Error: "Session not found or expired"</h4>
                                 <div class="error-details">
-                                    <p><strong>Symptoms:</strong> Unable to proceed to calculated columns or dependency modeling</p>
+                                    <p><strong>Symptoms:</strong> Unable to continue from data preparation to visualization</p>
                                     <p><strong>Cause:</strong> Session expired or browser cookies cleared</p>
                                     <p><strong>Solution:</strong></p>
                                     <ol>
@@ -216,97 +214,6 @@
                                         <li>Wait a few minutes and retry</li>
                                         <li>Try using a different browser or incognito mode</li>
                                         <li>Contact support if the issue persists</li>
-                                    </ol>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="subsection">
-                            <h3>Formula Validation Errors</h3>
-                            
-                            <div class="error-block">
-                                <h4 class="error-title">Error: "Column name can only contain letters, numbers and underscores"</h4>
-                                <div class="error-details">
-                                    <p><strong>Symptoms:</strong> Calculated column creation fails</p>
-                                    <p><strong>Cause:</strong> Invalid characters in column name</p>
-                                    <p><strong>Solution:</strong></p>
-                                    <ol>
-                                        <li>Use only letters (a-z, A-Z), numbers (0-9), and underscores (_)</li>
-                                        <li>Remove spaces, hyphens, or special characters</li>
-                                        <li>Example: "New_Column_1" instead of "New Column-1"</li>
-                                    </ol>
-                                </div>
-                            </div>
-
-                            <div class="error-block">
-                                <h4 class="error-title">Error: "Column name is too long (max 30 characters)"</h4>
-                                <div class="error-details">
-                                    <p><strong>Symptoms:</strong> Column name validation fails</p>
-                                    <p><strong>Cause:</strong> Column name exceeds 30 character limit</p>
-                                    <p><strong>Solution:</strong></p>
-                                    <ol>
-                                        <li>Shorten your column name to 30 characters or less</li>
-                                        <li>Use abbreviations or acronyms</li>
-                                        <li>Example: "Avg_Monthly_Revenue" instead of "Average_Monthly_Revenue_Calculation"</li>
-                                    </ol>
-                                </div>
-                            </div>
-
-                            <div class="error-block">
-                                <h4 class="error-title">Error: "Column name already exists in the original dataset"</h4>
-                                <div class="error-details">
-                                    <p><strong>Symptoms:</strong> Cannot create calculated column with existing name</p>
-                                    <p><strong>Cause:</strong> Attempting to use a column name that already exists</p>
-                                    <p><strong>Solution:</strong></p>
-                                    <ol>
-                                        <li>Choose a different, unique column name</li>
-                                        <li>Add a suffix like "_calc" or "_new"</li>
-                                        <li>Example: "Revenue_Calc" instead of "Revenue"</li>
-                                    </ol>
-                                </div>
-                            </div>
-
-                            <div class="error-block">
-                                <h4 class="error-title">Error: "Division by zero"</h4>
-                                <div class="error-details">
-                                    <p><strong>Symptoms:</strong> Formula execution fails during calculation</p>
-                                    <p><strong>Cause:</strong> Formula attempts to divide by zero or empty values</p>
-                                    <p><strong>Solution:</strong></p>
-                                    <ol>
-                                        <li>Check your data for zero or null values in denominator columns</li>
-                                        <li>Add conditional logic to handle zero values</li>
-                                        <li>Clean your data to remove or replace zero values before upload</li>
-                                    </ol>
-                                    <p><strong>Prevention:</strong> Always validate your data for mathematical edge cases</p>
-                                </div>
-                            </div>
-
-                            <div class="error-block">
-                                <h4 class="error-title">Error: "Invalid expression" or "Mismatched parentheses"</h4>
-                                <div class="error-details">
-                                    <p><strong>Symptoms:</strong> Formula validation fails with syntax error</p>
-                                    <p><strong>Cause:</strong> Incorrect formula syntax or unbalanced parentheses</p>
-                                    <p><strong>Solution:</strong></p>
-                                    <ol>
-                                        <li>Check that every opening parenthesis "(" has a matching closing ")"</li>
-                                        <li>Ensure operators are placed between operands</li>
-                                        <li>Verify column references are properly formatted</li>
-                                        <li>Use the formula builder interface to avoid syntax errors</li>
-                                    </ol>
-                                    <p><strong>Example:</strong> "(Column_A + Column_B) * 2" instead of "Column_A + Column_B) * 2"</p>
-                                </div>
-                            </div>
-
-                            <div class="error-block">
-                                <h4 class="error-title">Error: "Invalid number: [value]"</h4>
-                                <div class="error-details">
-                                    <p><strong>Symptoms:</strong> Formula contains invalid numeric values</p>
-                                    <p><strong>Cause:</strong> Non-numeric text entered where number expected</p>
-                                    <p><strong>Solution:</strong></p>
-                                    <ol>
-                                        <li>Use only valid numbers (integers or decimals)</li>
-                                        <li>Use period (.) for decimal separator, not comma</li>
-                                        <li>Example: "3.14" instead of "3,14" or "three"</li>
                                     </ol>
                                 </div>
                             </div>
@@ -418,7 +325,6 @@
                                     <li><strong>Plan Ahead:</strong> Prepare your data files before starting the session</li>
                                     <li><strong>Work Continuously:</strong> Complete the 4-step process without long breaks</li>
                                     <li><strong>Save Progress:</strong> Use browser bookmarks to save your current step</li>
-                                    <li><strong>Document Formulas:</strong> Keep notes of calculated column formulas for future reference</li>
                                     <li><strong>Export Results:</strong> Download charts and results immediately after generation</li>
                                 </ol>
                             </div>

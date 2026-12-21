@@ -317,13 +317,12 @@
                 <ul class="level-2">
                     <li><a href="#21-file-upload-process">2.1 File Upload Process</a></li>
                     <li><a href="#22-sheet-selection">2.2 Sheet Selection</a></li>
-                    <li><a href="#23-date-range-selection-prepost-product">2.3 Date Range Selection (Pre/Post Product)</a></li>
+                    <li><a href="#23-date-range-selection-prepost-product">2.3 Preparing Pre/Post Product Comparison Sheets</a></li>
                     <li><a href="#24-column-selection">2.4 Column Selection</a></li>
                     <li><a href="#25-adding-new-sheets">2.5 Adding New Sheets</a></li>
-                    <li><a href="#26-formula-builder">2.6 Formula Builder</a></li>
-                    <li><a href="#27-recent-files-management-new">2.7 Recent Files Management (NEW)</a></li>
-                    <li><a href="#28-voice-enabled-operations-new">2.8 Voice-Enabled Operations (NEW)</a></li>
-                    <li><a href="#29-continue-to-analysis">2.9 Continue to Analysis</a></li>
+                    <li><a href="#26-remembered-workbooks">2.6 Remembered Workbooks</a></li>
+                    <li><a href="#27-voice-enabled-operations-new">2.7 Voice-Enabled Operations (NEW)</a></li>
+                    <li><a href="#28-continue-to-analysis">2.8 Continue to Analysis</a></li>
                 </ul>
             </li>
             <li><a href="#3-voice-assistant-new">3. Voice Assistant (NEW)</a>
@@ -340,7 +339,9 @@
                     <li><a href="#42-multi-variate-scatter-plots">4.2 Multi-Variate Scatter Plots</a></li>
                     <li><a href="#43-bootstrapping">4.3 Bootstrapping</a></li>
                     <li><a href="#44-correlation-analysis-new">4.4 Correlation Analysis (NEW)</a></li>
-                    <li><a href="#45-industrial-trend-view-new">4.5 Industrial Trend View (NEW)</a></li>
+                    <li><a href="#45-bayesian-analysis">4.5 Bayesian Analysis</a></li>
+                    <li><a href="#46-correlation-heatmap">4.6 Correlation Heatmap</a></li>
+                    <li><a href="#47-saved-visualizations">4.7 Saved Visualizations</a></li>
                 </ul>
             </li>
             <li><a href="#5-ai-reports-new">5. AI Reports (NEW)</a>
@@ -363,6 +364,12 @@
                     <li><a href="#71-system-architecture">7.1 System Architecture</a></li>
                     <li><a href="#72-api-documentation">7.2 API Documentation</a></li>
                     <li><a href="#73-session-management">7.3 Session Management</a></li>
+                </ul>
+            </li>
+            <li><a href="#8-access-and-account-workflows">8. Access and Account Workflows</a>
+                <ul class="level-2">
+                    <li><a href="#81-full-access-request">8.1 Full Access Request</a></li>
+                    <li><a href="#82-access-review-links">8.2 Access Review Links</a></li>
                 </ul>
             </li>
         </ul>
@@ -400,7 +407,7 @@
         <span class="step-number">3</span> <strong>Click "Log In As Abhitech Employee"</strong> - The blue gradient button authenticates you through the internal system
     </div>
     <div class="step">
-        <span class="step-number">4</span> <strong>Successful Login</strong> - Automatically redirected to the Full Excel File analysis page
+        <span class="step-number">4</span> <strong>Successful Login</strong> - After signing in, open Full Excel File Analysis from the application navigation to start this guide's analysis workflow.
     </div>
 
     <h3>External User Registration Process</h3>
@@ -423,13 +430,13 @@
     <h3>Step 1: Full Excel File Analysis</h3>
     <ul>
         <li><strong>Upload a single Excel file</strong> containing all your data sheets</li>
+        <li><strong>Use the two-step workflow:</strong> configure the Excel data, then visualize it</li>
         <li><strong>Select the base sheet</strong> for analysis</li>
         <li><strong>Define date ranges</strong> for pre-product and post-product periods</li>
         <li><strong>Select columns</strong> to include in analysis</li>
-        <li><strong>Create calculated columns</strong> using the formula builder</li>
-        <li><strong>Add new sheets</strong> with derived data</li>
+        <li><strong>Create comparison sheets</strong> by selecting columns and date ranges or rows</li>
         <li><strong>Voice-enabled operations</strong> for hands-free control</li>
-        <li><strong>Recent files tracking</strong> for quick access</li>
+        <li><strong>Remembered workbooks</strong> saved locally on this device for later use</li>
     </ul>
 
     <h3>Step 2: Data Visualization</h3>
@@ -438,7 +445,9 @@
         <li><strong>Multi-Variate Scatter Plots</strong> for relationship analysis</li>
         <li><strong>Bootstrapping</strong> for robust statistical estimates</li>
         <li><strong>Correlation Analysis</strong> for variable relationships</li>
-        <li><strong>Industrial Trend View</strong> for time-series analysis</li>
+        <li><strong>Bayesian Analysis</strong> for probabilistic pre/post comparisons</li>
+        <li><strong>Correlation Heatmaps</strong> with downloadable chart images</li>
+        <li><strong>Saved Visualizations</strong> for browsing, previewing, filtering, and downloading charts</li>
         <li><strong>Voice commands</strong> for tab switching and column selection</li>
     </ul>
 
@@ -454,7 +463,7 @@
     <ul>
         <li>Use voice commands to switch between visualization tabs</li>
         <li>Navigate using the voice assistant panel on the right side</li>
-        <li>Voice-enabled file selection and formula building</li>
+        <li>Voice-enabled file selection and visualization tab navigation</li>
     </ul>
 
     <h1 id="2-full-excel-file-analysis">2. Full Excel File Analysis</h1>
@@ -463,11 +472,11 @@
     <p>AbhiStat now uses a streamlined approach with a single Excel file:</p>
 
     <h3>Supported File Formats</h3>
-    <h4>Excel Files (.xlsx, .xls)</h4>
+    <h4>Excel Files (.xlsx, .xls, .xlsm)</h4>
     <ul>
         <li>Best for: Structured data with multiple sheets</li>
         <li>Support for multiple worksheets</li>
-        <li>Preserves data types and formatting</li>
+        <li>Reads worksheet data and column structure for analysis</li>
         <li>Interactive sheet selection</li>
         <li><strong>Required format</strong> for the new workflow</li>
     </ul>
@@ -477,7 +486,7 @@
         <span class="step-number">1</span> <strong>Navigate to Full Excel File</strong> - From the AbhiStat dashboard, click on "Start Analysis" or navigate to /full-excel-file route
     </div>
     <div class="step">
-        <span class="step-number">2</span> <strong>Upload Excel File</strong> - Click on the upload area labeled "Upload Excel File" or drag and drop your Excel file
+        <span class="step-number">2</span> <strong>Upload Excel File</strong> - Click the upload area labeled "Upload Excel file" and choose the workbook from your computer
     </div>
     <div class="step">
         <span class="step-number">3</span> <strong>File Processing</strong> - AbhiStat automatically processes the file, detects all available worksheets, parses data structure and columns
@@ -493,22 +502,22 @@
         <li><strong>Sheet Data Preview:</strong> View the first few rows of data, check column names and data types</li>
     </ol>
 
-    <h2 id="23-date-range-selection-prepost-product">2.3 Date Range Selection (Pre/Post Product)</h2>
-    <p>Define the time periods for comparison:</p>
+    <h2 id="23-date-range-selection-prepost-product">2.3 Preparing Pre/Post Product Comparison Sheets</h2>
+    <p>Create comparison sheets from a source worksheet by selecting date ranges or rows:</p>
 
     <h3>Understanding Pre/Post Product</h3>
     <ul>
-        <li><strong>Pre-Product Period:</strong> Data before the product/intervention was applied</li>
-        <li><strong>Post-Product Period:</strong> Data after the product/intervention was applied</li>
-        <li>These ranges allow you to measure the impact of changes</li>
+        <li><strong>Pre-Product Period:</strong> The selected rows representing data before the product/intervention</li>
+        <li><strong>Post-Product Period:</strong> The selected rows representing data after the product/intervention</li>
+        <li>Each configured sheet becomes a dataset for the corresponding comparison period.</li>
     </ul>
 
     <h3>Setting Date Ranges</h3>
     <ol>
-        <li><strong>Open Row Range Selection:</strong> Click "Add Sheet" or "Configure Ranges"</li>
-        <li><strong>Set Pre-Product Range:</strong> Enter the start row and end row for pre-product period</li>
-        <li><strong>Set Post-Product Range:</strong> Enter the start row and end row for post-product period</li>
-        <li><strong>Visual Feedback:</strong> Rows are highlighted in different colors (green for pre-product, blue for post-product)</li>
+        <li><strong>Open the sheet configuration:</strong> Click "Add Sheet" and choose the source worksheet.</li>
+        <li><strong>Configure each comparison sheet:</strong> Name it, then use "Select by date range" or "Select rows manually" in the preview.</li>
+        <li><strong>Create the sheets:</strong> Add a separate configuration for each comparison period and click "Create Sheet."</li>
+        <li><strong>Continue to analysis:</strong> The created sheets are used as the pre-product and post-product datasets.</li>
     </ol>
 
     <h2 id="24-column-selection">2.4 Column Selection</h2>
@@ -522,7 +531,7 @@
     </ol>
 
     <h2 id="25-adding-new-sheets">2.5 Adding New Sheets</h2>
-    <p>Create derived sheets with custom calculations:</p>
+    <p>Create additional sheets by selecting source columns and rows. The sheet configuration supports date-range selection or manually selecting rows.</p>
 
     <h3>Add New Sheet Process</h3>
     <ol>
@@ -530,114 +539,36 @@
         <li><strong>Name the New Sheet:</strong> Enter a descriptive name</li>
         <li><strong>Copy from Existing Sheet:</strong> Select a source sheet to copy data from</li>
         <li><strong>Select Columns to Include:</strong> Choose which columns to copy to the new sheet</li>
-        <li><strong>Define Row Ranges:</strong> Specify which rows to include</li>
+        <li><strong>Choose Rows:</strong> Select by date range or manually select rows in the preview</li>
     </ol>
 
-    <h2 id="26-formula-builder">2.6 Formula Builder</h2>
-    <p>Create calculated columns using Excel-like formulas:</p>
-
-    <h3>Formula Builder Interface</h3>
-    <ul>
-        <li><strong>Formula Input Field:</strong> Enter your formula using Excel-like syntax</li>
-        <li><strong>Column Reference:</strong> Select columns from dropdown or type column names</li>
-        <li><strong>Operator Buttons:</strong> Quick access to mathematical operators</li>
-        <li><strong>Function Library:</strong> Built-in mathematical and statistical functions</li>
-        <li><strong>Preview Panel:</strong> See calculated results in real-time</li>
-        <li><strong>Voice Support:</strong> Build formulas using voice commands</li>
-    </ul>
-
-    <h3>Available Functions & Operators</h3>
-    <h4>Basic Operators</h4>
-    <ul>
-        <li><code>+</code> Addition</li>
-        <li><code>-</code> Subtraction</li>
-        <li><code>*</code> Multiplication</li>
-        <li><code>/</code> Division</li>
-        <li><code>%</code> Modulo</li>
-        <li><code>^</code> Power</li>
-    </ul>
-
-    <h4>Mathematical Functions</h4>
-    <ul>
-        <li><code>ABS(x)</code> - Absolute value</li>
-        <li><code>SQRT(x)</code> - Square root</li>
-        <li><code>LOG(x)</code> - Natural logarithm</li>
-        <li><code>EXP(x)</code> - Exponential function</li>
-        <li><code>POWER(x, y)</code> - Power function (equivalent to x^y)</li>
-    </ul>
-
-    <h4>Column References</h4>
-    <p>Use column names in square brackets:</p>
-    <ul>
-        <li><code>[Column A]</code> - Reference Column A</li>
-        <li><code>[Temperature]</code> - Reference Temperature column</li>
-        <li><code>[Sales] * 1.1</code> - Multiply Sales by 1.1</li>
-    </ul>
-
-    <h3>Formula Examples</h3>
-    <pre><code>Simple Calculation:
-[Total] * 0.1
-
-Complex Formula:
-SQRT([Variance]^2 + [Error]^2)
-
-Conditional Logic:
-([Value] > 100) * 1.2 + ([Value] <= 100) * 1.0</code></pre>
-
-    <h3>Voice Commands for Formula Building</h3>
-    <ul>
-        <li>"Open formula builder" - Opens the formula builder</li>
-        <li>"Add formula column" - Starts creating a new calculated column</li>
-        <li>"Set column name to [name]" - Names the new column</li>
-        <li>"Add [column name]" - Adds a column to the formula</li>
-        <li>"Plus" / "Minus" / "Multiply" / "Divide" - Adds operators</li>
-        <li>"Clear formula" - Clears the current formula</li>
-        <li>"Submit column" - Saves the calculated column</li>
-    </ul>
-
-    <h2 id="27-recent-files-management-new">2.7 Recent Files Management (NEW)</h2>
+    <h2 id="26-remembered-workbooks">2.6 Remembered Workbooks</h2>
     <div class="new-feature">
-        <p>AbhiStat tracks your recently uploaded files for quick access:</p>
+        <p>Remember a loaded workbook on this device so you can reopen the saved workbook data later without selecting the original file again.</p>
         <h3>Features</h3>
         <ul>
-            <li><strong>Automatic Tracking:</strong> Files are automatically saved to localStorage</li>
-            <li><strong>Quick Access:</strong> Recently used files appear in a searchable list</li>
-            <li><strong>Persistent Storage:</strong> Files remain available across browser sessions</li>
-            <li><strong>Voice Search:</strong> Use voice commands to search and select recent files</li>
+            <li><strong>Save explicitly:</strong> Click "Remember this file" after loading a workbook.</li>
+            <li><strong>Device-local storage:</strong> Workbook data is stored in this browser on this device until removed or browser data is cleared; it is not a cloud backup.</li>
+            <li><strong>Manage saved workbooks:</strong> Click "Manage remembered files" to reopen or remove remembered workbook data.</li>
+            <li><strong>Update a saved workbook:</strong> Use "Update remembered file" after changing a workbook that has already been remembered.</li>
+            <li><strong>Temporary session restore:</strong> The application also offers a separate 24-hour session restore; this is not the same as remembering a workbook.</li>
         </ul>
-        <h3>Accessing Recent Files</h3>
-        <ol>
-            <li><strong>Via Voice Command:</strong> Say "open recent files" or "show my files"</li>
-            <li><strong>Via File Search Modal:</strong> Click the file search icon in the voice assistant panel</li>
-        </ol>
     </div>
 
-    <h2 id="28-voice-enabled-operations-new">2.8 Voice-Enabled Operations (NEW)</h2>
+    <h2 id="27-voice-enabled-operations-new">2.7 Voice-Enabled Operations (NEW)</h2>
     <div class="new-feature">
-        <p>The voice assistant can help you with all operations in Full Excel File:</p>
+        <p>The voice assistant can help with selected file, sheet, and navigation actions in Full Excel File:</p>
         <h3>Voice Commands for File Operations</h3>
         <ul>
             <li>"Upload a file" - Opens the file picker</li>
             <li>"Open my spreadsheet" - Triggers file selection</li>
             <li>"Load excel" - Opens Excel file picker</li>
-            <li>"Show recent files" - Displays recent files modal</li>
-            <li>"Select [filename]" - Selects a specific recent file</li>
         </ul>
         <h3>Voice Commands for Sheet Operations</h3>
         <ul>
             <li>"Select base sheet" - Selects the base sheet for analysis</li>
             <li>"Name new sheet as [name]" - Names a new sheet</li>
             <li>"Create new sheet" - Opens the add sheet modal</li>
-        </ul>
-        <h3>Voice Commands for Formula Building</h3>
-        <ul>
-            <li>"Open formula builder" - Opens the calculated columns builder</li>
-            <li>"Add formula column" - Starts creating a new calculated column</li>
-            <li>"Set column name to [name]" - Names the new column</li>
-            <li>"Add [column name]" - Adds a column to the formula</li>
-            <li>"Plus" / "Minus" / "Multiply" / "Divide" - Adds operators</li>
-            <li>"Clear formula" - Clears the current formula</li>
-            <li>"Submit column" - Saves the calculated column</li>
         </ul>
         <h3>Voice Commands for Navigation</h3>
         <ul>
@@ -646,10 +577,10 @@ Conditional Logic:
         </ul>
     </div>
 
-    <h2 id="29-continue-to-analysis">2.9 Continue to Analysis</h2>
+    <h2 id="28-continue-to-analysis">2.8 Continue to Analysis</h2>
     <p>Once you've configured your analysis:</p>
     <ol>
-        <li><strong>Review Your Configuration:</strong> Verify sheet selection, check date ranges, confirm column selections, review calculated columns</li>
+        <li><strong>Review Your Configuration:</strong> Verify sheet selection, check date ranges, and confirm column selections</li>
         <li><strong>Click "Continue to Analysis":</strong> This button appears at the bottom of the page, navigates to the Visualize Data page, passes all configuration to the visualization step</li>
     </ol>
 
@@ -663,8 +594,7 @@ Conditional Logic:
             <li><strong>Voice Commands:</strong> Control the platform using natural language</li>
             <li><strong>Chat Interface:</strong> Type questions and receive intelligent responses</li>
             <li><strong>Intent Recognition:</strong> Understands user intentions and suggests actions</li>
-            <li><strong>File Management:</strong> Voice-based file selection and recent files access</li>
-            <li><strong>Formula Building:</strong> Create formulas using voice commands</li>
+            <li><strong>File Management:</strong> Voice prompts can open the file picker</li>
             <li><strong>Tab Navigation:</strong> Switch between visualization tabs by voice</li>
             <li><strong>API Integration:</strong> Connects to backend for advanced intent prediction</li>
         </ul>
@@ -677,22 +607,8 @@ Conditional Logic:
         <li>"Open my spreadsheet" - Triggers file selection</li>
         <li>"Select base sheet" - Selects the base sheet for analysis</li>
         <li>"Name new sheet as [name]" - Prompts to name a new sheet</li>
-        <li>"Open formula builder" - Opens the calculated columns builder</li>
         <li>"Go to results" - Navigates to results page</li>
         <li>"Continue to analysis" - Proceeds to visualization</li>
-    </ul>
-
-    <h3>Formula Building Commands</h3>
-    <ul>
-        <li>"Add formula column" - Starts creating a new calculated column</li>
-        <li>"Set column name to [name]" - Names the new column</li>
-        <li>"Add [column name]" - Adds a column to the formula</li>
-        <li>"Plus" - Adds addition operator</li>
-        <li>"Minus" - Adds subtraction operator</li>
-        <li>"Multiply" - Adds multiplication operator</li>
-        <li>"Divide" - Adds division operator</li>
-        <li>"Clear formula" - Clears the current formula</li>
-        <li>"Submit column" - Saves the calculated column</li>
     </ul>
 
     <h3>Visualization Tab Commands</h3>
@@ -702,6 +618,7 @@ Conditional Logic:
         <li>"Switch to multi" - Switches to Multi-Variate Scatter Plot tab</li>
         <li>"Switch to bootstrapping" - Switches to Bootstrapping tab</li>
         <li>"Switch to correlation" - Switches to Correlation Analysis tab</li>
+        <li>"Switch to heatmap" - Switches to the Correlation Heatmap tab</li>
     </ul>
 
     <h3>Column Selection Commands</h3>
@@ -724,8 +641,6 @@ Conditional Logic:
     <ul>
         <li>File upload intents</li>
         <li>Sheet selection intents</li>
-        <li>Formula building intents</li>
-        <li>Operator commands (plus, minus, multiply, divide)</li>
         <li>Navigation commands</li>
     </ul>
 
@@ -772,34 +687,56 @@ Conditional Logic:
         <p>Analyze correlations between variables:</p>
         <h3>Features</h3>
         <ul>
-            <li><strong>Correlation Matrix:</strong> View all pairwise correlations</li>
-            <li><strong>Heatmap Visualization:</strong> Color-coded correlation strengths</li>
-            <li><strong>Significance Testing:</strong> P-values for correlations</li>
-            <li><strong>Filtering:</strong> Focus on strong correlations</li>
+            <li><strong>Choose a variable:</strong> Select an analysis variable to compare against the other available variables.</li>
+            <li><strong>Compare periods:</strong> Review Pearson correlations for the with-product and without-product datasets.</li>
+            <li><strong>Strongest relationships:</strong> Summary cards and the expandable list show the strongest correlations.</li>
+            <li><strong>Correlation heatmap:</strong> Review the color-coded relationships and download the heatmap as a PNG.</li>
             <li><strong>Voice Control:</strong> "Switch to correlation"</li>
         </ul>
-        <h3>Understanding Correlation Matrix</h3>
+        <h3>Understanding Correlation Values</h3>
         <ul>
-            <li><strong>Values range from -1 to 1</strong></li>
-            <li><strong>1:</strong> Perfect positive correlation</li>
-            <li><strong>-1:</strong> Perfect negative correlation</li>
-            <li><strong>0:</strong> No correlation</li>
-            <li><strong>Color intensity indicates strength</strong></li>
+            <li>Values range from -1 to +1. The sign indicates direction; the absolute value indicates relationship strength.</li>
+            <li>The comparison shows the selected variable's Pearson correlation with other variables for each dataset.</li>
         </ul>
     </div>
 
-    <h2 id="45-industrial-trend-view-new">4.5 Industrial Trend View (NEW)</h2>
+    <h2 id="45-bayesian-analysis">4.5 Bayesian Analysis</h2>
     <div class="new-feature">
-        <p>Visualize industrial data trends over time:</p>
-        <h3>Features</h3>
+        <p>Bayesian Analysis compares averages between with-product and without-product datasets.</p>
         <ul>
-            <li><strong>Time Series Plot:</strong> View data over time</li>
-            <li><strong>Trend Lines:</strong> Identify long-term trends</li>
-            <li><strong>Anomaly Detection:</strong> Highlight unusual patterns</li>
-            <li><strong>Multiple Series:</strong> Compare different metrics</li>
-            <li><strong>Industrial Context:</strong> Optimized for industrial data</li>
+            <li><strong>Dataset selection:</strong> Choose the datasets used for the paired comparison.</li>
+            <li><strong>Column selection:</strong> Run the comparison across available numeric columns.</li>
+            <li><strong>Change probability:</strong> Review whether an average is likely to have changed.</li>
+            <li><strong>Effect summaries:</strong> Inspect the estimated change and comparison detail cards.</li>
+            <li><strong>Full-access tab:</strong> This tab is restricted until full access is granted.</li>
         </ul>
     </div>
+
+    <h2 id="46-correlation-heatmap">4.6 Correlation Heatmap</h2>
+    <div class="new-feature">
+        <p>The Correlation Heatmap provides a dedicated Pearson-correlation view across numeric variables.</p>
+        <ul>
+            <li><strong>Viridis scale:</strong> Negative correlations range toward purple, values near zero are teal, and positive correlations range toward yellow.</li>
+            <li><strong>Dataset selection:</strong> If more than one dataset is available, choose which one to display.</li>
+            <li><strong>Automatic columns:</strong> The main heatmap uses numeric columns in the selected dataset.</li>
+            <li><strong>AI Mode:</strong> Choose a reference variable and show the top 5 or 10 positive and negative relationships in mini heatmaps.</li>
+            <li><strong>Interactive details:</strong> Hover over a heatmap cell to inspect a variable pair and correlation value.</li>
+            <li><strong>Same-variable omission:</strong> Identical variable comparisons are excluded.</li>
+            <li><strong>Export:</strong> Download the page as a PNG or PDF.</li>
+            <li><strong>Full-access tab:</strong> This tab is restricted until full access is granted.</li>
+        </ul>
+    </div>
+
+    <h2 id="47-saved-visualizations">4.7 Saved Visualizations</h2>
+    <p>Open Saved Visualizations from the navbar to manage charts stored for the signed-in user.</p>
+    <ul>
+        <li><strong>Type filter:</strong> View all charts or filter by distribution, scatter, multivariate scatter, bootstrapping, and correlation analysis.</li>
+        <li><strong>Date filter:</strong> Narrow saved charts to a selected date.</li>
+        <li><strong>Preview:</strong> Open an image in the preview dialog.</li>
+        <li><strong>Single download:</strong> Download an individual saved chart.</li>
+        <li><strong>Bulk download:</strong> Select several charts and download them together.</li>
+        <li><strong>Refresh:</strong> Reload the saved visualization list from storage.</li>
+    </ul>
 
     <h1 id="5-ai-reports-new">5. AI Reports (NEW)</h1>
 
@@ -870,7 +807,7 @@ Conditional Logic:
     <p><strong>Problem:</strong> File upload fails</p>
     <p><strong>Solutions:</strong></p>
     <ul>
-        <li>Check file format (Excel .xlsx or .xls only)</li>
+        <li>Check the route-specific format: the guided Data File Checks flow accepts CSV, XLSX, XLS, and PARQUET; Excel workbook workflows accept XLSX or XLS</li>
         <li>Verify file size is within limits</li>
         <li>Ensure stable internet connection</li>
         <li>Try clearing browser cache</li>
@@ -918,16 +855,12 @@ Conditional Logic:
 
     <h3>Backend</h3>
     <ul>
-        <li><strong>API:</strong> RESTful endpoints</li>
-        <li><strong>File Processing:</strong> Python (pandas, openpyxl)</li>
-        <li><strong>ML Models:</strong> scikit-learn</li>
-        <li><strong>Intent Recognition:</strong> Custom API</li>
+        <li><strong>Workbook processing:</strong> Excel workbooks are read in the browser in Full Excel File Analysis.</li>
+        <li><strong>External services:</strong> Intent prediction and AI report generation use configured API services.</li>
     </ul>
 
     <h2 id="72-api-documentation">7.2 API Documentation</h2>
-    <h3>File Upload Endpoint</h3>
-    <pre><code>POST /api/upload
-Content-Type: multipart/form-data</code></pre>
+    <p>Full Excel File Analysis reads the selected workbook in the browser; this workflow does not use a file-upload endpoint.</p>
 
     <h3>Intent Prediction Endpoint</h3>
     <pre><code>POST https://abhistatchatbot.onrender.com/predict-intent
@@ -935,17 +868,38 @@ Content-Type: application/json
 Body: { "text": "user command" }</code></pre>
 
     <h3>Report Generation Endpoint</h3>
-    <pre><code>POST /generate-report
+    <pre><code>POST &lt;configured API base URL&gt;/generate-report
 Content-Type: application/json
 Body: { "data": [...] }</code></pre>
 
     <h2 id="73-session-management">7.3 Session Management</h2>
-    <h3>File Storage</h3>
+    <h3>Browser Storage</h3>
     <ul>
-        <li>Files are stored temporarily on server</li>
-        <li>Session-based file management</li>
-        <li>Automatic cleanup after expiration</li>
-        <li>Recent files stored in browser localStorage</li>
+        <li>The current analysis session can be restored for up to 24 hours in the same browser.</li>
+        <li>Use "Remember this file" to store a workbook persistently in this browser on this device.</li>
+        <li>Remembered workbook data can be loaded or removed from "Manage remembered files."</li>
+    </ul>
+
+    <h1 id="8-access-and-account-workflows">8. Access and Account Workflows</h1>
+
+    <h2 id="81-full-access-request">8.1 Full Access Request</h2>
+    <p>External users whose preview access is limited can submit a full-access request.</p>
+    <ol>
+        <li>Open the locked feature or follow the full-access prompt.</li>
+        <li>Enter your full name and email address.</li>
+        <li>Optionally enter a phone number and explain why access is required.</li>
+        <li>Submit the request and save the returned request ID.</li>
+        <li>Wait for an administrator decision and notification email.</li>
+    </ol>
+    <p>Locked tabs include Bootstrapping, Correlation Analysis, Bayesian Analysis, and Heatmap for preview-only accounts.</p>
+
+    <h2 id="82-access-review-links">8.2 Access Review Links</h2>
+    <p>Administrators receive secure approval or rejection links from the access-request workflow.</p>
+    <ul>
+        <li><strong>Review page:</strong> Open the link to confirm approval or rejection.</li>
+        <li><strong>Confirmation required:</strong> Select Confirm Approval or Confirm Rejection before the decision is saved.</li>
+        <li><strong>Invalid links:</strong> A missing token or unsupported decision is identified as invalid.</li>
+        <li><strong>Notification status:</strong> The result indicates whether applicant email notification was sent successfully.</li>
     </ul>
 
     <div class="appendix">
@@ -955,8 +909,6 @@ Body: { "data": [...] }</code></pre>
             <li>"Upload a file"</li>
             <li>"Open my spreadsheet"</li>
             <li>"Load excel"</li>
-            <li>"Show recent files"</li>
-            <li>"Select [filename]"</li>
         </ul>
 
         <h3>Sheet Operations Commands</h3>
@@ -966,17 +918,6 @@ Body: { "data": [...] }</code></pre>
             <li>"Create new sheet"</li>
         </ul>
 
-        <h3>Formula Building Commands</h3>
-        <ul>
-            <li>"Open formula builder"</li>
-            <li>"Add formula column"</li>
-            <li>"Set column name to [name]"</li>
-            <li>"Add [column name]"</li>
-            <li>"Plus" / "Minus" / "Multiply" / "Divide"</li>
-            <li>"Clear formula"</li>
-            <li>"Submit column"</li>
-        </ul>
-
         <h3>Navigation Commands</h3>
         <ul>
             <li>"Switch to distribution"</li>
@@ -984,6 +925,7 @@ Body: { "data": [...] }</code></pre>
             <li>"Switch to multi"</li>
             <li>"Switch to bootstrapping"</li>
             <li>"Switch to correlation"</li>
+            <li>"Switch to heatmap"</li>
             <li>"Go to results"</li>
             <li>"Continue to analysis"</li>
         </ul>
@@ -994,51 +936,8 @@ Body: { "data": [...] }</code></pre>
         </ul>
 
         <h2>Appendix B: Keyboard Shortcuts</h2>
-        <ul>
-            <li><code>Ctrl + S</code> - Save current work</li>
-            <li><code>Ctrl + Z</code> - Undo last action</li>
-            <li><code>Ctrl + F</code> - Search documentation</li>
-            <li><code>Esc</code> - Close modal dialogs</li>
-            <li><code>Tab</code> - Navigate between fields</li>
-        </ul>
+        <p>No dedicated application keyboard shortcuts are documented. Use the on-screen controls; browser shortcuts may vary by browser and operating system.</p>
 
-        <h2>Appendix C: Formula Reference</h2>
-        <table>
-            <thead>
-                <tr>
-                    <th>Function</th>
-                    <th>Description</th>
-                    <th>Example</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>ABS(x)</code></td>
-                    <td>Absolute value</td>
-                    <td><code>ABS([Error])</code></td>
-                </tr>
-                <tr>
-                    <td><code>SQRT(x)</code></td>
-                    <td>Square root</td>
-                    <td><code>SQRT([Variance])</code></td>
-                </tr>
-                <tr>
-                    <td><code>LOG(x)</code></td>
-                    <td>Natural logarithm</td>
-                    <td><code>LOG([Concentration])</code></td>
-                </tr>
-                <tr>
-                    <td><code>EXP(x)</code></td>
-                    <td>Exponential function</td>
-                    <td><code>EXP([Log Value])</code></td>
-                </tr>
-                <tr>
-                    <td><code>x^y</code></td>
-                    <td>Power function</td>
-                    <td><code>[Base]^2</code></td>
-                </tr>
-            </tbody>
-        </table>
     </div>
 
     <div class="footer">

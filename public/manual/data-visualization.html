@@ -31,18 +31,17 @@
                         <a href="data-management.html" class="toc-link">2. Data Management</a>
                     </li>
                     <li class="toc-item">
-                        <a href="calculated-columns.html" class="toc-link">3. Calculated Columns</a>
-                    </li>
-                    <li class="toc-item">
-                        <a href="dependency-modeling.html" class="toc-link">4. Dependency Modeling</a>
-                    </li>
-                    <li class="toc-item">
                         <a href="data-visualization.html" class="toc-link toc-active toc-expandable">5. Data Visualization</a>
                         <ul class="toc-sublist toc-expanded">
                             <li class="toc-item"><a href="#distribution-curves" class="toc-link">5.1 Distribution Curves</a></li>
                             <li class="toc-item"><a href="#scatter-plots" class="toc-link">5.2 Scatter Plots</a></li>
                             <li class="toc-item"><a href="#multivariate-analysis" class="toc-link">5.3 Multi-variate Analysis</a></li>
                             <li class="toc-item"><a href="#bootstrapping" class="toc-link">5.4 Bootstrapping</a></li>
+                            <li class="toc-item"><a href="#correlation-analysis" class="toc-link">5.5 Correlation Analysis</a></li>
+                            <li class="toc-item"><a href="#advanced-features" class="toc-link">5.6 Advanced Visualization Features</a></li>
+                            <li class="toc-item"><a href="#bayesian-analysis" class="toc-link">5.7 Bayesian Analysis</a></li>
+                            <li class="toc-item"><a href="#correlation-heatmap" class="toc-link">5.8 Correlation Heatmap</a></li>
+                            <li class="toc-item"><a href="#saved-visualizations" class="toc-link">5.9 Saved Visualizations</a></li>
                         </ul>
                     </li>
                     <li class="toc-item">
@@ -70,7 +69,7 @@
                     <p class="lead">Create powerful statistical visualizations to analyze and interpret your data relationships and distributions.</p>
                     
                     <div class="alert alert-info">
-                        <strong>Overview:</strong> The Data Visualization module is the fourth and final step in the AbhiStat workflow. After completing dependency modeling, you can create various types of charts and plots to visualize your statistical analysis results.
+                        <strong>Overview:</strong> Visualize Data is Step 2 and the final screen in the main workflow. Select one or more workbook sheets, then explore available charts and analyses.
                     </div>
 
                     <section id="distribution-curves" class="content-section">
@@ -79,7 +78,7 @@
 
                         <h3>Accessing Distribution Curves</h3>
                         <ol>
-                            <li>Complete the dependency modeling step</li>
+                            <li>Complete Step 1: Full Excel File Analysis</li>
                             <li>Navigate to the "Visualize Data" page</li>
                             <li>Select the "Distribution Curves" tab (first tab)</li>
                         </ol>
@@ -97,8 +96,8 @@
                             <h5>Available Column Types:</h5>
                             <ul>
                                 <li>Numeric columns from your original dataset</li>
-                                <li>Calculated columns created in the previous step</li>
-                                <li>Dependent and independent variables from dependency modeling</li>
+                                <li>Available numeric columns from the selected workbook data</li>
+                                <li>Columns from the selected workbook sheets</li>
                             </ul>
                         </div>
 
@@ -187,7 +186,7 @@
                             <li>Navigate to the <strong>Scatter Plot</strong> tab</li>
                             <li>Select the <strong>Independent Variable</strong> (X-axis) from the dropdown</li>
                             <li>Select the <strong>Dependent Variable</strong> (Y-axis) from the dropdown</li>
-                            <li>Variables are automatically populated from your dependency modeling results</li>
+                            <li>Choose the available columns from the selected workbook data</li>
                         </ol>
 
                         <h4>Step 2: Dataset View Selection</h4>
@@ -504,8 +503,13 @@
                         </ul>
                     </section>
 
+                    <section id="correlation-analysis" class="content-section">
+                        <h2>5.5 Correlation Analysis</h2>
+                        <p>Use Correlation Analysis to review pairwise relationships among numeric columns. The correlation matrix and heatmap summarize direction and strength; where available, review significance values and filter the results to focus on stronger relationships. Full-access permissions are required for this tab.</p>
+                    </section>
+
                     <section id="advanced-features" class="content-section">
-                        <h2>5.5 Advanced Visualization Features</h2>
+                        <h2>5.6 Advanced Visualization Features</h2>
                         <p>AbhiStat provides sophisticated customization and export capabilities to create publication-ready visualizations.</p>
 
                         <h3>Chart Settings Modal</h3>
@@ -703,10 +707,25 @@
                         </ul>
                     </section>
 
+                    <section id="bayesian-analysis" class="content-section">
+                        <h2>5.7 Bayesian Analysis</h2>
+                        <p>Compare the averages of selected columns across the available datasets using a Bayesian analysis. Select the datasets to compare, then review the estimated change and the probability that the average changed. Full-access permissions are required for this tab.</p>
+                    </section>
+
+                    <section id="correlation-heatmap" class="content-section">
+                        <h2>5.8 Correlation Heatmap</h2>
+                        <p>The heatmap displays Pearson correlations across numeric columns in the selected datasets. The color scale indicates correlation direction and strength; hover over cells for values. Identical-variable comparisons are omitted. Use the export control to download the heatmap image. Full-access permissions are required for this tab.</p>
+                    </section>
+
+                    <section id="saved-visualizations" class="content-section">
+                        <h2>5.9 Saved Visualizations</h2>
+                        <p>Open Saved Visualizations from the navbar to browse charts saved for your account. Filter by visualization type or date, preview individual charts, download a chart, or select multiple charts for bulk download. Use refresh to reload the list.</p>
+                    </section>
+
                     <div class="navigation-section">
                         <div class="nav-buttons">
-                            <a href="dependency-modeling.html" class="nav-button nav-button-prev">
-                                ← Previous: Dependency Modeling
+                            <a href="AbhiStat_User_Manual_Updated.html#2-full-excel-file-analysis" class="nav-button nav-button-prev">
+                                ← Previous: Full Excel File Analysis
                             </a>
                             <a href="#troubleshooting" class="nav-button nav-button-next">
                                 Next: Troubleshooting & Best Practices →

@@ -44,22 +44,6 @@
                         </ul>
                     </li>
                     <li class="toc-item">
-                        <a href="calculated-columns.html" class="toc-link toc-expandable">3. Calculated Columns</a>
-                        <ul class="toc-sublist">
-                            <li class="toc-item"><a href="calculated-columns.html#interface-overview" class="toc-link">3.1 Formula Builder Interface</a></li>
-                            <li class="toc-item"><a href="calculated-columns.html#operators-reference" class="toc-link">3.2 Available Functions & Operators</a></li>
-                            <li class="toc-item"><a href="calculated-columns.html#column-management" class="toc-link">3.3 Column Management</a></li>
-                        </ul>
-                    </li>
-                    <li class="toc-item">
-                        <a href="dependency-modeling.html" class="toc-link toc-expandable">4. Dependency Modeling</a>
-                        <ul class="toc-sublist">
-                            <li class="toc-item"><a href="dependency-modeling.html#variable-selection" class="toc-link">4.1 Variable Selection</a></li>
-                            <li class="toc-item"><a href="dependency-modeling.html#drag-drop-interface" class="toc-link">4.2 Drag & Drop Interface</a></li>
-                            <li class="toc-item"><a href="dependency-modeling.html#statistical-analysis" class="toc-link">4.3 Statistical Analysis</a></li>
-                        </ul>
-                    </li>
-                    <li class="toc-item">
                         <a href="data-visualization.html" class="toc-link toc-expandable">5. Data Visualization</a>
                         <ul class="toc-sublist">
                             <li class="toc-item"><a href="data-visualization.html#distribution-curves" class="toc-link">5.1 Distribution Curves</a></li>
@@ -310,57 +294,33 @@
                 <h2>2. Platform Overview and Navigation</h2>
                 
                 <div class="subsection">
-                    <h3 id="workflow-overview">2.1 Four-Step Analysis Workflow</h3>
-                    <p>AbhiStat follows a systematic four-step process for statistical analysis:</p>
+                    <h3 id="workflow-overview">2.1 Two-Step Analysis Workflow</h3>
+                    <p>The main analysis workflow has two steps:</p>
                     
                     <div class="workflow-diagram">
                         <div class="workflow-step">
                             <div class="step-icon">1</div>
-                            <h4>Data File Checks</h4>
-                            <p>Upload and validate your 'before' and 'after' data files</p>
+                            <h4>Full Excel File Analysis</h4>
+                            <p>Upload a workbook, choose sheets and configure the data for analysis</p>
                             <ul>
-                                <li>File format validation (CSV, Excel, Parquet)</li>
-                                <li>Data structure verification</li>
-                                <li>Column matching between datasets</li>
+                                <li>Select sheets and date ranges</li>
+                                <li>Select columns and configure the analysis</li>
+                                <li>Review and continue to visualization</li>
                             </ul>
                         </div>
-                        
+
                         <div class="workflow-arrow">→</div>
-                        
+
                         <div class="workflow-step">
                             <div class="step-icon">2</div>
-                            <h4>Calculated Columns</h4>
-                            <p>Create custom formulas and derived metrics</p>
-                            <ul>
-                                <li>Excel-like formula builder</li>
-                                <li>Mathematical operations</li>
-                                <li>Column references and functions</li>
-                            </ul>
-                        </div>
-                        
-                        <div class="workflow-arrow">→</div>
-                        
-                        <div class="workflow-step">
-                            <div class="step-icon">3</div>
-                            <h4>Dependency Model</h4>
-                            <p>Define variable relationships for analysis</p>
-                            <ul>
-                                <li>Drag-and-drop variable selection</li>
-                                <li>Independent vs dependent variables</li>
-                                <li>Statistical significance testing</li>
-                            </ul>
-                        </div>
-                        
-                        <div class="workflow-arrow">→</div>
-                        
-                        <div class="workflow-step">
-                            <div class="step-icon">4</div>
                             <h4>Data Visualization</h4>
-                            <p>Generate charts and statistical insights</p>
+                            <p>Choose data sheets and explore charts and statistical insights</p>
                             <ul>
                                 <li>Distribution curves</li>
                                 <li>Scatter plots</li>
-                                <li>Bootstrapping analysis</li>
+                                <li>Bootstrapping and correlation analysis</li>
+                                <li>Bayesian analysis and correlation heatmaps</li>
+                                <li>Saved charts and image export</li>
                             </ul>
                         </div>
                     </div>
@@ -376,8 +336,8 @@
                         </div>
                         
                         <div class="feature-card">
-                            <h4>Interactive Formula Builder</h4>
-                            <p>Create calculated columns using an intuitive interface with real-time validation and preview capabilities.</p>
+                            <h4>Saved Visualizations</h4>
+                            <p>Browse, preview, filter, and download saved analysis charts.</p>
                         </div>
                         
                         <div class="feature-card">
@@ -415,8 +375,8 @@
                         
                         <h4>Step Navigation</h4>
                         <ul>
-                            <li><strong>Previous/Next Buttons:</strong> Navigate between workflow steps</li>
-                            <li><strong>Step Indicators:</strong> Visual progress through the four-step process</li>
+                            <li><strong>Previous/Next Buttons:</strong> Navigate between Full Excel File Analysis and Visualize Data</li>
+                            <li><strong>Step Indicators:</strong> Visual progress through the two-step process</li>
                             <li><strong>Breadcrumbs:</strong> Show current location in the workflow</li>
                         </ul>
                         
@@ -429,8 +389,6 @@
                         
                         <h4>Interactive Elements</h4>
                         <ul>
-                            <li><strong>Formula Builder:</strong> Point-and-click interface for creating calculations</li>
-                            <li><strong>Variable Selector:</strong> Drag-and-drop interface for dependency modeling</li>
                             <li><strong>Chart Controls:</strong> Customization options for visualizations</li>
                         </ul>
                     </div>
@@ -465,7 +423,7 @@
                         </div>
                         <div class="checklist-item">
                             <input type="checkbox" id="check6">
-                            <label for="check6">Familiarize yourself with the four-step workflow</label>
+                            <label for="check6">Familiarize yourself with the two-step workflow</label>
                         </div>
                         <div class="checklist-item">
                             <input type="checkbox" id="check7">
@@ -479,7 +437,7 @@
                         <h4>Ready to Analyze</h4>
                         <div class="checklist-item">
                             <input type="checkbox" id="check9">
-                            <label for="check9">Navigate to Step 1: Data File Checks</label>
+                            <label for="check9">Navigate to Step 1: Full Excel File Analysis</label>
                         </div>
                         <div class="checklist-item">
                             <input type="checkbox" id="check10">

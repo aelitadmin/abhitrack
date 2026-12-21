@@ -18,8 +18,6 @@
                 <a href="index.html" class="nav-link">Home</a>
                 <a href="getting-started.html" class="nav-link">Getting Started</a>
                 <a href="data-management.html" class="nav-link">Data Management</a>
-                <a href="calculated-columns.html" class="nav-link">Calculated Columns</a>
-                <a href="dependency-modeling.html" class="nav-link">Dependency Modeling</a>
                 <a href="data-visualization.html" class="nav-link">Data Visualization</a>
                 <a href="troubleshooting.html" class="nav-link">Troubleshooting</a>
                 <a href="technical-reference.html" class="nav-link active">Technical Reference</a>
@@ -58,22 +56,6 @@
                             <li class="toc-item"><a href="data-management.html#upload-process" class="toc-link">2.1 File Upload Process</a></li>
                             <li class="toc-item"><a href="data-management.html#data-validation" class="toc-link">2.2 Data Validation & Preview</a></li>
                             <li class="toc-item"><a href="session-management.html" class="toc-link">2.3 Session Management</a></li>
-                        </ul>
-                    </li>
-                    <li class="toc-item">
-                        <a href="calculated-columns.html" class="toc-link toc-expandable">3. Calculated Columns</a>
-                        <ul class="toc-sublist">
-                            <li class="toc-item"><a href="calculated-columns.html#interface-overview" class="toc-link">3.1 Formula Builder Interface</a></li>
-                            <li class="toc-item"><a href="calculated-columns.html#operators-reference" class="toc-link">3.2 Available Functions & Operators</a></li>
-                            <li class="toc-item"><a href="calculated-columns.html#column-management" class="toc-link">3.3 Column Management</a></li>
-                        </ul>
-                    </li>
-                    <li class="toc-item">
-                        <a href="dependency-modeling.html" class="toc-link toc-expandable">4. Dependency Modeling</a>
-                        <ul class="toc-sublist">
-                            <li class="toc-item"><a href="dependency-modeling.html#variable-selection" class="toc-link">4.1 Variable Selection</a></li>
-                            <li class="toc-item"><a href="dependency-modeling.html#drag-drop-interface" class="toc-link">4.2 Drag & Drop Interface</a></li>
-                            <li class="toc-item"><a href="dependency-modeling.html#statistical-analysis" class="toc-link">4.3 Statistical Analysis</a></li>
                         </ul>
                     </li>
                     <li class="toc-item">
@@ -240,18 +222,6 @@
                                     <td>Multi-format support, data preview, validation</td>
                                 </tr>
                                 <tr>
-                                    <td>CalculatedColumnsBuilder</td>
-                                    <td>pages/CalculatedColumnsBuilder.jsx</td>
-                                    <td>Formula creation interface</td>
-                                    <td>Formula builder, validation, batch processing</td>
-                                </tr>
-                                <tr>
-                                    <td>DependencyModel</td>
-                                    <td>pages/DependencyModel.jsx</td>
-                                    <td>Variable relationship analysis</td>
-                                    <td>Drag-drop interface, statistical analysis</td>
-                                </tr>
-                                <tr>
                                     <td>VisualizeData</td>
                                     <td>pages/VisualizeData.jsx</td>
                                     <td>Data visualization and charts</td>
@@ -322,25 +292,6 @@
                             </ul>
                         </div>
                         
-                        <div class="module-card">
-                            <h4>Calculated Columns (calculated.py)</h4>
-                            <ul>
-                                <li>Formula parsing and validation</li>
-                                <li>Mathematical expression evaluation</li>
-                                <li>Batch column processing</li>
-                                <li>Error handling and reporting</li>
-                            </ul>
-                        </div>
-                        
-                        <div class="module-card">
-                            <h4>Dependency Modeling (dependency.py)</h4>
-                            <ul>
-                                <li>Statistical analysis algorithms</li>
-                                <li>Variable relationship computation</li>
-                                <li>Confidence interval calculations</li>
-                                <li>Significance testing</li>
-                            </ul>
-                        </div>
                     </div>
                     
                     <h3>Core Dependencies</h3>
@@ -394,7 +345,6 @@
                     <p>Session data is stored in-memory using Python dictionaries for temporary data processing. This includes:</p>
                     <ul>
                         <li>Uploaded file data (DataFrames)</li>
-                        <li>Calculated columns</li>
                         <li>Processing state</li>
                         <li>User session metadata</li>
                     </ul>
@@ -407,6 +357,9 @@
 
                 <section id="api-endpoints" class="content-section">
                     <h2>API Endpoints</h2>
+                    <div class="alert alert-info">
+                        Backend API references below do not represent controls available in the current user interface. The current user workflow does not provide column creation, a Formula Builder, or Dependency Model.
+                    </div>
                     <p>Comprehensive documentation of all available API endpoints with parameters, responses, and examples.</p>
                     
                     <h3>Authentication Endpoints</h3>
@@ -557,7 +510,7 @@
                         </div>
                     </div>
                     
-                    <h3>Calculated Columns Endpoints</h3>
+                    <h3>Backend-only Calculated Columns Endpoint</h3>
                     <div class="endpoint-section">
                         <div class="endpoint-card">
                             <div class="endpoint-header">
@@ -621,7 +574,7 @@
                         </div>
                     </div>
                     
-                    <h3>Dependency Analysis Endpoints</h3>
+                    <h3>Backend-only Dependency Analysis Endpoint</h3>
                     <div class="endpoint-section">
                         <div class="endpoint-card">
                             <div class="endpoint-header">
