@@ -22,6 +22,7 @@ import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
 import * as d3 from "d3";
 import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 import { downloadCanvas } from "../../utils/exportCanvas";
 
 const BootstrappingTab = lazy(() => import("./BootstrappingTab"));
@@ -238,6 +239,9 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
   const [negativeTopVariables, setNegativeTopVariables] = useState([]);
   const [exportMenuAnchor, setExportMenuAnchor] = useState(null);
   const [isExportingPage, setIsExportingPage] = useState(false);
+  const [draftXColumn, setDraftXColumn] = useState("");
+  const [draftTopCount, setDraftTopCount] = useState(5);
+  const [activeSlide, setActiveSlide] = useState(0);
   const heatmapCanvasRef = useRef(null);
   const pageExportRef = useRef(null);
   const selectedDataset =
@@ -356,11 +360,7 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
           matrix: miniMatrix,
         };
       }),
-    [
-      negativeTopVariables,
-      positiveTopVariables,
-      selectedDataset,
-    ],
+    [negativeTopVariables, positiveTopVariables, selectedDataset],
   );
   const analysisColumns = useMemo(
     () =>
@@ -375,13 +375,24 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
     [rankedGroups.allVariables, referenceXColumn],
   );
 
+  // const startAiMode = () => {
+  //   setPositiveTopVariables(rankedGroups.positiveVariables);
+  //   setNegativeTopVariables(rankedGroups.negativeVariables);
+  //   setAiModeActive(true);
+  //   setAiPromptOpen(false);
+  // };
+  const openAiPrompt = () => {
+    setDraftXColumn(referenceXColumn);
+    setDraftTopCount(topVariableCount);
+    setAiPromptOpen(true);
+  };
+
   const startAiMode = () => {
-    setPositiveTopVariables(rankedGroups.positiveVariables);
-    setNegativeTopVariables(rankedGroups.negativeVariables);
+    setReferenceXColumn(draftXColumn);
+    setTopVariableCount(draftTopCount);
     setAiModeActive(true);
     setAiPromptOpen(false);
   };
-
   useEffect(() => {
     if (!aiModeActive) return;
     setPositiveTopVariables(rankedGroups.positiveVariables);
@@ -546,7 +557,9 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
         "bayesian-posterior",
       ];
       if (requiredImageTypes.some((type) => !availableImageTypes.has(type))) {
-        setDownloadError("AI analysis is still loading. Try exporting again shortly.");
+        setDownloadError(
+          "AI analysis is still loading. Try exporting again shortly.",
+        );
         return;
       }
       if (
@@ -554,19 +567,22 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
           (element) => element.dataset.aiAnalysisLoading === "true",
         )
       ) {
-        setDownloadError("AI analysis is still running. Wait for it to finish.");
+        setDownloadError(
+          "AI analysis is still running. Wait for it to finish.",
+        );
         return;
       }
     }
     setIsExportingPage(true);
     try {
-      const heatmapContainer = exportTarget.querySelector(
-        "[data-export-heatmap]",
-      );
-      const exportWidth = Math.max(
-        exportTarget.scrollWidth,
-        heatmapContainer?.scrollWidth || 0,
-      );
+      // const heatmapContainer = exportTarget.querySelector(
+      //   "[data-export-heatmap]",
+      // );
+      // const exportWidth = Math.max(
+      //   exportTarget.scrollWidth,
+      //   heatmapContainer?.scrollWidth || 0,
+      // );
+      const exportWidth = exportTarget.clientWidth;
       const canvas = await html2canvas(exportTarget, {
         backgroundColor: "#FFFFFF",
         scale: 1.5,
@@ -588,6 +604,27 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
             clonedHeatmap.style.width = "100%";
             clonedHeatmap.style.maxWidth = "none";
             clonedHeatmap.style.overflow = "visible";
+
+            const heatmapImage = clonedHeatmap.querySelector("canvas");
+            if (heatmapImage) {
+              heatmapImage.style.width = "100%";
+              heatmapImage.style.height = "auto";
+            }
+          }
+          const viewport = clonedDocument.querySelector(
+            "[data-slide-viewport]",
+          );
+          const track = clonedDocument.querySelector("[data-slide-track]");
+          if (viewport) viewport.style.overflow = "visible";
+          if (track) {
+            track.style.display = "block";
+            track.style.transform = "none";
+            track.style.transition = "none";
+
+            Array.from(track.children).forEach((card) => {
+              card.style.height = "auto";
+              card.style.overflow = "visible";
+            });
           }
         },
       });
@@ -596,11 +633,34 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
         selectedDataset?.name ||
         "Correlation"
       ).replace(/[^\w-]+/g, "_");
-      await downloadCanvas(
-        canvas,
-        `${datasetName}_correlation_report.${format}`,
-        format,
-      );
+      const fileName = `${datasetName}_correlation_report.${format}`;
+      if (format === "pdf") {
+        // 14400 is the tallest page a PDF safely supports
+        const scale = Math.min(842 / canvas.width, 14400 / canvas.height);
+        const pageWidth = canvas.width * scale;
+        const pageHeight = canvas.height * scale;
+        const pdf = new jsPDF({
+          orientation: pageWidth > pageHeight ? "l" : "p",
+          unit: "pt",
+          format: [pageWidth, pageHeight],
+        });
+        pdf.addImage(
+          canvas.toDataURL("image/jpeg", 0.95),
+          "JPEG",
+          0,
+          0,
+          pageWidth,
+          pageHeight,
+        );
+        pdf.save(fileName);
+      } else {
+        await downloadCanvas(canvas, fileName, format);
+      }
+      // await downloadCanvas(
+      //   canvas,
+      //   `${datasetName}_correlation_report.${format}`,
+      //   format,
+      // );
     } catch (error) {
       console.error(`Could not export the page as ${format}:`, error);
       setDownloadError(`Could not export the page as ${format.toUpperCase()}.`);
@@ -664,7 +724,7 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
               variant="contained"
               size="small"
               startIcon={<AutoAwesomeRoundedIcon />}
-              onClick={() => setAiPromptOpen(true)}
+              onClick={openAiPrompt}
             >
               AI Mode
             </Button>
@@ -682,8 +742,12 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
               open={Boolean(exportMenuAnchor)}
               onClose={() => setExportMenuAnchor(null)}
             >
-              <MenuItem onClick={() => exportPage("png")}>Download PNG</MenuItem>
-              <MenuItem onClick={() => exportPage("pdf")}>Download PDF</MenuItem>
+              <MenuItem onClick={() => exportPage("png")}>
+                Download PNG
+              </MenuItem>
+              <MenuItem onClick={() => exportPage("pdf")}>
+                Download PDF
+              </MenuItem>
             </Menu>
           </Box>
         </Box>
@@ -718,9 +782,9 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
             exclusive
             fullWidth
             size="small"
-            value={topVariableCount}
+            value={draftTopCount}
             onChange={(_, value) => {
-              if (value) setTopVariableCount(value);
+              if (value) setDraftTopCount(value);
             }}
             sx={{ mb: 2 }}
           >
@@ -733,9 +797,9 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
             </InputLabel>
             <Select
               labelId="ai-reference-x-label"
-              value={referenceXColumn}
+              value={draftXColumn}
               label="Reference X variable"
-              onChange={(event) => setReferenceXColumn(event.target.value)}
+              onChange={(event) => setDraftXColumn(event.target.value)}
             >
               {columns.map((column) => (
                 <MenuItem key={column} value={column}>
@@ -750,7 +814,8 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
           <Button
             variant="contained"
             onClick={startAiMode}
-            disabled={!referenceXColumn}
+            // disabled={!referenceXColumn}
+            disabled={!draftXColumn}
           >
             Generate mini heatmap
           </Button>
@@ -825,7 +890,8 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
                 size="small"
                 variant="outlined"
                 startIcon={<AutoAwesomeRoundedIcon />}
-                onClick={() => setAiPromptOpen(true)}
+                // onClick={() => setAiPromptOpen(true)}
+                onClick={openAiPrompt}
               >
                 Change prompt
               </Button>
@@ -893,68 +959,67 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
               width: "100%",
             }}
           >
-              {miniHeatmaps.map(
-                ({
-                  key,
-                  title,
-                  variables,
-                  xColumns: miniXColumns,
-                  yColumns: miniYColumns,
-                  matrix: miniMatrix,
-                }) => (
-                  <Paper
-                    key={key}
-                    variant="outlined"
-                    sx={{
-                      p: 2,
-                      minWidth: 0,
-                      width: "100%",
-                      display: "flex",
-                      flexDirection: "column",
-                    }}
+            {miniHeatmaps.map(
+              ({
+                key,
+                title,
+                variables,
+                xColumns: miniXColumns,
+                yColumns: miniYColumns,
+                matrix: miniMatrix,
+              }) => (
+                <Paper
+                  key={key}
+                  variant="outlined"
+                  sx={{
+                    p: 2,
+                    minWidth: 0,
+                    width: "100%",
+                    display: "flex",
+                    flexDirection: "column",
+                  }}
+                >
+                  <Typography
+                    variant="subtitle1"
+                    sx={{ fontWeight: 700, mb: 1.5 }}
                   >
-                    <Typography
-                      variant="subtitle1"
-                      sx={{ fontWeight: 700, mb: 1.5 }}
+                    {title}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ mb: 1 }}
+                  >
+                    Correlations for{" "}
+                    {selectedDataset.sheetName || selectedDataset.name}
+                  </Typography>
+                  {variables.length < 2 ? (
+                    <Alert severity="info">
+                      No {key} correlations were found for {referenceXColumn}.
+                    </Alert>
+                  ) : (
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "center",
+                        alignItems: "center",
+                        width: "100%",
+                        flex: 1,
+                        overflowX: "auto",
+                      }}
                     >
-                      {title}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ mb: 1 }}
-                    >
-                      Correlations for{" "}
-                      {selectedDataset.sheetName || selectedDataset.name}
-                    </Typography>
-                    {variables.length < 2 ? (
-                      <Alert severity="info">
-                        No {key} correlations were found for{" "}
-                        {referenceXColumn}.
-                      </Alert>
-                    ) : (
-                      <Box
-                        sx={{
-                          display: "flex",
-                          justifyContent: "center",
-                          alignItems: "center",
-                          width: "100%",
-                          flex: 1,
-                          overflowX: "auto",
-                        }}
-                      >
-                        <MiniCorrelationHeatmap
-                          datasetName={title}
-                          xColumns={miniXColumns}
-                          yColumns={miniYColumns}
-                          matrix={miniMatrix}
-                          highlightedColumns={variables}
-                        />
-                      </Box>
-                    )}
-                  </Paper>
-                ),
-              )}
+                      <MiniCorrelationHeatmap
+                        datasetName={title}
+                        xColumns={miniXColumns}
+                        yColumns={miniYColumns}
+                        matrix={miniMatrix}
+                        highlightedColumns={variables}
+                      />
+                    </Box>
+                  )}
+                </Paper>
+              ),
+            )}
           </Box>
           <Box sx={{ mt: 2 }}>
             <Paper
@@ -987,125 +1052,181 @@ const CorrelationHeatmapTab = ({ datasets = [] }) => {
                 </Box>
               </Box>
             </Paper>
-            <Box
+            {/* <Box
               sx={{
                 display: "grid",
                 gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" },
                 gap: 2,
                 alignItems: "start",
               }}
+            > */}
+
+            <Box
+              data-html2canvas-ignore="true"
+              sx={{ display: "flex", justifyContent: "center", mb: 1.5 }}
             >
-              <Paper
-                elevation={0}
+              <ButtonGroup size="small">
+                <Button
+                  aria-label="Previous"
+                  onClick={() => setActiveSlide((i) => (i + 3) % 4)}
+                >
+                  ‹
+                </Button>
+                {[0, 1, 2, 3].map((i) => (
+                  <Button
+                    key={i}
+                    variant={activeSlide === i ? "contained" : "outlined"}
+                    onClick={() => setActiveSlide(i)}
+                  >
+                    {i + 1}
+                  </Button>
+                ))}
+                <Button
+                  aria-label="Next"
+                  onClick={() => setActiveSlide((i) => (i + 1) % 4)}
+                >
+                  ›
+                </Button>
+              </ButtonGroup>
+            </Box>
+            <Box data-slide-viewport sx={{ overflow: "clip" }}>
+              <Box
+                data-slide-track
                 sx={{
-                  p: 2,
-                  minWidth: 0,
-                  gridColumn: "1 / -1",
-                  border: "1px solid #E2E8F0",
-                  borderRadius: 2,
+                  display: "flex",
+                  alignItems: "flex-start",
+                  transform: `translateX(-${activeSlide * 100}%)`,
+                  transition: "transform 0.35s ease",
                 }}
               >
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-                  Distribution curve
-                </Typography>
-                <Suspense
-                  fallback={
-                    <Typography>Loading distribution curve...</Typography>
-                  }
+                <Paper
+                  elevation={0}
+                  sx={{
+                    p: 2,
+                    minWidth: 0,
+                    // gridColumn: "1 / -1",
+                    flex: "0 0 100%",
+                    boxSizing: "border-box",
+                    height: activeSlide === 0 ? "auto" : 0,
+                    overflow: "hidden",
+                    border: "1px solid #E2E8F0",
+                    borderRadius: 2,
+                  }}
                 >
-                  <DistributionCurveTab
-                    key={`${referenceXColumn}-${topVariableCount}-${selectedDatasetIndex}`}
-                    chartOnly
-                    referenceColumn={referenceXColumn}
-                    availableColumns={analysisColumns}
-                    initialSelectedColumns={analysisColumns}
-                    datasets={availableDatasets}
-                  />
-                </Suspense>
-              </Paper>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 2,
-                  minWidth: 0,
-                  gridColumn: "1 / -1",
-                  border: "1px solid #E2E8F0",
-                  borderRadius: 2,
-                }}
-              >
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-                  Multivariate scatter plot
-                </Typography>
-                <Suspense
-                  fallback={
-                    <Typography>
-                      Loading multivariate scatter plot...
-                    </Typography>
-                  }
+                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+                    Distribution curve
+                  </Typography>
+                  <Suspense
+                    fallback={
+                      <Typography>Loading distribution curve...</Typography>
+                    }
+                  >
+                    <DistributionCurveTab
+                      key={`${referenceXColumn}-${topVariableCount}-${selectedDatasetIndex}`}
+                      chartOnly
+                      referenceColumn={referenceXColumn}
+                      availableColumns={analysisColumns}
+                      initialSelectedColumns={analysisColumns}
+                      datasets={availableDatasets}
+                    />
+                  </Suspense>
+                </Paper>
+                <Paper
+                  elevation={0}
+                  sx={{
+                    p: 2,
+                    minWidth: 0,
+                    // gridColumn: "1 / -1",
+                    flex: "0 0 100%",
+                    boxSizing: "border-box",
+                    height: activeSlide === 1 ? "auto" : 0,
+                    overflow: "hidden",
+                    border: "1px solid #E2E8F0",
+                    borderRadius: 2,
+                  }}
                 >
-                  <MultiVariateScatterPlotTab
-                    key={`${referenceXColumn}-${topVariableCount}-${selectedDatasetIndex}`}
-                    chartOnly
-                    referenceColumn={referenceXColumn}
-                    availableColumns={analysisColumns}
-                    datasets={availableDatasets}
-                  />
-                </Suspense>
-              </Paper>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 2,
-                  minWidth: 0,
-                  gridColumn: "1 / -1",
-                  border: "1px solid #E2E8F0",
-                  borderRadius: 2,
-                }}
-              >
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-                  Bootstrap analysis
-                </Typography>
-                <Suspense
-                  fallback={
-                    <Typography>Loading bootstrap analysis...</Typography>
-                  }
+                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+                    Multivariate scatter plot
+                  </Typography>
+                  <Suspense
+                    fallback={
+                      <Typography>
+                        Loading multivariate scatter plot...
+                      </Typography>
+                    }
+                  >
+                    <MultiVariateScatterPlotTab
+                      key={`${referenceXColumn}-${topVariableCount}-${selectedDatasetIndex}`}
+                      chartOnly
+                      referenceColumn={referenceXColumn}
+                      availableColumns={analysisColumns}
+                      datasets={availableDatasets}
+                    />
+                  </Suspense>
+                </Paper>
+                <Paper
+                  elevation={0}
+                  sx={{
+                    p: 2,
+                    minWidth: 0,
+                    // gridColumn: "1 / -1",
+                    flex: "0 0 100%",
+                    boxSizing: "border-box",
+                    height: activeSlide === 2 ? "auto" : 0,
+                    overflow: "hidden",
+                    border: "1px solid #E2E8F0",
+                    borderRadius: 2,
+                  }}
                 >
-                  <BootstrappingTab
-                    key={`${referenceXColumn}-${topVariableCount}-${selectedDatasetIndex}`}
-                    chartOnly
-                    referenceColumn={referenceXColumn}
-                    availableColumns={analysisColumns}
-                    datasets={availableDatasets}
-                  />
-                </Suspense>
-              </Paper>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 2,
-                  minWidth: 0,
-                  gridColumn: "1 / -1",
-                  border: "1px solid #E2E8F0",
-                  borderRadius: 2,
-                }}
-              >
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-                  Bayesian analysis
-                </Typography>
-                <Suspense
-                  fallback={
-                    <Typography>Loading Bayesian analysis...</Typography>
-                  }
+                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+                    Bootstrap analysis
+                  </Typography>
+                  <Suspense
+                    fallback={
+                      <Typography>Loading bootstrap analysis...</Typography>
+                    }
+                  >
+                    <BootstrappingTab
+                      key={`${referenceXColumn}-${topVariableCount}-${selectedDatasetIndex}`}
+                      chartOnly
+                      referenceColumn={referenceXColumn}
+                      availableColumns={analysisColumns}
+                      datasets={availableDatasets}
+                    />
+                  </Suspense>
+                </Paper>
+                <Paper
+                  elevation={0}
+                  sx={{
+                    p: 2,
+                    minWidth: 0,
+                    // gridColumn: "1 / -1",
+                    flex: "0 0 100%",
+                    boxSizing: "border-box",
+                    height: activeSlide === 3 ? "auto" : 0,
+                    overflow: "hidden",
+                    border: "1px solid #E2E8F0",
+                    borderRadius: 2,
+                  }}
                 >
-                  <BayesianTab
-                    key={`${referenceXColumn}-${topVariableCount}-${selectedDatasetIndex}`}
-                    chartOnly
-                    referenceColumn={referenceXColumn}
-                    availableColumns={analysisColumns}
-                    datasets={availableDatasets}
-                  />
-                </Suspense>
-              </Paper>
+                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+                    Bayesian analysis
+                  </Typography>
+                  <Suspense
+                    fallback={
+                      <Typography>Loading Bayesian analysis...</Typography>
+                    }
+                  >
+                    <BayesianTab
+                      key={`${referenceXColumn}-${topVariableCount}-${selectedDatasetIndex}`}
+                      chartOnly
+                      referenceColumn={referenceXColumn}
+                      availableColumns={analysisColumns}
+                      datasets={availableDatasets}
+                    />
+                  </Suspense>
+                </Paper>
+              </Box>
             </Box>
           </Box>
         </Paper>
